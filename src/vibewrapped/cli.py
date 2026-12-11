@@ -4,7 +4,7 @@
   vibewrapped stats               your overview: activity, streaks, tools, models, tokens
   vibewrapped limits              where usage limits, context and errors slow you down
   vibewrapped friction            what you correct, interrupt and reject, failing commands
-  vibewrapped projects            where your hours go
+  vibewrapped projects            where your hours and commits go
   vibewrapped profile [--write]   how you work, what changed, and how an AI could adapt to you
   vibewrapped voice [--write]     how you write, so an AI can write in your name (--samples FOLDER)
   vibewrapped card                a shareable summary with no project names or text
@@ -33,11 +33,12 @@ import re
 import sqlite3
 import sys
 import webbrowser
+from collections import Counter
 from datetime import date
 from importlib import resources
 from pathlib import Path
 
-from . import CREDIT, __version__, cards, console, doctor, insights, profile, render, story, voice
+from . import CREDIT, __version__, cards, commits, console, doctor, insights, profile, render, story, voice
 from .config import Config, config_path, data_dir, default_db
 from .index import build, is_stale, make_ctx
 from .sources import all_sources
@@ -64,7 +65,7 @@ def _common(default=None) -> argparse.ArgumentParser:
     i.add_argument("--db", type=Path, help="index location (default ~/.local/share/vibewrapped/vibewrapped.db)")
     i.add_argument("--refresh", action="store_true", help="rebuild the index first")
     i.add_argument("--no-refresh", action="store_true", help="never rebuild automatically")
-    i.add_argument("--demo", action="store_true", help="use generated sample data instead of your history")
+    i.add_argument("--demo", action="store_true", help=argparse.SUPPRESS)  # made-up data, for tests and screenshots
     return common
 
 
@@ -219,7 +220,7 @@ def main(argv: list[str] | None = None):
     if _wants_menu(args):
         flags = [f for f, on in (("--demo", args.demo), ("--no-color", args.no_color), ("--no-refresh", args.no_refresh))
                  if on] + (["--db", str(args.db)] if args.db else [])
-        console.run(flags, st, _db_path(args), args.demo)
+        console.run(flags, st, _db_path(args))
         return
     if cmd == "help":
         if args.topic:
@@ -305,6 +306,14 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
     elif cmd == "projects":
         sc = _scope(args, con, "projects")
         d = insights.projects(sc)
+        if args.demo:
+            from .demo import demo_commits
+
+            per = Counter(c["project"] for c in demo_commits() if not sc.start or c["date"] >= sc.start.isoformat())
+        else:
+            per = commits.counts(sc)
+        for r in d if per else []:
+            r["commits"] = per.get(r["project"])
         _print_json(d) if args.json else print(render.projects(st, d, {"days": sc.days}))
     elif cmd == "profile":
         sc = _scope(args, con, "profile")
@@ -350,7 +359,13 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             samples, where = demo_samples(), "generated demo writing"
         else:
             samples, where = None, None
-        v = voice.collect(sc, samples, where, examples=args.examples)
+        if args.demo:
+            from .demo import demo_commits
+
+            mine = commits.summarize(demo_commits())
+        else:
+            mine = commits.collect(sc)
+        v = voice.collect(sc, samples, where, examples=args.examples, commits=mine)
         if args.write is not None:
             path = Path(args.write).expanduser() if args.write else _default_voice(args)
             text = voice.markdown(v, profile.read_own_words(path))

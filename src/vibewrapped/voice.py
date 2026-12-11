@@ -17,6 +17,8 @@ from datetime import date
 from pathlib import Path
 
 from . import insights, profile
+from .commits import MOODS
+from .commits import rule as commit_rule
 from .core import NOT_TYPED_PREFIXES, request_part
 
 OWN_WORDS_TEMPLATE = """- Who I usually write to, and how formal I am with them:
@@ -600,8 +602,9 @@ def _examples(docs: list[Doc], n: int = 3) -> list[str]:
 
 
 def collect(sc: insights.Scope, samples: list[tuple[str, str]] | None = None, samples_from: str | None = None,
-            examples: bool = False) -> dict:
-    """Everything voice.md says, as plain data. `samples` are (name, text) pairs of the user's own writing."""
+            examples: bool = False, commits: dict | None = None) -> dict:
+    """Everything voice.md says, as plain data. `samples` are (name, text) pairs of the user's own writing;
+    `commits` is how your commit messages read (commits.summarize)."""
     sig = profile.signals(sc)
     chat_docs = _prompt_docs(sc)
     chat = None
@@ -639,8 +642,9 @@ def collect(sc: insights.Scope, samples: list[tuple[str, str]] | None = None, sa
         "feedback": feedback,
         "never": never,
         "never_checked_words": checked,
-        "rules": _rules(chat, written, feedback, never, checked),
+        "rules": _rules(chat, written, feedback, never, checked) + ([commit_rule(commits)] if commits else []),
         "examples": _examples(sample_docs) if examples and written else [],
+        "commits": commits,
     }
 
 
@@ -780,6 +784,19 @@ def markdown(v: dict, own_words: str | None = None) -> str:
         lines.append(f"Not enough text yet to tell (needs {MIN_WORDS_FOR_NEVER:,}+ words).")
     else:
         lines.append("I use every word on vibewrapped's list of AI favourites at least once.")
+    c = v.get("commits")
+    if c:
+        more = f" ({c['by_ai']} more were written by an AI in my sessions)" if c["measured"] == "yours" and c["by_ai"] else ""
+        lines += ["", "## Commit messages", "",
+                  f"Measured on {c['yours'] if c['measured'] == 'yours' else c['count']} of my commits in {c['repos']} "
+                  f"repositor{'ies' if c['repos'] != 1 else 'y'}{more}.", "",
+                  f"- First line: about {c['median_chars']} characters ({c['median_words']} words); "
+                  f"{_pct(c['capital_share'])} start with a capital letter, {_pct(c['period_share'])} end with a full stop.",
+                  "- Starts with: " + "; ".join(f"{MOODS[k]} {_pct(x)}" for k, x in c["moods"].items() if x >= 0.1) + ".",
+                  f"- Type prefix: {c['prefix']}. A body under the first line: {_pct(c['body_share'])}.",
+                  f"- AI lines (Co-authored-by, Generated with): {_pct(c['trailer_share'])} of commits."]
+        if c["examples"]:
+            lines += ["- Examples: " + "; ".join(f"`{e}`" for e in c["examples"]) + "."]
     if v["examples"]:
         lines += ["", "## Examples from my writing", ""]
         for e in v["examples"]:

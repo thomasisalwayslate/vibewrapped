@@ -6,6 +6,27 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+### Added
+
+- Commit messages in your voice: `vibewrapped voice` reads `git log` in the projects your sessions
+  took place in, keeps the commits made with your git email, and measures how they read (first-line
+  length, how they start, capitals, full stops, prefixes, bodies). `voice.md` gets a rule so agents
+  commit the way you do. Commits an AI ran in your sessions are counted apart. Nothing comes from
+  GitHub, and nothing leaves your computer.
+- `vibewrapped projects` shows your commits per project.
+- A logo: the half-block wordmark from the terminal, and a pixel V icon, in `design/brand/`.
+
+### Changed
+
+- Every report in the app opens as a page of its own, like a real app: a title bar, a body you
+  scroll with the arrow keys, space or page up and down, and a footer with the keys. ← or esc goes
+  back to the menu.
+- One layout for every report: the key numbers at the top, then sections with a title and short
+  labelled rows. Suggestions for the next command show only in a terminal, never in piped output.
+- The new identity: plain black, with sage, mist, lilac and apricot, in the terminal, the wrapped
+  slides, the website and the screenshots.
+- `--demo` is no longer listed: it is made-up data for tests and screenshots.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

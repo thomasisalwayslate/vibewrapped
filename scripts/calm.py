@@ -1,4 +1,4 @@
-"""The terminal look for screenshots and the terminal demo: a black window with the soft colours inside.
+"""The terminal look for screenshots and the terminal demo: a plain black window with the soft colours inside.
 
 The CLI draws with 256-colour codes, which Rich exports as fixed xterm colours; `recolour` swaps those
 for the palette the site and slides use. Real terminals keep their own theme.
@@ -9,21 +9,21 @@ from html import escape
 from rich.console import Console
 from rich.terminal_theme import TerminalTheme
 
-BG = "#1D1A24"  # the site's ink, one step up, so the window still shows on the ink sections
+BG = "#000000"  # plain black, like the site; a hairline and the title bar set the window apart
 CALM = TerminalTheme(
-    (29, 26, 36), (246, 243, 238),
-    [(29, 26, 36), (231, 163, 140), (168, 195, 160), (240, 178, 126), (157, 184, 201), (201, 180, 236),
-     (157, 184, 201), (217, 212, 224)],
-    [(52, 48, 63), (231, 163, 140), (168, 195, 160), (240, 178, 126), (157, 184, 201), (201, 180, 236),
-     (157, 184, 201), (246, 243, 238)],
+    (0, 0, 0), (242, 242, 242),
+    [(0, 0, 0), (231, 163, 140), (168, 195, 160), (240, 178, 126), (157, 184, 201), (201, 180, 236),
+     (157, 184, 201), (214, 214, 214)],
+    [(58, 58, 58), (231, 163, 140), (168, 195, 160), (240, 178, 126), (157, 184, 201), (201, 180, 236),
+     (157, 184, 201), (242, 242, 242)],
 )
 SWAP = {
-    "#af87ff": "#C9B4EC",  # accent (xterm 141) → lilac
-    "#5f5faf": "#4A6348", "#875fd7": "#6A8A66", "#af5fff": "#8CAA86", "#d75fff": "#A8C3A0",  # bar ramp → sage
-    "#8a8a8a": "#A9A3B4",  # muted (245)
-    "#d7af5f": "#F0B27E",  # warnings (179) → apricot
-    "#444444": "#34303F",  # rules (238)
-    "#afd75f": "#A8C3A0",  # the demo prompt (149) → sage
+    "#d7afff": "#C9B4EC",  # accent and the brightest bars (xterm 183) → lilac
+    "#5f5f87": "#4B4460", "#8787af": "#716591", "#afafd7": "#9C8BC0",  # the rest of the bar ramp, in lilac
+    "#afd7af": "#A8C3A0", "#87afd7": "#9DB8C9", "#ffaf87": "#F0B27E",  # sage, mist, apricot (151, 110, 216)
+    "#8a8a8a": "#A3A3A3",  # muted (245)
+    "#444444": "#3A3A3A",  # empty days in the activity grid (238)
+    "#afd75f": "#A8C3A0",  # the shell prompt (149) → sage
 }
 
 
@@ -50,10 +50,10 @@ WINDOW = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 @W@ @H@" width=
 </defs>
 <g clip-path="url(#{unique_id}-window)">
 <rect width="@W@" height="@H@" fill="@BG@"/>
-<rect width="@W@" height="@TB@" fill="#2A2631"/>
-<rect y="@TB@" width="@W@" height="1" fill="#121016"/>
-<circle cx="31" cy="22" r="9" fill="#FF5F57"/><circle cx="61" cy="22" r="9" fill="#FEBC2E"/><circle cx="91" cy="22" r="9" fill="#28C840"/>
-<text class="{unique_id}-title" x="@MID@" y="29" text-anchor="middle" fill="#A9A3B4">@TITLE@</text>
+<rect width="@W@" height="@TB@" fill="#161616"/>
+<rect y="@TB@" width="@W@" height="1" fill="#262626"/>
+<circle cx="30" cy="22" r="7" fill="#FF5F57"/><circle cx="54" cy="22" r="7" fill="#FEBC2E"/><circle cx="78" cy="22" r="7" fill="#28C840"/>
+<text class="{unique_id}-title" x="@MID@" y="29" text-anchor="middle" fill="#A3A3A3">@TITLE@</text>
 <g transform="translate(@X0@, @Y0@)" clip-path="url(#{unique_id}-clip-terminal)">
 {backgrounds}
 <g class="{unique_id}-matrix">
@@ -61,6 +61,7 @@ WINDOW = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 @W@ @H@" width=
 </g>
 </g>
 </g>
+@EDGE@
 </svg>
 """
 
@@ -74,7 +75,9 @@ def window(console: Console, title: str, *, rounded: bool = True) -> str:
     cw, ch = round(console.width * CHAR_W, 1), round(lines * LINE_H, 1)
     w, h = round(cw + 2 * PAD_X), round(Y0 + ch + PAD_BOTTOM)
     svg = console.export_svg(title=title, theme=CALM, code_format=WINDOW)
-    for key, value in {"W": w, "H": h, "CW": cw, "CH": ch, "R": 12 if rounded else 0, "BG": BG, "TB": TITLE_BAR,
+    edge = f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="10" fill="none" stroke="#2E2E2E"/>'
+    for key, value in {"EDGE": edge if rounded else "", "W": w, "H": h, "CW": cw, "CH": ch, "R": 10 if rounded else 0,
+                       "BG": BG, "TB": TITLE_BAR,
                        "MID": w / 2, "TITLE": escape(title), "X0": X0, "Y0": Y0}.items():
         svg = svg.replace(f"@{key}@", str(value))
     return recolour(svg)

@@ -25,7 +25,9 @@ from vibewrapped.cards import STYLES  # noqa: E402
 sys.path.insert(0, str(ROOT / "scripts"))
 from calm import window  # noqa: E402
 
-VIEWS = {"overview": [], "limits": ["limits"], "friction": ["friction"], "profile": ["profile"]}
+VIEWS = {"overview": [], "limits": ["limits", "--year"], "friction": ["friction"], "profile": ["profile"],
+         "voice": ["voice"], "projects": ["projects"]}
+UNTIL = {"voice": "How an AI should write as you"}  # long reports: show the top, up to this section
 VIEWS |= {f"card-{s}": ["card", "--style", s] for s in STYLES}
 
 OUT.mkdir(parents=True, exist_ok=True)
@@ -35,12 +37,14 @@ with tempfile.TemporaryDirectory() as tmp:
     for name, args in VIEWS.items():
         cmd = [sys.executable, "-m", "vibewrapped", *args, "--demo"]
         out = subprocess.run(cmd, env={**env, "PYTHONPATH": str(ROOT / "src")}, capture_output=True, text=True, check=True).stdout
-        command = " ".join(["vibewrapped", *args])
-        out = f"\x1b[38;5;149m$\x1b[0m {command}\n" + out.rstrip("\n")  # typed at a prompt, as in a terminal
+        if name in UNTIL:
+            lines = out.split("\n")
+            out = "\n".join(lines[:next(i for i, ln in enumerate(lines) if UNTIL[name] in ln)])
+        out = out.strip("\n")  # the report's own header names it: no prompt line, no title bar command
         w = 100 if not name.startswith("card") else max(len(Text.from_ansi(ln).plain) for ln in out.splitlines()) + 2
         console = Console(record=True, width=w, force_terminal=True, color_system="256", file=io.StringIO())
         console.print(Text.from_ansi(out))
-        svg = window(console, command)
+        svg = window(console, "vibewrapped")
         (OUT / f"{name}.svg").write_text(svg, encoding="utf-8")
         print("wrote", OUT / f"{name}.svg")
 

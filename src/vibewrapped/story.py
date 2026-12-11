@@ -19,16 +19,16 @@ from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import REPO
+from . import REPO, brand
 from .cards import archetype
 from .render import dur, num
 
 W, H = 540, 960  # design units; files are drawn at 2x (1080×1920, the story format)
 PAD = 44
-# Moss, vibewrapped's look: a dark green ground with soft accents, the same as the website and the terminal.
+# vibewrapped's look, the same as the terminal and the website: plain black with four soft colours.
 # Every text pairing passes WCAG AA on both grounds.
-MOSS, MOSS2, FOG, MUTED, LINE = "#1D2620", "#28342C", "#ECEEE6", "#A3AFA5", "#3A463E"
-SAGE, APRICOT, MIST, LILAC = "#A8C3A0", "#F0B27E", "#9DB8C9", "#C9B4EC"
+INK, INK2, FOG, MUTED, LINE = "#000000", "#141414", "#F2F2F2", "#A3A3A3", "#2E2E2E"
+SAGE, MIST, LILAC, APRICOT = brand.HEX
 SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
 TOOL_NAMES = {"claude-code": "Claude Code", "codex": "Codex", "opencode": "OpenCode", "ollama": "Ollama",
@@ -212,13 +212,13 @@ def fit_size(text: str, start: float, width: float, weight: int = 800, ls_per_px
 
 class Slide:
     def __init__(self, accent: str, n: int, total: int, title: str):
-        # Slides alternate between the two moss tones, so the video's transitions show; tiles take the other one.
-        self.bg, self.tile = (MOSS, MOSS2) if n % 2 else (MOSS2, MOSS)
+        # Slides alternate between black and near-black, so the video's transitions show; tiles take the other one.
+        self.bg, self.tile = (INK, INK2) if n % 2 else (INK2, INK)
         self.fg, self.accent, self.title = FOG, accent, title
         self.parts: list[str] = []
         self.y = 0.0
         with self.anim("base"):
-            self.text(PAD, 78, "vibewrapped", 15, 700)
+            self.parts += ['<g shape-rendering="crispEdges">', *brand.rects("vibewrapped", PAD, 64, 2.9, 5), "</g>"]
             self.text(W - PAD, 78, f"{n} / {total}", 15, fg=MUTED, mono=True, anchor="end")
 
     @contextmanager
@@ -547,12 +547,12 @@ def style_slide(x: dict, n: int, total: int) -> Slide:
     theme = theme.replace(" ui", " UI") if theme else theme
     with s.anim("pop"):
         s.rect(PAD, cy, W - 2 * PAD, 130, LILAC, r=18)
-        s.text(PAD + 20, cy + 44, _pct(st["pushback_rate"]), 30, 800, fg=MOSS)
-        s.text(PAD + 20, cy + 66, f"PUSHBACK · {num(st['pushbacks'])}×", 12, fg=MOSS, mono=True, ls=0.5)
-        s.text(PAD + 20 + half, cy + 44, f"{num(st['interrupts'])}×", 30, 800, fg=MOSS)
-        s.text(PAD + 20 + half, cy + 66, "YOU HIT STOP", 12, fg=MOSS, mono=True, ls=0.5)
+        s.text(PAD + 20, cy + 44, _pct(st["pushback_rate"]), 30, 800, fg=INK)
+        s.text(PAD + 20, cy + 66, f"PUSHBACK · {num(st['pushbacks'])}×", 12, fg=INK, mono=True, ls=0.5)
+        s.text(PAD + 20 + half, cy + 44, f"{num(st['interrupts'])}×", 30, 800, fg=INK)
+        s.text(PAD + 20 + half, cy + 66, "YOU HIT STOP", 12, fg=INK, mono=True, ls=0.5)
         s.para(PAD + 20, cy + 80, f"Most of it was about {theme}." if theme else "You mostly let the AI run.", 16,
-               W - 2 * PAD - 40, fg=MOSS, max_lines=1)
+               W - 2 * PAD - 40, fg=INK, max_lines=1)
     return s
 
 
@@ -669,39 +669,39 @@ PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <style>
-body{margin:0;background:#1D2620;color:#ECEEE6;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+body{margin:0;background:#000000;color:#F2F2F2;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
 color-scheme:dark}
 header{max-width:1180px;margin:0 auto;padding:28px 20px 8px;display:flex;flex-wrap:wrap;gap:12px 20px;
 align-items:center;justify-content:space-between}
 h1{margin:0;font-size:22px}
-p{margin:4px 0 0;color:#A3AFA5}
+p{margin:4px 0 0;color:#A3A3A3}
 main{max-width:1180px;margin:0 auto;padding:12px 20px 48px;display:grid;
 grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px}
 figure{margin:0;display:flex;flex-direction:column;gap:10px}
-figure img{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 0 0 1px #3A463E}
+figure img{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 0 0 1px #2E2E2E}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 :focus-visible{outline:3px solid #C9B4EC;outline-offset:2px}
-button{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3A463E;
-background:#28342C;color:#ECEEE6;cursor:pointer} button:hover{border-color:#A3AFA5}
+button{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #2E2E2E;
+background:#141414;color:#F2F2F2;cursor:pointer} button:hover{border-color:#A3A3A3}
 button:disabled{opacity:.5;cursor:wait}
-button.primary{background:#A8C3A0;color:#1D2620;border-color:#A8C3A0;font-weight:600}
+button.primary{background:#A8C3A0;color:#000000;border-color:#A8C3A0;font-weight:600}
 button.primary:hover{background:#BDD3B5;border-color:#BDD3B5}
 #status{min-height:20px;color:#A8C3A0;margin:0 20px 24px;text-align:center}
-dialog{background:#28342C;color:#ECEEE6;border:1px solid #3A463E;border-radius:18px;padding:0}
-dialog::backdrop{background:rgba(20,26,22,.86)}
+dialog{background:#141414;color:#F2F2F2;border:1px solid #2E2E2E;border-radius:18px;padding:0}
+dialog::backdrop{background:rgba(0,0,0,.86)}
 #player{max-width:none;max-height:none;width:100vw;height:100vh;border:0;border-radius:0;background:transparent;
 display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
 #player[open]{display:flex}
 #player canvas{width:auto;height:auto;max-width:calc(100vw - 32px);max-height:84vh;border-radius:16px;
-background:#1D2620}
-select{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #3A463E;
-background:#28342C;color:#ECEEE6}
+background:#000000}
+select{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #2E2E2E;
+background:#141414;color:#F2F2F2}
 #share{width:min(440px,calc(100vw - 32px));padding:22px}
 #share h2{margin:0 0 4px;font-size:19px} #share p{font-size:14px;margin:0 0 16px}
 #share .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #share .grid button{width:100%}
 #share textarea{width:100%;box-sizing:border-box;margin:14px 0 10px;min-height:92px;font:inherit;font-size:14px;
-color:#ECEEE6;background:#1D2620;border:1px solid #3A463E;border-radius:10px;padding:10px}
+color:#F2F2F2;background:#000000;border:1px solid #2E2E2E;border-radius:10px;padding:10px}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 </head>
@@ -904,7 +904,7 @@ function frame(ctx, scenes, tl, t) {
   let i = n - 1; while (i > 0 && t < starts[i]) i--;
   const u = t - starts[i], next = starts[i + 1];
   const exitOf = j => starts[j + 1] === undefined ? 0 : clamp((t - (starts[j + 1] - 0.35)) / 0.7);
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1D2620'; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
   ctx.setTransform(S, 0, 0, S, 0, 0);
   if (i > 0 && u < TR) {
     drawScene(ctx, scenes[i - 1], t - starts[i - 1], exitOf(i - 1));

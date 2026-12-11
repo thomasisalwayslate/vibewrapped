@@ -12,16 +12,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import CREDIT, REPO, __version__
-from .render import Style, fit
-
-# The wordmark in half-block letters, three rows tall; each letter gets one of the soft colours.
-LETTERS = {
-    "v": ["▄  ▄", "█  █", "▀▄▄▀"], "i": ["▀", "█", "█"], "b": ["█▄▄▄", "█  █", "█▄▄█"],
-    "e": ["▄▄▄▄", "█▄▄█", "█▄▄▄"], "w": ["▄   ▄", "█ ▄ █", "▀▄▀▄▀"], "r": ["▄▄▄", "█  ", "█  "],
-    "a": ["▄▄▄▄", "▄▄▄█", "█▄▄█"], "p": ["▄▄▄▄", "█▄▄█", "█   "], "d": ["▄▄▄█", "█  █", "█▄▄█"],
-}
-SOFT = [151, 110, 183, 216]  # sage, mist, lilac, apricot in the 256-colour palette
+from . import CREDIT, REPO, __version__, render
+from .brand import LETTERS, SOFT
+from .render import Style, fit, vlen
 
 
 def banner(st: Style, word: str = "vibewrapped") -> list[str]:
@@ -48,7 +41,7 @@ HELP = [
         ("vibewrapped stats", "your overview: activity, streaks, tools, models, tokens"),
         ("vibewrapped limits", "where usage limits, context and errors slow you down"),
         ("vibewrapped friction", "what you correct, interrupt and reject"),
-        ("vibewrapped projects", "where your hours go"),
+        ("vibewrapped projects", "where your hours and commits go"),
     ]),
     ("Share", [
         ("vibewrapped wrapped", "your story as slides; add --video for an MP4"),
@@ -68,19 +61,18 @@ HELP = [
 
 
 def help_text(st: Style) -> str:
-    out = ["", f"  {st.accent('vibewrapped')} {st.dim(__version__)}  teach every AI how you work", ""]
+    out = render.header(st, "help", f"{__version__} · teach every AI how you work")
     w = max(len(cmd) for _, rows in HELP for cmd, _ in rows) + 3
     for group, rows in HELP:
-        out.append(f"  {st.bold(group)}")
-        for cmd, what in rows:
-            out.append(f"    {cmd.ljust(w)}{st.dim(what)}")
-        out.append("")
-    out += [f"  Every report takes {st.bold('--today')}, {st.bold('--week')}, {st.bold('--month')}, "
-            f"{st.bold('--year')}, {st.bold('--days N')} or {st.bold('--all')}.",
-            f"  Add {st.bold('--demo')} to try anything on made-up data, and {st.bold('--json')} for agents and scripts.",
-            "  Everything stays on this computer: logs are only read, never changed or sent.", "",
-            "  " + st.dim(f"{CREDIT} · {REPO}"), ""]
-    return fit("\n".join(out))
+        out += render.section(st, group)
+        out += [f"    {cmd.ljust(w)}{st.dim(what)}" for cmd, what in rows]
+    out += render.section(st, "Options")
+    out += render.rows(st, [("Period", "--today, --week, --month, --year, --days N or --all"),
+                            ("One tool or project", "--source NAME, --project NAME"),
+                            ("For agents", "--json"), ("No colour", "--no-color, or set NO_COLOR")], label_w=22)
+    out += ["", "  Everything stays on this computer: your logs are only read, never changed or sent.",
+            "", "  " + st.dim(f"{CREDIT} · {REPO}")]
+    return render.done(out)
 
 
 # The menu: label, what it does, and the command it runs (None = quit). Reports take the period.
@@ -90,7 +82,7 @@ MENU = [
     ("Save my profile", "write profile.md for your agents to read", ["profile", "--write"]),
     ("Friction", "what you keep correcting", ["friction"]),
     ("Limits", "where usage limits slow you down", ["limits"]),
-    ("Projects", "where your hours go", ["projects"]),
+    ("Projects", "where your hours and commits go", ["projects"]),
     ("Voice", "how you write, so an AI can write like you", ["voice"]),
     ("Wrapped", "your story as slides to share", ["wrapped"]),
     ("Search", "find anything you or an AI said", ["search"]),
@@ -140,9 +132,15 @@ def argv_for(s: State, flags: list[str], query: str | None = None) -> list[str]:
     return cmd + flags
 
 
+def _ends(left: str, right: str, cols: int) -> str:
+    """One line with text at both ends; the right end goes when there's no room for it."""
+    gap = cols - 2 - vlen(left) - vlen(right)
+    return left + (" " * gap + right if right and gap >= 2 else "")
+
+
 def screen(st: Style, s: State, info: str, cols: int) -> str:
     out = [""]
-    out += ["  " + r for r in banner(st)] if cols >= 56 else ["  " + st.bold("vibewrapped")]
+    out += ["  " + r for r in banner(st)] if cols >= 56 else ["  " + st.accent(st.bold("vibewrapped"))]
     out += ["", "  " + st.dim(info), ""]
     w = max(len(label) for label, _, _ in MENU) + 3
     for i, (label, what, _) in enumerate(MENU):
@@ -152,20 +150,35 @@ def screen(st: Style, s: State, info: str, cols: int) -> str:
         else:
             out.append(f"    {label.ljust(w)}{st.dim(what)}")
     out += ["", f"  {st.dim('period')}  {st.accent('◂')} {PERIODS[s.period][1]} {st.accent('▸')}", "",
-            "  " + st.dim("↑↓ choose · ←→ period · enter run · q quit"), "",
-            "  " + st.dim(CREDIT)]
+            _ends("  " + st.dim("↑↓ choose · ←→ period · enter open · q quit"), st.dim(CREDIT), cols)]
     return fit("\n".join(out), cols)
 
 
+def page(st: Style, title: str, sub: str, body: list[str], top: int, cols: int, rows: int) -> tuple[str, int]:
+    """A report as a page of its own: the title at the top, the report in the middle, the keys at the bottom.
+    Returns the screen and the first line shown (kept in range)."""
+    head = ["", _ends("  " + st.accent(st.bold("vibewrapped")) + st.dim("  ›  ") + st.bold(title), st.dim(sub), cols), ""]
+    view = max(1, rows - len(head) - 2)
+    top = max(0, min(top, len(body) - view))
+    shown = [render.cut(ln, cols - 1) if vlen(ln) >= cols else ln for ln in body[top:top + view]]
+    more = len(body) > view
+    keys = ("↑↓ scroll · space next page · " if more else "") + "← back · q quit"
+    where = f"{top + 1}–{top + len(shown)} of {len(body)}" if more else ""
+    lines = head + shown + [""] * (view - len(shown)) + ["", _ends("  " + st.dim(keys), st.dim(where), cols)]
+    return "\n".join(lines), top
+
+
 def read_key() -> str:
-    """One key press, as a name: up, down, left, right, enter, esc, ctrl-c, or the character."""
+    """One key press, as a name: up, down, left, right, pgup, pgdn, home, end, enter, esc, backspace,
+    ctrl-c, ctrl-d, tab, or the character itself."""
     if os.name == "nt":
         import msvcrt
 
         ch = msvcrt.getwch()
         if ch in ("\x00", "\xe0"):
-            return {"H": "up", "P": "down", "K": "left", "M": "right"}.get(msvcrt.getwch(), "")
-        return {"\r": "enter", "\x1b": "esc", "\x03": "ctrl-c", "\t": "tab"}.get(ch, ch)
+            return {"H": "up", "P": "down", "K": "left", "M": "right", "I": "pgup", "Q": "pgdn",
+                    "G": "home", "O": "end"}.get(msvcrt.getwch(), "")
+        return {"\r": "enter", "\x1b": "esc", "\x03": "ctrl-c", "\t": "tab", "\x08": "backspace"}.get(ch, ch)
     import select
     import termios
     import tty
@@ -176,83 +189,150 @@ def read_key() -> str:
         tty.setraw(fd)
         ch = os.read(fd, 1).decode(errors="ignore")
         if ch == "\x1b":
-            if not select.select([fd], [], [], 0.05)[0]:
+            seq = ""
+            while len(seq) < 6 and select.select([fd], [], [], 0.03)[0]:
+                seq += os.read(fd, 1).decode(errors="ignore")
+                if seq[-1:].isalpha() or seq[-1:] == "~":
+                    break
+            if not seq:
                 return "esc"
-            seq = os.read(fd, 2).decode(errors="ignore")
-            return {"[A": "up", "[B": "down", "[C": "right", "[D": "left",
-                    "OA": "up", "OB": "down", "OC": "right", "OD": "left"}.get(seq, "")
-        return {"\r": "enter", "\n": "enter", "\x03": "ctrl-c", "\x04": "ctrl-d", "\t": "tab"}.get(ch, ch)
+            return {"[A": "up", "[B": "down", "[C": "right", "[D": "left", "OA": "up", "OB": "down", "OC": "right",
+                    "OD": "left", "[5~": "pgup", "[6~": "pgdn", "[H": "home", "[F": "end", "OH": "home", "OF": "end",
+                    "[1~": "home", "[4~": "end"}.get(seq, "")
+        return {"\r": "enter", "\n": "enter", "\x03": "ctrl-c", "\x04": "ctrl-d", "\t": "tab",
+                "\x7f": "backspace", "\x08": "backspace"}.get(ch, ch)
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 
-def _info(db: Path, demo: bool) -> str:
-    """The line under the wordmark: version, and how much is indexed."""
+def scroll(top: int, key: str, view: int) -> int | str:
+    """A key on a page: the new first line, or 'back' or 'quit'."""
+    if key in ("q", "ctrl-c", "ctrl-d"):
+        return "quit"
+    if key in ("left", "h", "esc", "backspace", "enter"):
+        return "back"
+    step = {"up": -1, "k": -1, "down": 1, "j": 1, " ": view - 1, "pgdn": view - 1, "f": view - 1,
+            "pgup": 1 - view, "b": 1 - view}
+    if key in step:
+        return top + step[key]
+    if key in ("home", "g"):
+        return 0
+    if key in ("end", "G"):
+        return 1 << 30
+    return top
+
+
+def capture(argv: list[str], color: bool) -> tuple[list[str], dict]:
+    """Run one command and keep what it prints, for a page. The report leaves out its own header and hints."""
+    import contextlib
+    import io
+
+    from . import cli
+
+    buf, frame = io.StringIO(), {}
+    forced = os.environ.get("FORCE_COLOR")
+    if color:
+        os.environ["FORCE_COLOR"] = "1"
+    render.FRAME = frame
+    problem = None
+    try:
+        with contextlib.redirect_stdout(buf):
+            cli.main(argv)
+    except SystemExit as e:
+        problem = None if e.code in (None, 0) else str(e.code)
+    except KeyboardInterrupt:
+        problem = "Stopped."
+    finally:
+        render.FRAME = None
+        if forced is None:
+            os.environ.pop("FORCE_COLOR", None)
+        else:
+            os.environ["FORCE_COLOR"] = forced
+    lines = buf.getvalue().rstrip().split("\n")
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    if problem:
+        lines += ["", "  " + problem]
+    return lines, frame
+
+
+def _info(db: Path) -> str:
+    """The line under the wordmark: what it does, the version, and how much is indexed."""
     import sqlite3
 
-    if demo:
-        return f"teach every AI how you work · {__version__} · demo data"
+    lead = f"teach every AI how you work · {__version__}"
     if not db.exists():
-        return f"teach every AI how you work · {__version__} · the first report reads your history (about a minute)"
+        return f"{lead} · the first report reads your history (about a minute)"
     try:
         con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
         n, tools = con.execute("SELECT count(*), count(DISTINCT source) FROM sessions WHERE kind = 'main'").fetchone()
         con.close()
     except sqlite3.Error:
-        return f"teach every AI how you work · {__version__}"
-    return f"teach every AI how you work · {__version__} · {n:,} sessions from {tools} tool{'s' if tools != 1 else ''}"
+        return lead
+    return f"{lead} · {n:,} sessions from {tools} tool{'s' if tools != 1 else ''}"
 
 
-def run(flags: list[str], st: Style, db: Path, demo: bool) -> None:
-    """The menu loop. Reports print on the normal screen, so they stay in your scrollback."""
-    from . import cli
-
+def run(flags: list[str], st: Style, db: Path) -> None:
+    """The menu, and a page for each report. Everything happens on the alternate screen, like any app;
+    q leaves it and puts your terminal back as it was."""
     if os.name == "nt":
         os.system("")  # a constant empty command: the documented way to turn on escape codes in the Windows console
     out = sys.stdout
-    s, info = State(), _info(db, demo)
+    s, info = State(), _info(db)
 
-    def enter():
-        out.write("\x1b[?1049h\x1b[?25l")
+    def size() -> tuple[int, int]:
+        try:
+            t = os.get_terminal_size()
+            return t.columns, t.lines
+        except OSError:
+            return 80, 24
 
-    def leave():
-        out.write("\x1b[?25h\x1b[?1049l")
+    def draw(text: str):
+        out.write("\x1b[H" + "\x1b[K\r\n".join(text.split("\n")) + "\x1b[K\x1b[J")
         out.flush()
 
-    enter()
+    out.write("\x1b[?1049h\x1b[?25l\x1b[2J")
     try:
         while True:
-            cols = os.get_terminal_size().columns if out.isatty() else 80
-            out.write("\x1b[H\x1b[2J" + screen(st, s, info, cols).replace("\n", "\r\n"))
-            out.flush()
+            cols, _ = size()
+            draw(screen(st, s, info, cols))
             s, action = step(s, read_key())
             if action == "quit":
                 return
             if action != "run":
                 continue
-            leave()
+            label = MENU[s.sel][0]
             query = None
             if MENU[s.sel][2] == ["search"]:
+                cols, rows = size()
+                draw(page(st, label, "", ["  Search for: "], 0, cols, rows)[0])
+                out.write("\x1b[4;15H\x1b[?25h")
+                out.flush()
                 try:
-                    query = input("\n  Search for: ").strip()
+                    query = input().strip()
                 except (EOFError, KeyboardInterrupt):
                     query = ""
-            if MENU[s.sel][2] != ["search"] or query:
-                argv = argv_for(s, flags, query)
-                print("\n  " + st.dim("$ vibewrapped " + " ".join(argv)))
-                try:
-                    cli.main(argv)
-                except SystemExit as e:
-                    if e.code not in (None, 0):
-                        print(f"  {e.code}")
-                except KeyboardInterrupt:
-                    print()
-            out.write("\n  " + st.dim("enter: back to the menu · q: quit") + " ")
+                out.write("\x1b[?25l")
+                if not query:
+                    continue
+            cols, rows = size()
+            wait = "  Reading your history…" + (" The first time takes about a minute." if not db.exists() else "")
+            draw(page(st, label, "", [st.dim(wait)], 0, cols, rows)[0])
+            out.write("\x1b[6;1H")
             out.flush()
-            if read_key() in ("q", "esc", "ctrl-c", "ctrl-d"):
-                print()
-                return
-            info = _info(db, demo)
-            enter()
+            body, frame = capture(argv_for(s, flags, query), st.color)
+            info = _info(db)
+            top = 0
+            while True:
+                cols, rows = size()
+                text, top = page(st, label, frame.get("subtitle", ""), body, top, cols, rows)
+                draw(text)
+                moved = scroll(top, read_key(), max(1, rows - 5))
+                if moved == "quit":
+                    return
+                if moved == "back":
+                    break
+                top = int(moved)
     finally:
-        leave()
+        out.write("\x1b[?25h\x1b[?1049l")
+        out.flush()

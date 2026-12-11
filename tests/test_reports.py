@@ -49,7 +49,7 @@ class Reports(unittest.TestCase):
         self.assertAlmostEqual(sum(s["share"] for s in d["sources"]), 1.0, places=3)
         self.assertGreater(d["tokens"]["local"], 0)
         text = render.overview(render.Style(False), d)
-        self.assertIn("Hours at the keys", text)
+        self.assertIn("hours at the keys", text)
         self.assertIn("Mon", text)
 
     def test_period_filter(self):
@@ -290,6 +290,42 @@ class Reports(unittest.TestCase):
         self.assertIn("▄", console.screen(st, console.State(), "info", 100))
         self.assertNotIn("▄", console.screen(st, console.State(), "info", 40))  # plain name when narrow
         self.assertFalse(cli._wants_menu(cli._parser().parse_args([])))  # tests don't run in a terminal
+
+    def test_brand_marks(self):
+        from vibewrapped import brand
+
+        for svg in (brand.svg(), brand.icon(64)):
+            root = ET.fromstring(svg)
+            self.assertGreater(len(root.findall(".//{http://www.w3.org/2000/svg}rect")), 5)
+        self.assertEqual(brand.cells("vibewrapped"), len(console.banner(render.Style(False))[0]))
+
+    def test_report_pages(self):
+        st = render.Style(False)
+        body = [f"line {i}" for i in range(60)]
+        text, top = console.page(st, "Profile", "this month", body, 50, 80, 24)
+        lines = text.split("\n")
+        self.assertEqual(len(lines), 24)
+        self.assertEqual(top, 60 - (24 - 5))  # can't scroll past the end
+        self.assertIn("Profile", lines[1])
+        self.assertIn("this month", lines[1])
+        self.assertIn("of 60", lines[-1])
+        self.assertIn("q quit", lines[-1])
+        short, _ = console.page(st, "Doctor", "", ["one"], 0, 80, 24)
+        self.assertNotIn("scroll", short)  # nothing to scroll: only back and quit
+        self.assertEqual(console.scroll(3, "down", 10), 4)
+        self.assertEqual(console.scroll(3, " ", 10), 12)
+        self.assertEqual(console.scroll(3, "home", 10), 0)
+        self.assertEqual(console.scroll(3, "left", 10), "back")
+        self.assertEqual(console.scroll(3, "q", 10), "quit")
+        # A report shown as a page leaves out its own header and the "next" hint: the page has both.
+        lines, frame = console.capture(["profile", "--db", str(self.db), "--no-refresh"], False)
+        self.assertEqual(frame["title"], "profile")
+        self.assertFalse(any("vibewrapped profile" in ln for ln in lines))
+        self.assertIn("How you write", "\n".join(lines))
+        self.assertIsNone(render.FRAME)
+        with mock.patch.object(cli.sys.stdout, "isatty", return_value=True, create=True):
+            self.assertIn("vibewrapped profile --write", render.hint(render.Style(False), "vibewrapped profile --write")[-1])
+        self.assertEqual(render.hint(render.Style(False), "x"), [])  # not a terminal: no hint
 
 
 if __name__ == "__main__":

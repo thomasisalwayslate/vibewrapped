@@ -219,3 +219,28 @@ Alex
 
 def demo_samples() -> list[tuple[str, str]]:
     return list(SAMPLES.items())
+
+
+COMMITS = ["Add a search box to the recipe list", "Fix the login redirect on Safari", "Make the inventory grid scroll",
+           "The settings screen remembers the last tab", "Move the API keys out of the config file",
+           "Rename the garden beds to plots", "Add a test for the empty basket", "Fix the crash when a plot has no plants",
+           "Keep the chapter numbers when exporting", "Use the system font in the editor",
+           "Show the watering schedule on the home screen", "Remove the old onboarding",
+           "Update the README with the new commands", "Fix the off-by-one in the level timer",
+           "The bibliography sorts by author", "Add dark mode to the reader", "Simplify the auth middleware",
+           "Cache the weather for an hour", "Fix the sprite flicker on level 3", "Write the methods chapter outline",
+           "Split the router into small files", "Add a retry when the upload fails",
+           "Translate the error messages", "Fix typos in the intro"]
+
+
+def demo_commits(seed: int = 11, n: int = 180) -> list[dict]:
+    """Made-up commits in the demo projects: most in one consistent style, about a third written by an AI."""
+    rng = random.Random(seed)
+    out = []
+    for _ in range(n):
+        subject = rng.choice(COMMITS)
+        body = "The old one hid the button on small screens." if rng.random() < 0.12 else ""
+        day = DEMO_END - timedelta(days=int(rng.random() * 330))
+        out.append({"project": rng.choice(PROJECTS[:5]), "date": day.isoformat(), "subject": subject, "body": body,
+                    "ai": rng.random() < 0.34})
+    return out

@@ -1,107 +1,118 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1268 572" width="1268" height="572">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1268 621" width="1268" height="621">
 <style>
-.terminal-4134111048-matrix { font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; font-size: 20px;
+.terminal-1480633367-matrix { font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; font-size: 20px;
   line-height: 24.4px; font-variant-east-asian: full-width; }
-.terminal-4134111048-title { font: 600 20px -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
-.terminal-4134111048-r1 { fill: #A8C3A0 }
-.terminal-4134111048-r2 { fill: #f6f3ee }
-.terminal-4134111048-r3 { fill: #C9B4EC;font-weight: bold }
-.terminal-4134111048-r4 { fill: #f6f3ee;font-weight: bold }
-.terminal-4134111048-r5 { fill: #A9A3B4 }
-.terminal-4134111048-r6 { fill: #8CAA86 }
-.terminal-4134111048-r7 { fill: #C9B4EC }
+.terminal-1480633367-title { font: 600 20px -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+.terminal-1480633367-r1 { fill: #f2f2f2 }
+.terminal-1480633367-r2 { fill: #C9B4EC;font-weight: bold }
+.terminal-1480633367-r3 { fill: #f2f2f2;font-weight: bold }
+.terminal-1480633367-r4 { fill: #A3A3A3 }
+.terminal-1480633367-r5 { fill: #A8C3A0;font-weight: bold }
+.terminal-1480633367-r6 { fill: #9DB8C9;font-weight: bold }
+.terminal-1480633367-r7 { fill: #F0B27E;font-weight: bold }
+.terminal-1480633367-r8 { fill: #9C8BC0 }
+.terminal-1480633367-r9 { fill: #C9B4EC }
 </style>
-<defs><clipPath id="terminal-4134111048-clip-terminal"><rect x="0" y="0" width="1220.0" height="488.0"/></clipPath>
-<clipPath id="terminal-4134111048-window"><rect width="1268" height="572" rx="12"/></clipPath>
-<clipPath id="terminal-4134111048-line-0">
+<defs><clipPath id="terminal-1480633367-clip-terminal"><rect x="0" y="0" width="1220.0" height="536.8"/></clipPath>
+<clipPath id="terminal-1480633367-window"><rect width="1268" height="621" rx="10"/></clipPath>
+<clipPath id="terminal-1480633367-line-0">
     <rect x="0" y="1.5" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-1">
+<clipPath id="terminal-1480633367-line-1">
     <rect x="0" y="25.9" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-2">
+<clipPath id="terminal-1480633367-line-2">
     <rect x="0" y="50.3" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-3">
+<clipPath id="terminal-1480633367-line-3">
     <rect x="0" y="74.7" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-4">
+<clipPath id="terminal-1480633367-line-4">
     <rect x="0" y="99.1" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-5">
+<clipPath id="terminal-1480633367-line-5">
     <rect x="0" y="123.5" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-6">
+<clipPath id="terminal-1480633367-line-6">
     <rect x="0" y="147.9" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-7">
+<clipPath id="terminal-1480633367-line-7">
     <rect x="0" y="172.3" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-8">
+<clipPath id="terminal-1480633367-line-8">
     <rect x="0" y="196.7" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-9">
+<clipPath id="terminal-1480633367-line-9">
     <rect x="0" y="221.1" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-10">
+<clipPath id="terminal-1480633367-line-10">
     <rect x="0" y="245.5" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-11">
+<clipPath id="terminal-1480633367-line-11">
     <rect x="0" y="269.9" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-12">
+<clipPath id="terminal-1480633367-line-12">
     <rect x="0" y="294.3" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-13">
+<clipPath id="terminal-1480633367-line-13">
     <rect x="0" y="318.7" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-14">
+<clipPath id="terminal-1480633367-line-14">
     <rect x="0" y="343.1" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-15">
+<clipPath id="terminal-1480633367-line-15">
     <rect x="0" y="367.5" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-16">
+<clipPath id="terminal-1480633367-line-16">
     <rect x="0" y="391.9" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-17">
+<clipPath id="terminal-1480633367-line-17">
     <rect x="0" y="416.3" width="1220" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-4134111048-line-18">
+<clipPath id="terminal-1480633367-line-18">
     <rect x="0" y="440.7" width="1220" height="24.65"/>
             </clipPath>
+<clipPath id="terminal-1480633367-line-19">
+    <rect x="0" y="465.1" width="1220" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1480633367-line-20">
+    <rect x="0" y="489.5" width="1220" height="24.65"/>
+            </clipPath>
 </defs>
-<g clip-path="url(#terminal-4134111048-window)">
-<rect width="1268" height="572" fill="#1D1A24"/>
-<rect width="1268" height="44" fill="#2A2631"/>
-<rect y="44" width="1268" height="1" fill="#121016"/>
-<circle cx="31" cy="22" r="9" fill="#FF5F57"/><circle cx="61" cy="22" r="9" fill="#FEBC2E"/><circle cx="91" cy="22" r="9" fill="#28C840"/>
-<text class="terminal-4134111048-title" x="634.0" y="29" text-anchor="middle" fill="#A9A3B4">vibewrapped friction</text>
-<g transform="translate(24, 62)" clip-path="url(#terminal-4134111048-clip-terminal)">
+<g clip-path="url(#terminal-1480633367-window)">
+<rect width="1268" height="621" fill="#000000"/>
+<rect width="1268" height="44" fill="#161616"/>
+<rect y="44" width="1268" height="1" fill="#262626"/>
+<circle cx="30" cy="22" r="7" fill="#FF5F57"/><circle cx="54" cy="22" r="7" fill="#FEBC2E"/><circle cx="78" cy="22" r="7" fill="#28C840"/>
+<text class="terminal-1480633367-title" x="634.0" y="29" text-anchor="middle" fill="#A3A3A3">vibewrapped</text>
+<g transform="translate(24, 62)" clip-path="url(#terminal-1480633367-clip-terminal)">
 
-<g class="terminal-4134111048-matrix">
-<text class="terminal-4134111048-r1" x="0" y="20" textLength="12.2" clip-path="url(#terminal-4134111048-line-0)">$</text><text class="terminal-4134111048-r2" x="12.2" y="20" textLength="256.2" clip-path="url(#terminal-4134111048-line-0)">&#160;vibewrapped&#160;friction</text><text class="terminal-4134111048-r2" x="1220" y="20" textLength="12.2" clip-path="url(#terminal-4134111048-line-0)">
-</text><text class="terminal-4134111048-r2" x="1220" y="44.4" textLength="12.2" clip-path="url(#terminal-4134111048-line-1)">
-</text><text class="terminal-4134111048-r3" x="12.2" y="68.8" textLength="134.2" clip-path="url(#terminal-4134111048-line-2)">vibewrapped</text><text class="terminal-4134111048-r4" x="146.4" y="68.8" textLength="109.8" clip-path="url(#terminal-4134111048-line-2)">&#160;friction</text><text class="terminal-4134111048-r5" x="280.6" y="68.8" textLength="183" clip-path="url(#terminal-4134111048-line-2)">·&#160;&#160;last&#160;90&#160;days</text><text class="terminal-4134111048-r2" x="1220" y="68.8" textLength="12.2" clip-path="url(#terminal-4134111048-line-2)">
-</text><text class="terminal-4134111048-r2" x="1220" y="93.2" textLength="12.2" clip-path="url(#terminal-4134111048-line-3)">
-</text><text class="terminal-4134111048-r2" x="0" y="117.6" textLength="256.2" clip-path="url(#terminal-4134111048-line-4)">&#160;&#160;You&#160;pushed&#160;back&#160;on&#160;</text><text class="terminal-4134111048-r4" x="256.2" y="117.6" textLength="61" clip-path="url(#terminal-4134111048-line-4)">10.4%</text><text class="terminal-4134111048-r2" x="317.2" y="117.6" textLength="146.4" clip-path="url(#terminal-4134111048-line-4)">&#160;of&#160;replies&#160;</text><text class="terminal-4134111048-r5" x="463.6" y="117.6" textLength="268.4" clip-path="url(#terminal-4134111048-line-4)">(273&#160;of&#160;2,635&#160;prompts)</text><text class="terminal-4134111048-r2" x="1220" y="117.6" textLength="12.2" clip-path="url(#terminal-4134111048-line-4)">
-</text><text class="terminal-4134111048-r2" x="0" y="142" textLength="170.8" clip-path="url(#terminal-4134111048-line-5)">&#160;&#160;You&#160;stopped&#160;</text><text class="terminal-4134111048-r4" x="170.8" y="142" textLength="36.6" clip-path="url(#terminal-4134111048-line-5)">108</text><text class="terminal-4134111048-r2" x="207.4" y="142" textLength="244" clip-path="url(#terminal-4134111048-line-5)">&#160;turns&#160;and&#160;rejected&#160;</text><text class="terminal-4134111048-r4" x="451.4" y="142" textLength="12.2" clip-path="url(#terminal-4134111048-line-5)">0</text><text class="terminal-4134111048-r2" x="463.6" y="142" textLength="134.2" clip-path="url(#terminal-4134111048-line-5)">&#160;tool&#160;calls</text><text class="terminal-4134111048-r2" x="1220" y="142" textLength="12.2" clip-path="url(#terminal-4134111048-line-5)">
-</text><text class="terminal-4134111048-r2" x="1220" y="166.4" textLength="12.2" clip-path="url(#terminal-4134111048-line-6)">
-</text><text class="terminal-4134111048-r4" x="24.4" y="190.8" textLength="256.2" clip-path="url(#terminal-4134111048-line-7)">What&#160;you&#160;correct&#160;most</text><text class="terminal-4134111048-r2" x="1220" y="190.8" textLength="12.2" clip-path="url(#terminal-4134111048-line-7)">
-</text><text class="terminal-4134111048-r2" x="0" y="215.2" textLength="329.4" clip-path="url(#terminal-4134111048-line-8)">&#160;&#160;&#160;&#160;design&#160;&amp;&#160;ui&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-4134111048-r6" x="329.4" y="215.2" textLength="122" clip-path="url(#terminal-4134111048-line-8)">██████████</text><text class="terminal-4134111048-r2" x="451.4" y="215.2" textLength="85.4" clip-path="url(#terminal-4134111048-line-8)">&#160;&#160;&#160;36&#160;&#160;</text><text class="terminal-4134111048-r5" x="536.8" y="215.2" textLength="378.2" clip-path="url(#terminal-4134111048-line-8)">“i&#160;said&#160;only&#160;the&#160;search&#160;screen”</text><text class="terminal-4134111048-r2" x="1220" y="215.2" textLength="12.2" clip-path="url(#terminal-4134111048-line-8)">
-</text><text class="terminal-4134111048-r2" x="0" y="239.6" textLength="329.4" clip-path="url(#terminal-4134111048-line-9)">&#160;&#160;&#160;&#160;asking&#160;vs&#160;doing&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-4134111048-r6" x="329.4" y="239.6" textLength="97.6" clip-path="url(#terminal-4134111048-line-9)">████████</text><text class="terminal-4134111048-r5" x="427" y="239.6" textLength="24.4" clip-path="url(#terminal-4134111048-line-9)">░░</text><text class="terminal-4134111048-r2" x="451.4" y="239.6" textLength="85.4" clip-path="url(#terminal-4134111048-line-9)">&#160;&#160;&#160;28&#160;&#160;</text><text class="terminal-4134111048-r5" x="536.8" y="239.6" textLength="341.6" clip-path="url(#terminal-4134111048-line-9)">“stop&#160;asking&#160;and&#160;just&#160;do&#160;it”</text><text class="terminal-4134111048-r2" x="1220" y="239.6" textLength="12.2" clip-path="url(#terminal-4134111048-line-9)">
-</text><text class="terminal-4134111048-r2" x="0" y="264" textLength="329.4" clip-path="url(#terminal-4134111048-line-10)">&#160;&#160;&#160;&#160;scope&#160;&amp;&#160;overbuilding&#160;&#160;&#160;</text><text class="terminal-4134111048-r6" x="329.4" y="264" textLength="73.2" clip-path="url(#terminal-4134111048-line-10)">██████</text><text class="terminal-4134111048-r5" x="402.6" y="264" textLength="48.8" clip-path="url(#terminal-4134111048-line-10)">░░░░</text><text class="terminal-4134111048-r2" x="451.4" y="264" textLength="85.4" clip-path="url(#terminal-4134111048-line-10)">&#160;&#160;&#160;23&#160;&#160;</text><text class="terminal-4134111048-r5" x="536.8" y="264" textLength="500.2" clip-path="url(#terminal-4134111048-line-10)">“that&#x27;s&#160;not&#160;what&#160;i&#160;asked,&#160;keep&#160;it&#160;simple”</text><text class="terminal-4134111048-r2" x="1220" y="264" textLength="12.2" clip-path="url(#terminal-4134111048-line-10)">
-</text><text class="terminal-4134111048-r2" x="0" y="288.4" textLength="329.4" clip-path="url(#terminal-4134111048-line-11)">&#160;&#160;&#160;&#160;files&#160;&amp;&#160;cleanup&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-4134111048-r6" x="329.4" y="288.4" textLength="73.2" clip-path="url(#terminal-4134111048-line-11)">██████</text><text class="terminal-4134111048-r5" x="402.6" y="288.4" textLength="48.8" clip-path="url(#terminal-4134111048-line-11)">░░░░</text><text class="terminal-4134111048-r2" x="451.4" y="288.4" textLength="85.4" clip-path="url(#terminal-4134111048-line-11)">&#160;&#160;&#160;21&#160;&#160;</text><text class="terminal-4134111048-r5" x="536.8" y="288.4" textLength="475.8" clip-path="url(#terminal-4134111048-line-11)">“why&#160;did&#160;you&#160;change&#160;the&#160;settings&#160;file?”</text><text class="terminal-4134111048-r2" x="1220" y="288.4" textLength="12.2" clip-path="url(#terminal-4134111048-line-11)">
-</text><text class="terminal-4134111048-r2" x="0" y="312.8" textLength="329.4" clip-path="url(#terminal-4134111048-line-12)">&#160;&#160;&#160;&#160;testing&#160;&amp;&#160;verifying&#160;&#160;&#160;&#160;</text><text class="terminal-4134111048-r6" x="329.4" y="312.8" textLength="36.6" clip-path="url(#terminal-4134111048-line-12)">███</text><text class="terminal-4134111048-r5" x="366" y="312.8" textLength="85.4" clip-path="url(#terminal-4134111048-line-12)">░░░░░░░</text><text class="terminal-4134111048-r2" x="451.4" y="312.8" textLength="85.4" clip-path="url(#terminal-4134111048-line-12)">&#160;&#160;&#160;11&#160;&#160;</text><text class="terminal-4134111048-r5" x="536.8" y="312.8" textLength="439.2" clip-path="url(#terminal-4134111048-line-12)">“fix&#160;the&#160;failing&#160;test&#160;in&#160;main.swift”</text><text class="terminal-4134111048-r2" x="1220" y="312.8" textLength="12.2" clip-path="url(#terminal-4134111048-line-12)">
-</text><text class="terminal-4134111048-r2" x="0" y="337.2" textLength="329.4" clip-path="url(#terminal-4134111048-line-13)">&#160;&#160;&#160;&#160;git&#160;&amp;&#160;releases&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-4134111048-r6" x="329.4" y="337.2" textLength="36.6" clip-path="url(#terminal-4134111048-line-13)">███</text><text class="terminal-4134111048-r5" x="366" y="337.2" textLength="85.4" clip-path="url(#terminal-4134111048-line-13)">░░░░░░░</text><text class="terminal-4134111048-r2" x="451.4" y="337.2" textLength="85.4" clip-path="url(#terminal-4134111048-line-13)">&#160;&#160;&#160;11&#160;&#160;</text><text class="terminal-4134111048-r5" x="536.8" y="337.2" textLength="280.6" clip-path="url(#terminal-4134111048-line-13)">“review&#160;my&#160;last&#160;commit”</text><text class="terminal-4134111048-r2" x="1220" y="337.2" textLength="12.2" clip-path="url(#terminal-4134111048-line-13)">
-</text><text class="terminal-4134111048-r2" x="1220" y="361.6" textLength="12.2" clip-path="url(#terminal-4134111048-line-14)">
-</text><text class="terminal-4134111048-r4" x="24.4" y="386" textLength="122" clip-path="url(#terminal-4134111048-line-15)">Tool&#160;calls</text><text class="terminal-4134111048-r2" x="146.4" y="386" textLength="305" clip-path="url(#terminal-4134111048-line-15)">&#160;&#160;&#160;&#160;&#160;&#160;5,846&#160;·&#160;7.3%&#160;failed</text><text class="terminal-4134111048-r2" x="1220" y="386" textLength="12.2" clip-path="url(#terminal-4134111048-line-15)">
-</text><text class="terminal-4134111048-r4" x="24.4" y="410.4" textLength="146.4" clip-path="url(#terminal-4134111048-line-16)">Failing&#160;most</text><text class="terminal-4134111048-r2" x="170.8" y="410.4" textLength="317.2" clip-path="url(#terminal-4134111048-line-16)">&#160;&#160;&#160;&#160;cargo&#160;build&#160;22%&#160;of&#160;625</text><text class="terminal-4134111048-r5" x="488" y="410.4" textLength="36.6" clip-path="url(#terminal-4134111048-line-16)">&#160;·&#160;</text><text class="terminal-4134111048-r2" x="524.6" y="410.4" textLength="231.8" clip-path="url(#terminal-4134111048-line-16)">npm&#160;test&#160;16%&#160;of&#160;651</text><text class="terminal-4134111048-r5" x="756.4" y="410.4" textLength="36.6" clip-path="url(#terminal-4134111048-line-16)">&#160;·&#160;</text><text class="terminal-4134111048-r2" x="793" y="410.4" textLength="207.4" clip-path="url(#terminal-4134111048-line-16)">pytest&#160;10%&#160;of&#160;683</text><text class="terminal-4134111048-r5" x="1000.4" y="410.4" textLength="36.6" clip-path="url(#terminal-4134111048-line-16)">&#160;·&#160;</text><text class="terminal-4134111048-r2" x="1037" y="410.4" textLength="183" clip-path="url(#terminal-4134111048-line-16)">docker&#160;compose…</text><text class="terminal-4134111048-r2" x="1220" y="410.4" textLength="12.2" clip-path="url(#terminal-4134111048-line-16)">
-</text><text class="terminal-4134111048-r2" x="1220" y="434.8" textLength="12.2" clip-path="url(#terminal-4134111048-line-17)">
-</text><text class="terminal-4134111048-r7" x="24.4" y="459.2" textLength="12.2" clip-path="url(#terminal-4134111048-line-18)">✦</text><text class="terminal-4134111048-r2" x="36.6" y="459.2" textLength="1159" clip-path="url(#terminal-4134111048-line-18)">&#160;Recurring:&#160;design&#160;&amp;&#160;ui,&#160;asking&#160;vs&#160;doing,&#160;scope&#160;&amp;&#160;overbuilding,&#160;files&#160;&amp;&#160;cleanup.&#160;Ask&#160;your&#160;agent</text><text class="terminal-4134111048-r2" x="1220" y="459.2" textLength="12.2" clip-path="url(#terminal-4134111048-line-18)">
-</text><text class="terminal-4134111048-r2" x="0" y="483.6" textLength="85.4" clip-path="url(#terminal-4134111048-line-19)">&#160;&#160;&#160;&#160;to&#160;</text><text class="terminal-4134111048-r4" x="85.4" y="483.6" textLength="500.2" clip-path="url(#terminal-4134111048-line-19)">“turn&#160;my&#160;vibewrapped&#160;friction&#160;into&#160;rules”</text><text class="terminal-4134111048-r2" x="585.6" y="483.6" textLength="12.2" clip-path="url(#terminal-4134111048-line-19)">.</text><text class="terminal-4134111048-r2" x="1220" y="483.6" textLength="12.2" clip-path="url(#terminal-4134111048-line-19)">
+<g class="terminal-1480633367-matrix">
+<text class="terminal-1480633367-r2" x="24.4" y="20" textLength="134.2" clip-path="url(#terminal-1480633367-line-0)">vibewrapped</text><text class="terminal-1480633367-r3" x="170.8" y="20" textLength="97.6" clip-path="url(#terminal-1480633367-line-0)">friction</text><text class="terminal-1480633367-r4" x="292.8" y="20" textLength="146.4" clip-path="url(#terminal-1480633367-line-0)">last&#160;90&#160;days</text><text class="terminal-1480633367-r1" x="1220" y="20" textLength="12.2" clip-path="url(#terminal-1480633367-line-0)">
+</text><text class="terminal-1480633367-r1" x="1220" y="44.4" textLength="12.2" clip-path="url(#terminal-1480633367-line-1)">
+</text><text class="terminal-1480633367-r5" x="24.4" y="68.8" textLength="61" clip-path="url(#terminal-1480633367-line-2)">10.4%</text><text class="terminal-1480633367-r6" x="280.6" y="68.8" textLength="36.6" clip-path="url(#terminal-1480633367-line-2)">108</text><text class="terminal-1480633367-r2" x="536.8" y="68.8" textLength="12.2" clip-path="url(#terminal-1480633367-line-2)">0</text><text class="terminal-1480633367-r7" x="793" y="68.8" textLength="48.8" clip-path="url(#terminal-1480633367-line-2)">7.3%</text><text class="terminal-1480633367-r1" x="1220" y="68.8" textLength="12.2" clip-path="url(#terminal-1480633367-line-2)">
+</text><text class="terminal-1480633367-r4" x="24.4" y="93.2" textLength="97.6" clip-path="url(#terminal-1480633367-line-3)">pushback</text><text class="terminal-1480633367-r4" x="280.6" y="93.2" textLength="158.6" clip-path="url(#terminal-1480633367-line-3)">stopped&#160;turns</text><text class="terminal-1480633367-r4" x="536.8" y="93.2" textLength="170.8" clip-path="url(#terminal-1480633367-line-3)">rejected&#160;calls</text><text class="terminal-1480633367-r4" x="793" y="93.2" textLength="207.4" clip-path="url(#terminal-1480633367-line-3)">tool&#160;calls&#160;failed</text><text class="terminal-1480633367-r1" x="1220" y="93.2" textLength="12.2" clip-path="url(#terminal-1480633367-line-3)">
+</text><text class="terminal-1480633367-r1" x="1220" y="117.6" textLength="12.2" clip-path="url(#terminal-1480633367-line-4)">
+</text><text class="terminal-1480633367-r4" x="0" y="142" textLength="549" clip-path="url(#terminal-1480633367-line-5)">&#160;&#160;You&#160;pushed&#160;back&#160;273&#160;times&#160;in&#160;2,635&#160;prompts.</text><text class="terminal-1480633367-r1" x="1220" y="142" textLength="12.2" clip-path="url(#terminal-1480633367-line-5)">
+</text><text class="terminal-1480633367-r1" x="1220" y="166.4" textLength="12.2" clip-path="url(#terminal-1480633367-line-6)">
+</text><text class="terminal-1480633367-r3" x="24.4" y="190.8" textLength="256.2" clip-path="url(#terminal-1480633367-line-7)">What&#160;you&#160;correct&#160;most</text><text class="terminal-1480633367-r1" x="1220" y="190.8" textLength="12.2" clip-path="url(#terminal-1480633367-line-7)">
+</text><text class="terminal-1480633367-r4" x="48.8" y="215.2" textLength="268.4" clip-path="url(#terminal-1480633367-line-8)">design&#160;&amp;&#160;ui&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1480633367-r8" x="317.2" y="215.2" textLength="97.6" clip-path="url(#terminal-1480633367-line-8)">████████</text><text class="terminal-1480633367-r1" x="414.8" y="215.2" textLength="85.4" clip-path="url(#terminal-1480633367-line-8)">&#160;&#160;&#160;36&#160;&#160;</text><text class="terminal-1480633367-r4" x="500.2" y="215.2" textLength="378.2" clip-path="url(#terminal-1480633367-line-8)">“i&#160;said&#160;only&#160;the&#160;search&#160;screen”</text><text class="terminal-1480633367-r1" x="1220" y="215.2" textLength="12.2" clip-path="url(#terminal-1480633367-line-8)">
+</text><text class="terminal-1480633367-r4" x="48.8" y="239.6" textLength="268.4" clip-path="url(#terminal-1480633367-line-9)">asking&#160;vs&#160;doing&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1480633367-r8" x="317.2" y="239.6" textLength="73.2" clip-path="url(#terminal-1480633367-line-9)">██████</text><text class="terminal-1480633367-r4" x="390.4" y="239.6" textLength="24.4" clip-path="url(#terminal-1480633367-line-9)">░░</text><text class="terminal-1480633367-r1" x="414.8" y="239.6" textLength="85.4" clip-path="url(#terminal-1480633367-line-9)">&#160;&#160;&#160;28&#160;&#160;</text><text class="terminal-1480633367-r4" x="500.2" y="239.6" textLength="341.6" clip-path="url(#terminal-1480633367-line-9)">“stop&#160;asking&#160;and&#160;just&#160;do&#160;it”</text><text class="terminal-1480633367-r1" x="1220" y="239.6" textLength="12.2" clip-path="url(#terminal-1480633367-line-9)">
+</text><text class="terminal-1480633367-r4" x="48.8" y="264" textLength="268.4" clip-path="url(#terminal-1480633367-line-10)">scope&#160;&amp;&#160;overbuilding&#160;&#160;</text><text class="terminal-1480633367-r8" x="317.2" y="264" textLength="61" clip-path="url(#terminal-1480633367-line-10)">█████</text><text class="terminal-1480633367-r4" x="378.2" y="264" textLength="36.6" clip-path="url(#terminal-1480633367-line-10)">░░░</text><text class="terminal-1480633367-r1" x="414.8" y="264" textLength="85.4" clip-path="url(#terminal-1480633367-line-10)">&#160;&#160;&#160;23&#160;&#160;</text><text class="terminal-1480633367-r4" x="500.2" y="264" textLength="500.2" clip-path="url(#terminal-1480633367-line-10)">“that&#x27;s&#160;not&#160;what&#160;i&#160;asked,&#160;keep&#160;it&#160;simple”</text><text class="terminal-1480633367-r1" x="1220" y="264" textLength="12.2" clip-path="url(#terminal-1480633367-line-10)">
+</text><text class="terminal-1480633367-r4" x="48.8" y="288.4" textLength="268.4" clip-path="url(#terminal-1480633367-line-11)">files&#160;&amp;&#160;cleanup&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1480633367-r8" x="317.2" y="288.4" textLength="61" clip-path="url(#terminal-1480633367-line-11)">█████</text><text class="terminal-1480633367-r4" x="378.2" y="288.4" textLength="36.6" clip-path="url(#terminal-1480633367-line-11)">░░░</text><text class="terminal-1480633367-r1" x="414.8" y="288.4" textLength="85.4" clip-path="url(#terminal-1480633367-line-11)">&#160;&#160;&#160;21&#160;&#160;</text><text class="terminal-1480633367-r4" x="500.2" y="288.4" textLength="475.8" clip-path="url(#terminal-1480633367-line-11)">“why&#160;did&#160;you&#160;change&#160;the&#160;settings&#160;file?”</text><text class="terminal-1480633367-r1" x="1220" y="288.4" textLength="12.2" clip-path="url(#terminal-1480633367-line-11)">
+</text><text class="terminal-1480633367-r4" x="48.8" y="312.8" textLength="268.4" clip-path="url(#terminal-1480633367-line-12)">testing&#160;&amp;&#160;verifying&#160;&#160;&#160;</text><text class="terminal-1480633367-r8" x="317.2" y="312.8" textLength="24.4" clip-path="url(#terminal-1480633367-line-12)">██</text><text class="terminal-1480633367-r4" x="341.6" y="312.8" textLength="73.2" clip-path="url(#terminal-1480633367-line-12)">░░░░░░</text><text class="terminal-1480633367-r1" x="414.8" y="312.8" textLength="85.4" clip-path="url(#terminal-1480633367-line-12)">&#160;&#160;&#160;11&#160;&#160;</text><text class="terminal-1480633367-r4" x="500.2" y="312.8" textLength="439.2" clip-path="url(#terminal-1480633367-line-12)">“fix&#160;the&#160;failing&#160;test&#160;in&#160;main.swift”</text><text class="terminal-1480633367-r1" x="1220" y="312.8" textLength="12.2" clip-path="url(#terminal-1480633367-line-12)">
+</text><text class="terminal-1480633367-r4" x="48.8" y="337.2" textLength="268.4" clip-path="url(#terminal-1480633367-line-13)">git&#160;&amp;&#160;releases&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1480633367-r8" x="317.2" y="337.2" textLength="24.4" clip-path="url(#terminal-1480633367-line-13)">██</text><text class="terminal-1480633367-r4" x="341.6" y="337.2" textLength="73.2" clip-path="url(#terminal-1480633367-line-13)">░░░░░░</text><text class="terminal-1480633367-r1" x="414.8" y="337.2" textLength="85.4" clip-path="url(#terminal-1480633367-line-13)">&#160;&#160;&#160;11&#160;&#160;</text><text class="terminal-1480633367-r4" x="500.2" y="337.2" textLength="280.6" clip-path="url(#terminal-1480633367-line-13)">“review&#160;my&#160;last&#160;commit”</text><text class="terminal-1480633367-r1" x="1220" y="337.2" textLength="12.2" clip-path="url(#terminal-1480633367-line-13)">
+</text><text class="terminal-1480633367-r1" x="1220" y="361.6" textLength="12.2" clip-path="url(#terminal-1480633367-line-14)">
+</text><text class="terminal-1480633367-r3" x="24.4" y="386" textLength="122" clip-path="url(#terminal-1480633367-line-15)">Tool&#160;calls</text><text class="terminal-1480633367-r1" x="1220" y="386" textLength="12.2" clip-path="url(#terminal-1480633367-line-15)">
+</text><text class="terminal-1480633367-r4" x="48.8" y="410.4" textLength="219.6" clip-path="url(#terminal-1480633367-line-16)">Calls&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1480633367-r1" x="268.4" y="410.4" textLength="61" clip-path="url(#terminal-1480633367-line-16)">5,846</text><text class="terminal-1480633367-r1" x="1220" y="410.4" textLength="12.2" clip-path="url(#terminal-1480633367-line-16)">
+</text><text class="terminal-1480633367-r4" x="48.8" y="434.8" textLength="219.6" clip-path="url(#terminal-1480633367-line-17)">Failed&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1480633367-r1" x="268.4" y="434.8" textLength="48.8" clip-path="url(#terminal-1480633367-line-17)">7.3%</text><text class="terminal-1480633367-r1" x="1220" y="434.8" textLength="12.2" clip-path="url(#terminal-1480633367-line-17)">
+</text><text class="terminal-1480633367-r4" x="48.8" y="459.2" textLength="219.6" clip-path="url(#terminal-1480633367-line-18)">Failing&#160;most&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1480633367-r1" x="268.4" y="459.2" textLength="780.8" clip-path="url(#terminal-1480633367-line-18)">cargo&#160;build&#160;22%&#160;of&#160;625&#160;·&#160;npm&#160;test&#160;16%&#160;of&#160;651&#160;·&#160;pytest&#160;10%&#160;of&#160;683</text><text class="terminal-1480633367-r1" x="1220" y="459.2" textLength="12.2" clip-path="url(#terminal-1480633367-line-18)">
+</text><text class="terminal-1480633367-r1" x="1220" y="483.6" textLength="12.2" clip-path="url(#terminal-1480633367-line-19)">
+</text><text class="terminal-1480633367-r9" x="24.4" y="508" textLength="12.2" clip-path="url(#terminal-1480633367-line-20)">✦</text><text class="terminal-1480633367-r1" x="36.6" y="508" textLength="1159" clip-path="url(#terminal-1480633367-line-20)">&#160;Recurring:&#160;design&#160;&amp;&#160;ui,&#160;asking&#160;vs&#160;doing,&#160;scope&#160;&amp;&#160;overbuilding,&#160;files&#160;&amp;&#160;cleanup.&#160;Ask&#160;your&#160;agent</text><text class="terminal-1480633367-r1" x="1220" y="508" textLength="12.2" clip-path="url(#terminal-1480633367-line-20)">
+</text><text class="terminal-1480633367-r1" x="0" y="532.4" textLength="85.4" clip-path="url(#terminal-1480633367-line-21)">&#160;&#160;&#160;&#160;to&#160;</text><text class="terminal-1480633367-r3" x="85.4" y="532.4" textLength="500.2" clip-path="url(#terminal-1480633367-line-21)">“turn&#160;my&#160;vibewrapped&#160;friction&#160;into&#160;rules”</text><text class="terminal-1480633367-r1" x="585.6" y="532.4" textLength="12.2" clip-path="url(#terminal-1480633367-line-21)">.</text><text class="terminal-1480633367-r1" x="1220" y="532.4" textLength="12.2" clip-path="url(#terminal-1480633367-line-21)">
 </text>
 </g>
 </g>
 </g>
+<rect x="0.5" y="0.5" width="1267" height="620" rx="10" fill="none" stroke="#2E2E2E"/>
 </svg>

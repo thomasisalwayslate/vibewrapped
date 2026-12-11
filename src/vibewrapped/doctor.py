@@ -72,7 +72,7 @@ def checks(cfg: Config, db: Path, skill_text: str, demo: bool = False) -> dict:
     sources = []
     for mod in all_sources():
         n, last = counts.get(mod.NAME, (0, None))
-        locs = [] if demo else mod.locations(ctx)
+        locs = [] if demo else mod.locations(ctx)  # sample data: show no real locations
         disabled = mod.NAME in cfg.disabled
         sources.append({"source": mod.NAME, "label": mod.LABEL, "found": n > 0 if demo else bool(locs), "disabled": disabled,
                         "locations": [str(p) for p in locs], "looks_in": getattr(mod, "WHERE", ""),
@@ -111,6 +111,7 @@ def checks(cfg: Config, db: Path, skill_text: str, demo: bool = False) -> dict:
         "config": {"path": str(config_path()), "exists": config_path().exists()},
         "skill": skill,
         "video": {"chrome": bool(_chrome()), "ffmpeg": bool(shutil.which("ffmpeg"))},
+        "git": bool(shutil.which("git")),
         "issues": issues,
     }
 
@@ -137,28 +138,28 @@ def squeeze(text: str, n: int) -> str:
 
 def render_text(st: render.Style, d: dict) -> str:
     w = render.width()
-    out = ["", f"  {st.accent('vibewrapped')} {st.bold('doctor')}  "
-               + st.dim(f"{d['version']} · Python {d['python']} · {d['system']}"), "", f"  {st.bold('Your AI tools')}"]
+    out = render.header(st, "doctor", f"{d['version']} · Python {d['python']} · {d['system']}")
     indexed = d["index"]["exists"]
     rows = []
     for s in d["sources"]:
         on = s["found"] and not s["disabled"]
-        mark = st.fg(render.RAMP[3], "●") if on else st.dim("○")
+        mark = st.fg(render.GOOD, "●") if on else st.dim("○")
         if s["disabled"]:
             what, where = st.dim("turned off in config.toml"), ""
         elif s["found"] and indexed:
             n = s["sessions"]
             what = f"{render.num(n)} session{'s' if n != 1 else ''}" + (st.dim(f" · last {_day(s['last'])}") if s["last"] else "")
-            where = short(s["locations"][0]) if s["locations"] else "demo data"
+            where = short(s["locations"][0]) if s["locations"] else ""
         elif s["found"]:
-            what, where = "found", short(s["locations"][0])
+            what, where = "found", short(s["locations"][0]) if s["locations"] else ""
         else:
             what, where = st.dim("not found"), "looked in " + s["looks_in"]
         rows.append((mark, s["label"], what, where))
     lw = max(len(r[1]) for r in rows) + 2
     ww = max(render.vlen(r[2]) for r in rows) + 2
+    out += render.section(st, "Your AI tools")
     for mark, label, what, where in rows:
-        out.append(f"    {mark} {label.ljust(lw)}{render.pad(what, ww)}{st.dim(squeeze(where, w - 6 - lw - ww))}")
+        out.append(f"    {mark} {label.ljust(lw)}{render.pad(what, ww)}{st.dim(squeeze(where, w - 6 - lw - ww))}".rstrip())
 
     ix = d["index"]
     table = [("Index", f"{render.num(ix['sessions'])} sessions · built {ix['built']} · {ix['size_mb']} MB" if indexed
@@ -169,23 +170,20 @@ def render_text(st: render.Style, d: dict) -> str:
               short(d["voice"]["path"]) if d["voice"]["written"] else "vibewrapped voice --write"),
              ("Agent skill", " · ".join(f"{k} {v}" for k, v in d["skill"].items()) or "not installed",
               "" if d["skill"] else "vibewrapped skill install"),
+             ("Git", "found" if d.get("git") else "not found", "" if d.get("git") else "commit messages need git"),
              ("Video", " · ".join(f"{k} {'found' if v else 'missing'}" for k, v in
                                   (("Chrome", d["video"]["chrome"]), ("ffmpeg", d["video"]["ffmpeg"]))),
               "" if d["video"]["chrome"] else "wrapped videos need Chrome, Edge or Chromium"),
-             ("Config", "found" if d["config"]["exists"] else "none (optional)", short(d["config"]["path"]))]
+             ("Config", "found" if d["config"]["exists"] else "none, which is fine", short(d["config"]["path"]))]
     vw = max(len(v) for _, v, _ in table) + 2
-    out.append("")
+    out += render.section(st, "Setup")
     for label, value, hint in table:
-        out.append(f"  {st.bold(label.ljust(13))}{value.ljust(vw)}{st.dim(squeeze(hint, w - 15 - vw))}".rstrip())
-    out.append("")
+        out.append(f"    {st.dim(label.ljust(render.LABEL_W))}{value.ljust(vw)}"
+                   f"{st.dim(squeeze(hint, w - 4 - render.LABEL_W - vw))}".rstrip())
     if d["issues"]:
         n = len(d["issues"])
-        out.append(f"  {st.fg(render.WARN, '!')} {st.bold(f'{n} thing{"s" if n != 1 else ""} to look at')}")
-        for i in d["issues"]:
-            lines = render.wrap(i, w - 8, "      ")
-            lines[0] = "    " + st.fg(render.WARN, "•") + " " + lines[0].lstrip()
-            out += lines
+        out += render.section(st, f"{n} thing{'s' if n != 1 else ''} to look at")
+        out += render.bullets(st, [(st.fg(render.WARN, "•"), i, "") for i in d["issues"]])
     else:
-        out.append(f"  {st.fg(render.RAMP[3], '✓')} Nothing to fix.")
-    out.append("")
-    return render.fit("\n".join(out))
+        out += ["", f"  {st.fg(render.GOOD, '✓')} Nothing to fix."]
+    return render.done(out)

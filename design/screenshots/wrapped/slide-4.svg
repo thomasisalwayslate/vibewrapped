@@ -1,32 +1,83 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 540 960" role="img" aria-label="Usage limits">
 <title>Usage limits</title>
-<rect width="540" height="960" fill="#28342C"/>
+<rect width="540" height="960" fill="#141414"/>
 <g data-a="base">
-<text x="44.0" y="78.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#ECEEE6">vibewrapped</text>
-<text x="496.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#A3AFA5" text-anchor="end">4 / 7</text>
+<g shape-rendering="crispEdges">
+<rect x="44.00" y="66.50" width="2.90" height="10.00" fill="#A8C3A0"/>
+<rect x="52.70" y="66.50" width="2.90" height="10.00" fill="#A8C3A0"/>
+<rect x="46.90" y="76.50" width="5.80" height="2.50" fill="#A8C3A0"/>
+<rect x="58.50" y="64.00" width="2.90" height="2.50" fill="#9DB8C9"/>
+<rect x="58.50" y="69.00" width="2.90" height="10.00" fill="#9DB8C9"/>
+<rect x="64.30" y="64.00" width="2.90" height="2.50" fill="#C9B4EC"/>
+<rect x="64.30" y="69.00" width="2.90" height="7.50" fill="#C9B4EC"/>
+<rect x="64.30" y="66.50" width="11.60" height="2.50" fill="#C9B4EC"/>
+<rect x="64.30" y="76.50" width="11.60" height="2.50" fill="#C9B4EC"/>
+<rect x="73.00" y="69.00" width="2.90" height="7.50" fill="#C9B4EC"/>
+<rect x="78.80" y="66.50" width="11.60" height="2.50" fill="#F0B27E"/>
+<rect x="78.80" y="71.50" width="11.60" height="2.50" fill="#F0B27E"/>
+<rect x="78.80" y="76.50" width="11.60" height="2.50" fill="#F0B27E"/>
+<rect x="78.80" y="69.00" width="2.90" height="2.50" fill="#F0B27E"/>
+<rect x="78.80" y="74.00" width="2.90" height="2.50" fill="#F0B27E"/>
+<rect x="87.50" y="69.00" width="2.90" height="2.50" fill="#F0B27E"/>
+<rect x="93.30" y="66.50" width="2.90" height="10.00" fill="#A8C3A0"/>
+<rect x="104.90" y="66.50" width="2.90" height="10.00" fill="#A8C3A0"/>
+<rect x="99.10" y="71.50" width="2.90" height="5.00" fill="#A8C3A0"/>
+<rect x="96.20" y="76.50" width="2.90" height="2.50" fill="#A8C3A0"/>
+<rect x="102.00" y="76.50" width="2.90" height="2.50" fill="#A8C3A0"/>
+<rect x="110.70" y="66.50" width="8.70" height="2.50" fill="#9DB8C9"/>
+<rect x="110.70" y="69.00" width="2.90" height="10.00" fill="#9DB8C9"/>
+<rect x="122.30" y="66.50" width="11.60" height="2.50" fill="#C9B4EC"/>
+<rect x="122.30" y="71.50" width="11.60" height="2.50" fill="#C9B4EC"/>
+<rect x="122.30" y="76.50" width="11.60" height="2.50" fill="#C9B4EC"/>
+<rect x="131.00" y="69.00" width="2.90" height="2.50" fill="#C9B4EC"/>
+<rect x="131.00" y="74.00" width="2.90" height="2.50" fill="#C9B4EC"/>
+<rect x="122.30" y="74.00" width="2.90" height="2.50" fill="#C9B4EC"/>
+<rect x="136.80" y="66.50" width="11.60" height="2.50" fill="#F0B27E"/>
+<rect x="136.80" y="71.50" width="11.60" height="2.50" fill="#F0B27E"/>
+<rect x="136.80" y="69.00" width="2.90" height="2.50" fill="#F0B27E"/>
+<rect x="136.80" y="74.00" width="2.90" height="5.00" fill="#F0B27E"/>
+<rect x="145.50" y="69.00" width="2.90" height="2.50" fill="#F0B27E"/>
+<rect x="151.30" y="66.50" width="11.60" height="2.50" fill="#A8C3A0"/>
+<rect x="151.30" y="71.50" width="11.60" height="2.50" fill="#A8C3A0"/>
+<rect x="151.30" y="69.00" width="2.90" height="2.50" fill="#A8C3A0"/>
+<rect x="151.30" y="74.00" width="2.90" height="5.00" fill="#A8C3A0"/>
+<rect x="160.00" y="69.00" width="2.90" height="2.50" fill="#A8C3A0"/>
+<rect x="165.80" y="66.50" width="11.60" height="2.50" fill="#9DB8C9"/>
+<rect x="165.80" y="71.50" width="11.60" height="2.50" fill="#9DB8C9"/>
+<rect x="165.80" y="76.50" width="11.60" height="2.50" fill="#9DB8C9"/>
+<rect x="165.80" y="69.00" width="2.90" height="2.50" fill="#9DB8C9"/>
+<rect x="165.80" y="74.00" width="2.90" height="2.50" fill="#9DB8C9"/>
+<rect x="174.50" y="69.00" width="2.90" height="2.50" fill="#9DB8C9"/>
+<rect x="189.00" y="64.00" width="2.90" height="2.50" fill="#C9B4EC"/>
+<rect x="189.00" y="69.00" width="2.90" height="7.50" fill="#C9B4EC"/>
+<rect x="180.30" y="66.50" width="11.60" height="2.50" fill="#C9B4EC"/>
+<rect x="180.30" y="76.50" width="11.60" height="2.50" fill="#C9B4EC"/>
+<rect x="180.30" y="69.00" width="2.90" height="7.50" fill="#C9B4EC"/>
 </g>
-<text x="44.0" y="170.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="500" fill="#A3AFA5">You hit the wall</text>
+<text x="496.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#A3A3A3" text-anchor="end">4 / 7</text>
+</g>
+<text x="44.0" y="170.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="500" fill="#A3A3A3">You hit the wall</text>
 <g data-a="count">
 <text x="38.0" y="330.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="180" font-weight="800" fill="#F0B27E" letter-spacing="-7.00">31×</text>
 </g>
-<text x="44.0" y="388.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="800" fill="#ECEEE6" letter-spacing="-1.00">and waited ~1h 52m</text>
-<text x="44.0" y="430.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="800" fill="#ECEEE6" letter-spacing="-1.00">each time.</text>
+<text x="44.0" y="388.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="800" fill="#F2F2F2" letter-spacing="-1.00">and waited ~1h 52m</text>
+<text x="44.0" y="430.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="800" fill="#F2F2F2" letter-spacing="-1.00">each time.</text>
 <g data-a="pop">
-<rect x="44.0" y="470.0" width="144.0" height="84.0" rx="16" fill="#1D2620"/>
-<text x="60.0" y="510.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#ECEEE6">19×</text>
+<rect x="44.0" y="470.0" width="144.0" height="84.0" rx="16" fill="#000000"/>
+<text x="60.0" y="510.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#F2F2F2">19×</text>
 <text x="60.0" y="531.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#F0B27E">5h limit</text>
 </g>
 <g data-a="pop">
-<rect x="198.0" y="470.0" width="144.0" height="84.0" rx="16" fill="#1D2620"/>
-<text x="214.0" y="510.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#ECEEE6">12×</text>
+<rect x="198.0" y="470.0" width="144.0" height="84.0" rx="16" fill="#000000"/>
+<text x="214.0" y="510.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#F2F2F2">12×</text>
 <text x="214.0" y="531.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#F0B27E">weekly limit</text>
 </g>
 <g data-a="pop">
-<rect x="352.0" y="470.0" width="144.0" height="84.0" rx="16" fill="#1D2620"/>
-<text x="368.0" y="510.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#ECEEE6">4d 21h</text>
+<rect x="352.0" y="470.0" width="144.0" height="84.0" rx="16" fill="#000000"/>
+<text x="368.0" y="510.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#F2F2F2">4d 21h</text>
 <text x="368.0" y="531.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#F0B27E">spent waiting</text>
 </g>
-<text x="44.0" y="600.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3AFA5" letter-spacing="0.50">WHEN THE LIMITS HIT YOU</text>
+<text x="44.0" y="600.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3A3A3" letter-spacing="0.50">WHEN THE LIMITS HIT YOU</text>
 <g data-a="grow-y" data-each="1">
 <rect x="44.0" y="698.5" width="15.0" height="27.5" rx="3" fill="#9C7A5C"/>
 <rect x="63.0" y="671.0" width="15.0" height="55.0" rx="3" fill="#9C7A5C"/>
@@ -53,24 +104,24 @@
 <rect x="462.0" y="698.5" width="15.0" height="27.5" rx="3" fill="#9C7A5C"/>
 <rect x="481.0" y="698.5" width="15.0" height="27.5" rx="3" fill="#9C7A5C"/>
 </g>
-<text x="44.0" y="750.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3AFA5">00</text>
-<text x="157.0" y="750.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3AFA5" text-anchor="middle">06</text>
-<text x="270.0" y="750.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3AFA5" text-anchor="middle">12</text>
-<text x="383.0" y="750.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3AFA5" text-anchor="middle">18</text>
-<text x="496.0" y="750.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3AFA5" text-anchor="end">23</text>
-<text x="44.0" y="790.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ECEEE6">Most hits land around 02:00. 8× you jumped to</text>
-<text x="44.0" y="815.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ECEEE6">another tool within 30 minutes.</text>
-<text x="44.0" y="847.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3AFA5" letter-spacing="0.50">HOW FULL YOUR WINDOWS GOT ON A TYPICAL DAY</text>
-<text x="44.0" y="880.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#ECEEE6">codex 5h</text>
-<rect x="214.0" y="869.4" width="222.0" height="14.0" rx="7" fill="#ECEEE6" opacity="0.08"/>
+<text x="44.0" y="750.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3A3A3">00</text>
+<text x="157.0" y="750.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3A3A3" text-anchor="middle">06</text>
+<text x="270.0" y="750.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3A3A3" text-anchor="middle">12</text>
+<text x="383.0" y="750.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3A3A3" text-anchor="middle">18</text>
+<text x="496.0" y="750.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3A3A3" text-anchor="end">23</text>
+<text x="44.0" y="790.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#F2F2F2">Most hits land around 02:00. 8× you jumped to</text>
+<text x="44.0" y="815.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#F2F2F2">another tool within 30 minutes.</text>
+<text x="44.0" y="847.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3A3A3" letter-spacing="0.50">HOW FULL YOUR WINDOWS GOT ON A TYPICAL DAY</text>
+<text x="44.0" y="880.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#F2F2F2">codex 5h</text>
+<rect x="214.0" y="869.4" width="222.0" height="14.0" rx="7" fill="#F2F2F2" opacity="0.08"/>
 <g data-a="grow-x">
 <rect x="214.0" y="869.4" width="222.0" height="14.0" rx="7" fill="#F0B27E"/>
 </g>
-<text x="496.0" y="880.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="700" fill="#ECEEE6" text-anchor="end">100%</text>
-<text x="44.0" y="914.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#ECEEE6">codex weekly</text>
-<rect x="214.0" y="903.4" width="222.0" height="14.0" rx="7" fill="#ECEEE6" opacity="0.08"/>
+<text x="496.0" y="880.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="700" fill="#F2F2F2" text-anchor="end">100%</text>
+<text x="44.0" y="914.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#F2F2F2">codex weekly</text>
+<rect x="214.0" y="903.4" width="222.0" height="14.0" rx="7" fill="#F2F2F2" opacity="0.08"/>
 <g data-a="grow-x">
 <rect x="214.0" y="903.4" width="28.9" height="14.0" rx="7" fill="#F0B27E"/>
 </g>
-<text x="496.0" y="914.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="700" fill="#ECEEE6" text-anchor="end">13%</text>
+<text x="496.0" y="914.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="700" fill="#F2F2F2" text-anchor="end">13%</text>
 </svg>

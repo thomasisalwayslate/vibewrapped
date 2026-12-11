@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/demo/profile.md", "destination": "/example/profile.md", "permanent": true },
+    { "source": "/demo/:path*", "destination": "/#wrapped", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -17,7 +21,7 @@
       ]
     },
     {
-      "source": "/demo/profile.md",
+      "source": "/example/profile.md",
       "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
     },
     {

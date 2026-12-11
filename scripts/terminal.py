@@ -2,8 +2,9 @@
 # requires-python = ">=3.12"
 # dependencies = ["rich>=13"]
 # ///
-"""Record the terminal demo (demo data only): `vibewrapped` opens the menu, the arrow keys pick Profile,
-it prints, then back to the menu for Limits. Made frame by frame, as a fixed-size terminal would show it.
+"""Record vibewrapped in a terminal, made-up data only: `vibewrapped` opens the menu, the arrow keys pick
+Profile, which opens as its own page and scrolls; back to the menu, then Limits. Drawn frame by frame, as a
+fixed-size terminal would show it.
 
     uv run scripts/terminal.py [OUT_DIR]      # default site/media
 
@@ -14,6 +15,7 @@ import base64
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -31,7 +33,8 @@ from vibewrapped.story import record_page  # noqa: E402
 sys.path.insert(0, str(ROOT / "scripts"))
 from calm import BG, window  # noqa: E402
 
-COLS, ROWS = 100, 28
+COLS, ROWS = 88, 26
+SCALE = 1.5  # drawn larger than the terminal, so the text stays sharp on high-density screens
 PROMPT = "\x1b[38;5;149m$\x1b[0m "
 CURSOR = "\x1b[38;5;255m█\x1b[0m"
 
@@ -60,30 +63,29 @@ const total = FRAMES.reduce((a, f) => a + f.dur, 0);
 </script>"""
 
 
-def report(args: list[str], env: dict) -> list[str]:
-    cmd = [sys.executable, "-m", "vibewrapped", *args, "--demo", "--no-refresh"]
-    return subprocess.run(cmd, env=env, capture_output=True, text=True, check=True).stdout.rstrip("\n").split("\n")
-
-
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "site" / "media"
     out.mkdir(parents=True, exist_ok=True)
     st = Style(True)
-    info = f"teach every AI how you work · {menu.__version__} · demo data"
     frames: list[tuple[list[str], float]] = []  # (the lines on screen, seconds)
 
     def show(lines: list[str], dur: float):
         frames.append((lines[-ROWS:], dur))
 
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ.update(XDG_DATA_HOME=tmp, XDG_CONFIG_HOME=tmp, COLUMNS=str(COLS))
+        os.environ.pop("NO_COLOR", None)
+        pages = {label: menu.capture(["profile" if label == "Profile" else "limits", "--demo"], True)
+                 for label in ("Profile", "Limits")}
+        info = menu._info(Path(tmp) / "vibewrapped" / "demo.db")
+
     def screen(sel: int) -> list[str]:
         return menu.screen(st, menu.State(sel=sel), info, COLS).split("\n")
 
-    with tempfile.TemporaryDirectory() as tmp:
-        env = {**os.environ, "FORCE_COLOR": "1", "COLUMNS": str(COLS), "XDG_DATA_HOME": tmp, "XDG_CONFIG_HOME": tmp,
-               "PYTHONPATH": str(ROOT / "src")}
-        env.pop("NO_COLOR", None)
-        subprocess.run([sys.executable, "-m", "vibewrapped", "index", "--demo"], env=env, capture_output=True, check=True)
-        outputs = {"Profile": report(["profile"], env), "Limits": report(["limits"], env)}
+    def page(label: str, top: int) -> tuple[list[str], int]:
+        body, frame = pages[label]
+        text, top = menu.page(st, label, frame.get("subtitle", ""), body, top, COLS, ROWS)
+        return text.split("\n"), top
 
     # The shell: a blinking cursor, then `vibewrapped` typed.
     for blink in range(3):
@@ -92,26 +94,25 @@ def main() -> None:
     for i in range(1, len(word) + 1):
         show([PROMPT + word[:i] + CURSOR], 0.07)
     show([PROMPT + word], 0.35)
-    shell = [PROMPT + word]
     sel = 0
     show(screen(sel), 1.4)
     for label in ("Profile", "Limits"):
         target = next(i for i, m in enumerate(menu.MENU) if m[0] == label)
         while sel != target:  # the selection moves down, one key press at a time
             sel += 1
-            show(screen(sel), 0.32)
-        show(screen(sel), 0.7)
-        # Enter: the report prints on the normal screen, a few lines at a time, scrolling like a terminal.
-        argv = menu.argv_for(menu.State(sel=sel), [])
-        printed = shell + ["", "  " + st.dim("$ vibewrapped " + " ".join(argv))]
-        body = outputs[label]
-        for n in range(0, len(body), 3):
-            show(printed + body[: n + 3], 0.05)
-        printed += body + ["", "  " + st.dim("enter: back to the menu · q: quit") + " "]
-        show(printed, 5.2 if label == "Profile" else 4.4)
-        shell = printed
-        if label == "Profile":
-            show(screen(sel), 0.6)
+            show(screen(sel), 0.3)
+        show(screen(sel), 0.6)
+        lines, _ = page(label, 0)  # enter: the report opens as a page of its own
+        show(lines, 2.6 if label == "Profile" else 4.6)
+        if label == "Profile":  # scroll down through it, a line at a time, then a page
+            top = 0
+            for _ in range(14):
+                lines, top = page(label, top + 1)
+                show(lines, 0.09)
+            show(lines, 1.2)
+            lines, top = page(label, top + ROWS - 6)
+            show(lines, 3.6)
+            show(screen(sel), 0.7)  # back to the menu
 
     shots = []
     for lines, dur in frames:
@@ -119,15 +120,17 @@ def main() -> None:
         con = Console(record=True, width=COLS, force_terminal=True, color_system="256", file=io.StringIO())
         con.print(Text.from_ansi(body), crop=True, overflow="crop", no_wrap=True)
         svg = window(con, "vibewrapped", rounded=False)  # a video frame can't have see-through corners
+        w, h = (float(x) for x in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg).groups())
+        svg = svg.replace(f'width="{w:g}" height="{h:g}"', f'width="{w * SCALE:g}" height="{h * SCALE:g}"', 1)
         shots.append({"svg": "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode(), "dur": dur})
     with tempfile.TemporaryDirectory() as tmp:
-        page = PAGE.replace("__FRAMES__", json.dumps(shots)).replace("__BG__", BG)
-        (Path(tmp) / "index.html").write_text(page, encoding="utf-8")
+        html = PAGE.replace("__FRAMES__", json.dumps(shots)).replace("__BG__", BG)
+        (Path(tmp) / "index.html").write_text(html, encoding="utf-8")
         video = record_page(Path(tmp), "index.html", out / "terminal.mp4", timeout=240)
     if not video:
         raise SystemExit("Couldn't record: needs Chrome, Edge or Chromium")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", video, "-vf",
-                    "fps=12,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];"
+                    "fps=12,scale=880:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];"
                     "[b][p]paletteuse=dither=none:diff_mode=rectangle", str(out / "terminal.gif")], check=True)
     print(f"wrote {video} and {out / 'terminal.gif'} ({len(frames)} frames, {sum(d for _, d in frames):.0f}s)")
 
