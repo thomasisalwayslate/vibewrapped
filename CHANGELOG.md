@@ -19,6 +19,7 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - A new look, moss: a dark green ground with soft sage, lilac, apricot and mist accents, on the
   website, the wrapped slides, the share page, the screenshots and the plugin icon. The sparkle logo
   is gone for now.
+- The year's wrapped opens with a soft glow behind the year, since it only comes once a year.
 - The website shows the logos of the tools vibewrapped reads.
 - The website and README say why vibewrapped exists, in its maker's words.
 - Screenshots and the terminal demo sit in a plain Mac terminal window, and the link previews are

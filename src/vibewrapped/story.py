@@ -224,8 +224,8 @@ class Slide:
     @contextmanager
     def anim(self, kind: str, each: bool = False):
         """Group what is drawn inside and say how it enters in the video: base (static), count (number counts
-        up), reveal (line slides up from behind a mask), type, pop, grow-y, grow-x or fade (the default for
-        anything outside a group). With each=True every element enters on its own, staggered."""
+        up), reveal (line slides up from behind a mask), type, pop, grow-y, grow-x, glow (a slow fade) or fade
+        (the default for anything outside a group). With each=True every element enters on its own, staggered."""
         self.parts.append(f'<g data-a="{kind}"' + (' data-each="1"' if each else "") + ">")
         try:
             yield
@@ -309,6 +309,15 @@ def intro(x: dict, n: int, total: int) -> Slide:
     with s.anim("type"):
         s.text(PAD, 300, f"$ vibewrapped wrapped --{_flag(p['days'])}", 17, fg=SAGE, mono=True)
     size = fit_size(p["big"], 184, W - 2 * PAD)
+    if p["days"] == 365:  # the year in review is an occasion: a soft halo rises behind the year
+        cx = PAD + min(_w(p["big"], size, 800, ls=-size * 0.035), W - 2 * PAD) / 2
+        with s.anim("glow"):
+            s.parts.append(
+                f'<defs><radialGradient id="halo"><stop offset="0" stop-color="{APRICOT}" stop-opacity="0.34"/>'
+                f'<stop offset="0.5" stop-color="{APRICOT}" stop-opacity="0.12"/>'
+                f'<stop offset="1" stop-color="{APRICOT}" stop-opacity="0"/></radialGradient></defs>'
+                f'<ellipse cx="{cx:.1f}" cy="{310 + size * 0.45:.1f}" rx="{size * 1.75:.1f}" ry="{size * 1.15:.1f}" '
+                'fill="url(#halo)"/>')
     with s.anim("reveal"):
         s.text(PAD - 4, 310 + size * 0.82, p["big"], size, 800, fg=APRICOT, ls=-size * 0.035)
     y = 330 + size * 0.82
@@ -766,7 +775,7 @@ const E = {
   back: t => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
   inout: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
 };
-const DUR = {fade: .5, reveal: .7, type: .8, pop: .6, 'grow-y': .75, 'grow-x': .9, count: 1.4};
+const DUR = {fade: .5, glow: 1.8, reveal: .7, type: .8, pop: .6, 'grow-y': .75, 'grow-x': .9, count: 1.4};
 const TR = 0.6;  // slide transition, seconds
 const PAD = 5;
 const ser = new XMLSerializer();
@@ -790,6 +799,7 @@ async function scene(src) {
     const it = {kind, x: b.x - PAD, y: b.y - PAD, w: b.r - b.x + 2 * PAD, h: b.b - b.y + 2 * PAD, els};
     const top = groupY ?? b.y;
     it.delay = 0.3 + 0.85 * clamp((top - 110) / 780) + 0.12 * clamp(b.x / DW) + k * Math.min(0.045, 0.6 / n);
+    if (kind === 'glow') it.delay += 0.6;  // blooms once the year has landed, not before anything is on screen
     it.order = clamp(b.y / DH);
     const t = els.length === 1 && els[0].tagName === 'text' ? els[0] : els[0].querySelector?.('text');
     if (kind === 'type') it.chars = (t?.textContent || 'x').length;
@@ -819,7 +829,8 @@ async function scene(src) {
   await Promise.all(sc.items.map(async it => { if (it.kind !== 'count') it.img = await load(svgOf(it.els, it.x, it.y, it.w, it.h)); }));
   sc.items.forEach(it => delete it.els);
   box.remove();
-  sc.dur = Math.max(3.4, Math.max(...sc.items.map(it => it.delay + DUR[it.kind]), 0) + 1.9);
+  const timed = sc.items.filter(it => it.kind !== 'glow');  // a glow finishes in the hold; it doesn't lengthen the slide
+  sc.dur = Math.max(3.4, Math.max(...timed.map(it => it.delay + DUR[it.kind]), 0) + 1.9);
   return sc;
 }
 
@@ -837,7 +848,8 @@ function drawItem(ctx, it, u, exit) {
   if (ex >= 1) return;
   const {x, y, w, h} = it;
   ctx.save();
-  ctx.globalAlpha = 1 - ex; ctx.translate(0, -70 * ex);
+  ctx.globalAlpha = 1 - ex;
+  if (it.kind !== 'glow') ctx.translate(0, -70 * ex);  // a moving soft gradient turns blocky in the video
   switch (it.kind) {
     case 'reveal': {
       ctx.beginPath(); ctx.rect(x - 40, y - 20, w + 80, h + 20); ctx.clip();

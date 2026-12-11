@@ -8,6 +8,9 @@
 <g data-a="type">
 <text x="44.0" y="300.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="400" fill="#A8C3A0">$ vibewrapped wrapped --year</text>
 </g>
+<g data-a="glow">
+<defs><radialGradient id="halo"><stop offset="0" stop-color="#F0B27E" stop-opacity="0.34"/><stop offset="0.5" stop-color="#F0B27E" stop-opacity="0.12"/><stop offset="1" stop-color="#F0B27E" stop-opacity="0"/></radialGradient></defs><ellipse cx="268.9" cy="383.8" rx="287.0" ry="188.6" fill="url(#halo)"/>
+</g>
 <g data-a="reveal">
 <text x="40.0" y="444.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="164" font-weight="800" fill="#F0B27E" letter-spacing="-5.74">2026</text>
 </g>
