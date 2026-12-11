@@ -13,6 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
+sys.path.insert(0, str(ROOT / "src"))
+from vibewrapped.story import find_chrome  # noqa: E402
 
 
 def run(*args: str) -> None:
@@ -37,9 +39,13 @@ def main() -> None:
     run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", str(media / "poster.jpg"))
     run(*ff, "-ss", "3.2", "-i", str(media / "wrapped-story.mp4"), "-frames:v", "1", "-vf", "scale=640:-1", "-q:v", "3",
         str(media / "story-poster.jpg"))
-    run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", "-vf", "scale=1200:-1,crop=1200:630", str(media / "og.png"))
-    run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", "-vf", "scale=1280:-1,crop=1280:640",
-        str(media / "social.png"))  # GitHub social preview, uploaded by hand in the repo settings
+    # The link preview and the GitHub social preview (uploaded by hand in the repo settings), drawn at 2x
+    chrome = find_chrome()
+    if not chrome:
+        raise SystemExit("Needs Chrome, Edge or Chromium for the preview images")
+    for name, size in (("og.png", "1200,630"), ("social.png", "1280,640")):
+        run(chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
+            f"--window-size={size}", f"--screenshot={media / name}", (ROOT / "scripts" / "og.html").as_uri())
     run("uv", "run", "scripts/terminal.py", str(media))  # the typed-and-printed terminal demo
     shutil.copytree(ROOT / "design" / "screenshots", shots)
     print(f"built {demo.relative_to(ROOT)}, {media.relative_to(ROOT)} and {shots.relative_to(ROOT)}")

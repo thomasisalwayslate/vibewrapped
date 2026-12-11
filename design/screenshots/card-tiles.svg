@@ -1,110 +1,82 @@
-<svg class="rich-terminal" viewBox="0 0 750 367.2" xmlns="http://www.w3.org/2000/svg">
-    <!-- Generated with Rich https://www.textualize.io -->
-    <style>
-
-    @font-face {
-        font-family: "Fira Code";
-        src: local("FiraCode-Regular"),
-                url("https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/woff2/FiraCode-Regular.woff2") format("woff2"),
-                url("https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/woff/FiraCode-Regular.woff") format("woff");
-        font-style: normal;
-        font-weight: 400;
-    }
-    @font-face {
-        font-family: "Fira Code";
-        src: local("FiraCode-Bold"),
-                url("https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/woff2/FiraCode-Bold.woff2") format("woff2"),
-                url("https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/woff/FiraCode-Bold.woff") format("woff");
-        font-style: bold;
-        font-weight: 700;
-    }
-
-    .terminal-1118213487-matrix {
-        font-family: Fira Code, monospace;
-        font-size: 20px;
-        line-height: 24.4px;
-        font-variant-east-asian: full-width;
-    }
-
-    .terminal-1118213487-title {
-        font-size: 18px;
-        font-weight: bold;
-        font-family: arial;
-    }
-
-    .terminal-1118213487-r1 { fill: #eceee6 }
-.terminal-1118213487-r2 { fill: #C9B4EC;font-weight: bold }
-.terminal-1118213487-r3 { fill: #A3AFA5 }
-.terminal-1118213487-r4 { fill: #eceee6;font-weight: bold }
-.terminal-1118213487-r5 { fill: #8CAA86 }
-    </style>
-
-    <defs>
-    <clipPath id="terminal-1118213487-clip-terminal">
-      <rect x="0" y="0" width="731.0" height="316.2" />
-    </clipPath>
-    <clipPath id="terminal-1118213487-line-0">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 426" width="780" height="426">
+<style>
+.terminal-1874117614-matrix { font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; font-size: 20px;
+  line-height: 24.4px; font-variant-east-asian: full-width; }
+.terminal-1874117614-title { font: 600 20px -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+.terminal-1874117614-r1 { fill: #A8C3A0 }
+.terminal-1874117614-r2 { fill: #eceee6 }
+.terminal-1874117614-r3 { fill: #C9B4EC;font-weight: bold }
+.terminal-1874117614-r4 { fill: #A3AFA5 }
+.terminal-1874117614-r5 { fill: #eceee6;font-weight: bold }
+.terminal-1874117614-r6 { fill: #8CAA86 }
+</style>
+<defs><clipPath id="terminal-1874117614-clip-terminal"><rect x="0" y="0" width="732.0" height="341.6"/></clipPath>
+<clipPath id="terminal-1874117614-window"><rect width="780" height="426" rx="12"/></clipPath>
+<clipPath id="terminal-1874117614-line-0">
     <rect x="0" y="1.5" width="732" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1118213487-line-1">
+<clipPath id="terminal-1874117614-line-1">
     <rect x="0" y="25.9" width="732" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1118213487-line-2">
+<clipPath id="terminal-1874117614-line-2">
     <rect x="0" y="50.3" width="732" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1118213487-line-3">
+<clipPath id="terminal-1874117614-line-3">
     <rect x="0" y="74.7" width="732" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1118213487-line-4">
+<clipPath id="terminal-1874117614-line-4">
     <rect x="0" y="99.1" width="732" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1118213487-line-5">
+<clipPath id="terminal-1874117614-line-5">
     <rect x="0" y="123.5" width="732" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1118213487-line-6">
+<clipPath id="terminal-1874117614-line-6">
     <rect x="0" y="147.9" width="732" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1118213487-line-7">
+<clipPath id="terminal-1874117614-line-7">
     <rect x="0" y="172.3" width="732" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1118213487-line-8">
+<clipPath id="terminal-1874117614-line-8">
     <rect x="0" y="196.7" width="732" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1118213487-line-9">
+<clipPath id="terminal-1874117614-line-9">
     <rect x="0" y="221.1" width="732" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1118213487-line-10">
+<clipPath id="terminal-1874117614-line-10">
     <rect x="0" y="245.5" width="732" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1118213487-line-11">
+<clipPath id="terminal-1874117614-line-11">
     <rect x="0" y="269.9" width="732" height="24.65"/>
             </clipPath>
-    </defs>
+<clipPath id="terminal-1874117614-line-12">
+    <rect x="0" y="294.3" width="732" height="24.65"/>
+            </clipPath>
+</defs>
+<g clip-path="url(#terminal-1874117614-window)">
+<rect width="780" height="426" fill="#1D2620"/>
+<rect width="780" height="44" fill="#28342C"/>
+<rect y="44" width="780" height="1" fill="#141A16"/>
+<circle cx="31" cy="22" r="9" fill="#FF5F57"/><circle cx="61" cy="22" r="9" fill="#FEBC2E"/><circle cx="91" cy="22" r="9" fill="#28C840"/>
+<text class="terminal-1874117614-title" x="390.0" y="29" text-anchor="middle" fill="#A3AFA5">vibewrapped card --style tiles</text>
+<g transform="translate(24, 62)" clip-path="url(#terminal-1874117614-clip-terminal)">
 
-    <rect fill="#1d2620" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="748" height="365.2" rx="8"/><text class="terminal-1118213487-title" fill="#eceee6" text-anchor="middle" x="374" y="27">vibewrapped&#160;card&#160;--style&#160;tiles</text>
-            <g transform="translate(26,22)">
-            <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
-            <circle cx="22" cy="0" r="7" fill="#febc2e"/>
-            <circle cx="44" cy="0" r="7" fill="#28c840"/>
-            </g>
-        
-    <g transform="translate(9, 41)" clip-path="url(#terminal-1118213487-clip-terminal)">
-    
-    <g class="terminal-1118213487-matrix">
-    <text class="terminal-1118213487-r1" x="732" y="20" textLength="12.2" clip-path="url(#terminal-1118213487-line-0)">
-</text><text class="terminal-1118213487-r2" x="24.4" y="44.4" textLength="134.2" clip-path="url(#terminal-1118213487-line-1)">vibewrapped</text><text class="terminal-1118213487-r3" x="158.6" y="44.4" textLength="85.4" clip-path="url(#terminal-1118213487-line-1)">&#160;·&#160;2026</text><text class="terminal-1118213487-r1" x="732" y="44.4" textLength="12.2" clip-path="url(#terminal-1118213487-line-1)">
-</text><text class="terminal-1118213487-r3" x="24.4" y="68.8" textLength="36.6" clip-path="url(#terminal-1118213487-line-2)">╭─&#160;</text><text class="terminal-1118213487-r2" x="61" y="68.8" textLength="48.8" clip-path="url(#terminal-1118213487-line-2)">TIME</text><text class="terminal-1118213487-r3" x="109.8" y="68.8" textLength="256.2" clip-path="url(#terminal-1118213487-line-2)">&#160;───────────────────╮</text><text class="terminal-1118213487-r3" x="366" y="68.8" textLength="36.6" clip-path="url(#terminal-1118213487-line-2)">╭─&#160;</text><text class="terminal-1118213487-r2" x="402.6" y="68.8" textLength="61" clip-path="url(#terminal-1118213487-line-2)">TOOLS</text><text class="terminal-1118213487-r3" x="463.6" y="68.8" textLength="244" clip-path="url(#terminal-1118213487-line-2)">&#160;──────────────────╮</text><text class="terminal-1118213487-r1" x="732" y="68.8" textLength="12.2" clip-path="url(#terminal-1118213487-line-2)">
-</text><text class="terminal-1118213487-r3" x="24.4" y="93.2" textLength="24.4" clip-path="url(#terminal-1118213487-line-3)">│&#160;</text><text class="terminal-1118213487-r4" x="48.8" y="93.2" textLength="48.8" clip-path="url(#terminal-1118213487-line-3)">829h</text><text class="terminal-1118213487-r3" x="97.6" y="93.2" textLength="134.2" clip-path="url(#terminal-1118213487-line-3)">&#160;·&#160;212&#160;days</text><text class="terminal-1118213487-r3" x="341.6" y="93.2" textLength="24.4" clip-path="url(#terminal-1118213487-line-3)">&#160;│</text><text class="terminal-1118213487-r3" x="366" y="93.2" textLength="24.4" clip-path="url(#terminal-1118213487-line-3)">│&#160;</text><text class="terminal-1118213487-r1" x="390.4" y="93.2" textLength="146.4" clip-path="url(#terminal-1118213487-line-3)">claude-code&#160;</text><text class="terminal-1118213487-r5" x="536.8" y="93.2" textLength="36.6" clip-path="url(#terminal-1118213487-line-3)">███</text><text class="terminal-1118213487-r3" x="573.4" y="93.2" textLength="36.6" clip-path="url(#terminal-1118213487-line-3)">░░░</text><text class="terminal-1118213487-r1" x="610" y="93.2" textLength="73.2" clip-path="url(#terminal-1118213487-line-3)">&#160;49%&#160;&#160;</text><text class="terminal-1118213487-r3" x="683.2" y="93.2" textLength="24.4" clip-path="url(#terminal-1118213487-line-3)">&#160;│</text><text class="terminal-1118213487-r1" x="732" y="93.2" textLength="12.2" clip-path="url(#terminal-1118213487-line-3)">
-</text><text class="terminal-1118213487-r3" x="24.4" y="117.6" textLength="24.4" clip-path="url(#terminal-1118213487-line-4)">│&#160;</text><text class="terminal-1118213487-r5" x="48.8" y="117.6" textLength="292.8" clip-path="url(#terminal-1118213487-line-4)">▂▂▄▄▅▅▄▄▆▆▇▇▄▄██▇▇██▆▆▄▄</text><text class="terminal-1118213487-r3" x="341.6" y="117.6" textLength="24.4" clip-path="url(#terminal-1118213487-line-4)">&#160;│</text><text class="terminal-1118213487-r3" x="366" y="117.6" textLength="24.4" clip-path="url(#terminal-1118213487-line-4)">│&#160;</text><text class="terminal-1118213487-r1" x="390.4" y="117.6" textLength="146.4" clip-path="url(#terminal-1118213487-line-4)">codex&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1118213487-r5" x="536.8" y="117.6" textLength="24.4" clip-path="url(#terminal-1118213487-line-4)">██</text><text class="terminal-1118213487-r3" x="561.2" y="117.6" textLength="48.8" clip-path="url(#terminal-1118213487-line-4)">░░░░</text><text class="terminal-1118213487-r1" x="610" y="117.6" textLength="73.2" clip-path="url(#terminal-1118213487-line-4)">&#160;30%&#160;&#160;</text><text class="terminal-1118213487-r3" x="683.2" y="117.6" textLength="24.4" clip-path="url(#terminal-1118213487-line-4)">&#160;│</text><text class="terminal-1118213487-r1" x="732" y="117.6" textLength="12.2" clip-path="url(#terminal-1118213487-line-4)">
-</text><text class="terminal-1118213487-r3" x="24.4" y="142" textLength="24.4" clip-path="url(#terminal-1118213487-line-5)">│&#160;</text><text class="terminal-1118213487-r3" x="48.8" y="142" textLength="170.8" clip-path="url(#terminal-1118213487-line-5)">streak&#160;16&#160;days</text><text class="terminal-1118213487-r3" x="341.6" y="142" textLength="24.4" clip-path="url(#terminal-1118213487-line-5)">&#160;│</text><text class="terminal-1118213487-r3" x="366" y="142" textLength="24.4" clip-path="url(#terminal-1118213487-line-5)">│&#160;</text><text class="terminal-1118213487-r1" x="390.4" y="142" textLength="146.4" clip-path="url(#terminal-1118213487-line-5)">opencode&#160;&#160;&#160;&#160;</text><text class="terminal-1118213487-r5" x="536.8" y="142" textLength="12.2" clip-path="url(#terminal-1118213487-line-5)">█</text><text class="terminal-1118213487-r3" x="549" y="142" textLength="61" clip-path="url(#terminal-1118213487-line-5)">░░░░░</text><text class="terminal-1118213487-r1" x="610" y="142" textLength="73.2" clip-path="url(#terminal-1118213487-line-5)">&#160;15%&#160;&#160;</text><text class="terminal-1118213487-r3" x="683.2" y="142" textLength="24.4" clip-path="url(#terminal-1118213487-line-5)">&#160;│</text><text class="terminal-1118213487-r1" x="732" y="142" textLength="12.2" clip-path="url(#terminal-1118213487-line-5)">
-</text><text class="terminal-1118213487-r3" x="24.4" y="166.4" textLength="341.6" clip-path="url(#terminal-1118213487-line-6)">╰──────────────────────────╯</text><text class="terminal-1118213487-r3" x="366" y="166.4" textLength="341.6" clip-path="url(#terminal-1118213487-line-6)">╰──────────────────────────╯</text><text class="terminal-1118213487-r1" x="732" y="166.4" textLength="12.2" clip-path="url(#terminal-1118213487-line-6)">
-</text><text class="terminal-1118213487-r3" x="24.4" y="190.8" textLength="36.6" clip-path="url(#terminal-1118213487-line-7)">╭─&#160;</text><text class="terminal-1118213487-r2" x="61" y="190.8" textLength="73.2" clip-path="url(#terminal-1118213487-line-7)">LIMITS</text><text class="terminal-1118213487-r3" x="134.2" y="190.8" textLength="231.8" clip-path="url(#terminal-1118213487-line-7)">&#160;─────────────────╮</text><text class="terminal-1118213487-r3" x="366" y="190.8" textLength="36.6" clip-path="url(#terminal-1118213487-line-7)">╭─&#160;</text><text class="terminal-1118213487-r2" x="402.6" y="190.8" textLength="36.6" clip-path="url(#terminal-1118213487-line-7)">YOU</text><text class="terminal-1118213487-r3" x="439.2" y="190.8" textLength="268.4" clip-path="url(#terminal-1118213487-line-7)">&#160;────────────────────╮</text><text class="terminal-1118213487-r1" x="732" y="190.8" textLength="12.2" clip-path="url(#terminal-1118213487-line-7)">
-</text><text class="terminal-1118213487-r3" x="24.4" y="215.2" textLength="24.4" clip-path="url(#terminal-1118213487-line-8)">│&#160;</text><text class="terminal-1118213487-r4" x="48.8" y="215.2" textLength="85.4" clip-path="url(#terminal-1118213487-line-8)">hit&#160;31×</text><text class="terminal-1118213487-r3" x="134.2" y="215.2" textLength="146.4" clip-path="url(#terminal-1118213487-line-8)">&#160;·&#160;~2h&#160;stuck</text><text class="terminal-1118213487-r3" x="341.6" y="215.2" textLength="24.4" clip-path="url(#terminal-1118213487-line-8)">&#160;│</text><text class="terminal-1118213487-r3" x="366" y="215.2" textLength="24.4" clip-path="url(#terminal-1118213487-line-8)">│&#160;</text><text class="terminal-1118213487-r1" x="390.4" y="215.2" textLength="292.8" clip-path="url(#terminal-1118213487-line-8)">peak&#160;16:00–18:00&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1118213487-r3" x="683.2" y="215.2" textLength="24.4" clip-path="url(#terminal-1118213487-line-8)">&#160;│</text><text class="terminal-1118213487-r1" x="732" y="215.2" textLength="12.2" clip-path="url(#terminal-1118213487-line-8)">
-</text><text class="terminal-1118213487-r3" x="24.4" y="239.6" textLength="24.4" clip-path="url(#terminal-1118213487-line-9)">│&#160;</text><text class="terminal-1118213487-r1" x="48.8" y="239.6" textLength="292.8" clip-path="url(#terminal-1118213487-line-9)">switched&#160;tools&#160;7×&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1118213487-r3" x="341.6" y="239.6" textLength="24.4" clip-path="url(#terminal-1118213487-line-9)">&#160;│</text><text class="terminal-1118213487-r3" x="366" y="239.6" textLength="24.4" clip-path="url(#terminal-1118213487-line-9)">│&#160;</text><text class="terminal-1118213487-r1" x="390.4" y="239.6" textLength="292.8" clip-path="url(#terminal-1118213487-line-9)">5-word&#160;prompts&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1118213487-r3" x="683.2" y="239.6" textLength="24.4" clip-path="url(#terminal-1118213487-line-9)">&#160;│</text><text class="terminal-1118213487-r1" x="732" y="239.6" textLength="12.2" clip-path="url(#terminal-1118213487-line-9)">
-</text><text class="terminal-1118213487-r3" x="24.4" y="264" textLength="24.4" clip-path="url(#terminal-1118213487-line-10)">│&#160;</text><text class="terminal-1118213487-r1" x="48.8" y="264" textLength="292.8" clip-path="url(#terminal-1118213487-line-10)">55&#160;sessions&#160;compacted&#160;&#160;&#160;</text><text class="terminal-1118213487-r3" x="341.6" y="264" textLength="24.4" clip-path="url(#terminal-1118213487-line-10)">&#160;│</text><text class="terminal-1118213487-r3" x="366" y="264" textLength="24.4" clip-path="url(#terminal-1118213487-line-10)">│&#160;</text><text class="terminal-1118213487-r1" x="390.4" y="264" textLength="292.8" clip-path="url(#terminal-1118213487-line-10)">pushback&#160;11%&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1118213487-r3" x="683.2" y="264" textLength="24.4" clip-path="url(#terminal-1118213487-line-10)">&#160;│</text><text class="terminal-1118213487-r1" x="732" y="264" textLength="12.2" clip-path="url(#terminal-1118213487-line-10)">
-</text><text class="terminal-1118213487-r3" x="24.4" y="288.4" textLength="341.6" clip-path="url(#terminal-1118213487-line-11)">╰──────────────────────────╯</text><text class="terminal-1118213487-r3" x="366" y="288.4" textLength="341.6" clip-path="url(#terminal-1118213487-line-11)">╰──────────────────────────╯</text><text class="terminal-1118213487-r1" x="732" y="288.4" textLength="12.2" clip-path="url(#terminal-1118213487-line-11)">
-</text><text class="terminal-1118213487-r3" x="24.4" y="312.8" textLength="500.2" clip-path="url(#terminal-1118213487-line-12)">github.com/thomasisalwayslate/vibewrapped</text><text class="terminal-1118213487-r1" x="732" y="312.8" textLength="12.2" clip-path="url(#terminal-1118213487-line-12)">
+<g class="terminal-1874117614-matrix">
+<text class="terminal-1874117614-r1" x="0" y="20" textLength="12.2" clip-path="url(#terminal-1874117614-line-0)">$</text><text class="terminal-1874117614-r2" x="12.2" y="20" textLength="378.2" clip-path="url(#terminal-1874117614-line-0)">&#160;vibewrapped&#160;card&#160;--style&#160;tiles</text><text class="terminal-1874117614-r2" x="732" y="20" textLength="12.2" clip-path="url(#terminal-1874117614-line-0)">
+</text><text class="terminal-1874117614-r2" x="732" y="44.4" textLength="12.2" clip-path="url(#terminal-1874117614-line-1)">
+</text><text class="terminal-1874117614-r3" x="24.4" y="68.8" textLength="134.2" clip-path="url(#terminal-1874117614-line-2)">vibewrapped</text><text class="terminal-1874117614-r4" x="158.6" y="68.8" textLength="85.4" clip-path="url(#terminal-1874117614-line-2)">&#160;·&#160;2026</text><text class="terminal-1874117614-r2" x="732" y="68.8" textLength="12.2" clip-path="url(#terminal-1874117614-line-2)">
+</text><text class="terminal-1874117614-r4" x="24.4" y="93.2" textLength="36.6" clip-path="url(#terminal-1874117614-line-3)">╭─&#160;</text><text class="terminal-1874117614-r3" x="61" y="93.2" textLength="48.8" clip-path="url(#terminal-1874117614-line-3)">TIME</text><text class="terminal-1874117614-r4" x="109.8" y="93.2" textLength="256.2" clip-path="url(#terminal-1874117614-line-3)">&#160;───────────────────╮</text><text class="terminal-1874117614-r4" x="366" y="93.2" textLength="36.6" clip-path="url(#terminal-1874117614-line-3)">╭─&#160;</text><text class="terminal-1874117614-r3" x="402.6" y="93.2" textLength="61" clip-path="url(#terminal-1874117614-line-3)">TOOLS</text><text class="terminal-1874117614-r4" x="463.6" y="93.2" textLength="244" clip-path="url(#terminal-1874117614-line-3)">&#160;──────────────────╮</text><text class="terminal-1874117614-r2" x="732" y="93.2" textLength="12.2" clip-path="url(#terminal-1874117614-line-3)">
+</text><text class="terminal-1874117614-r4" x="24.4" y="117.6" textLength="24.4" clip-path="url(#terminal-1874117614-line-4)">│&#160;</text><text class="terminal-1874117614-r5" x="48.8" y="117.6" textLength="48.8" clip-path="url(#terminal-1874117614-line-4)">841h</text><text class="terminal-1874117614-r4" x="97.6" y="117.6" textLength="134.2" clip-path="url(#terminal-1874117614-line-4)">&#160;·&#160;223&#160;days</text><text class="terminal-1874117614-r4" x="341.6" y="117.6" textLength="24.4" clip-path="url(#terminal-1874117614-line-4)">&#160;│</text><text class="terminal-1874117614-r4" x="366" y="117.6" textLength="24.4" clip-path="url(#terminal-1874117614-line-4)">│&#160;</text><text class="terminal-1874117614-r2" x="390.4" y="117.6" textLength="146.4" clip-path="url(#terminal-1874117614-line-4)">claude-code&#160;</text><text class="terminal-1874117614-r6" x="536.8" y="117.6" textLength="36.6" clip-path="url(#terminal-1874117614-line-4)">███</text><text class="terminal-1874117614-r4" x="573.4" y="117.6" textLength="36.6" clip-path="url(#terminal-1874117614-line-4)">░░░</text><text class="terminal-1874117614-r2" x="610" y="117.6" textLength="73.2" clip-path="url(#terminal-1874117614-line-4)">&#160;49%&#160;&#160;</text><text class="terminal-1874117614-r4" x="683.2" y="117.6" textLength="24.4" clip-path="url(#terminal-1874117614-line-4)">&#160;│</text><text class="terminal-1874117614-r2" x="732" y="117.6" textLength="12.2" clip-path="url(#terminal-1874117614-line-4)">
+</text><text class="terminal-1874117614-r4" x="24.4" y="142" textLength="24.4" clip-path="url(#terminal-1874117614-line-5)">│&#160;</text><text class="terminal-1874117614-r6" x="48.8" y="142" textLength="292.8" clip-path="url(#terminal-1874117614-line-5)">▂▂▄▄▅▅▄▄▆▆▇▇▄▄██▇▇██▆▆▄▄</text><text class="terminal-1874117614-r4" x="341.6" y="142" textLength="24.4" clip-path="url(#terminal-1874117614-line-5)">&#160;│</text><text class="terminal-1874117614-r4" x="366" y="142" textLength="24.4" clip-path="url(#terminal-1874117614-line-5)">│&#160;</text><text class="terminal-1874117614-r2" x="390.4" y="142" textLength="146.4" clip-path="url(#terminal-1874117614-line-5)">codex&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1874117614-r6" x="536.8" y="142" textLength="24.4" clip-path="url(#terminal-1874117614-line-5)">██</text><text class="terminal-1874117614-r4" x="561.2" y="142" textLength="48.8" clip-path="url(#terminal-1874117614-line-5)">░░░░</text><text class="terminal-1874117614-r2" x="610" y="142" textLength="73.2" clip-path="url(#terminal-1874117614-line-5)">&#160;31%&#160;&#160;</text><text class="terminal-1874117614-r4" x="683.2" y="142" textLength="24.4" clip-path="url(#terminal-1874117614-line-5)">&#160;│</text><text class="terminal-1874117614-r2" x="732" y="142" textLength="12.2" clip-path="url(#terminal-1874117614-line-5)">
+</text><text class="terminal-1874117614-r4" x="24.4" y="166.4" textLength="24.4" clip-path="url(#terminal-1874117614-line-6)">│&#160;</text><text class="terminal-1874117614-r4" x="48.8" y="166.4" textLength="170.8" clip-path="url(#terminal-1874117614-line-6)">streak&#160;16&#160;days</text><text class="terminal-1874117614-r4" x="341.6" y="166.4" textLength="24.4" clip-path="url(#terminal-1874117614-line-6)">&#160;│</text><text class="terminal-1874117614-r4" x="366" y="166.4" textLength="24.4" clip-path="url(#terminal-1874117614-line-6)">│&#160;</text><text class="terminal-1874117614-r2" x="390.4" y="166.4" textLength="146.4" clip-path="url(#terminal-1874117614-line-6)">opencode&#160;&#160;&#160;&#160;</text><text class="terminal-1874117614-r6" x="536.8" y="166.4" textLength="12.2" clip-path="url(#terminal-1874117614-line-6)">█</text><text class="terminal-1874117614-r4" x="549" y="166.4" textLength="61" clip-path="url(#terminal-1874117614-line-6)">░░░░░</text><text class="terminal-1874117614-r2" x="610" y="166.4" textLength="73.2" clip-path="url(#terminal-1874117614-line-6)">&#160;15%&#160;&#160;</text><text class="terminal-1874117614-r4" x="683.2" y="166.4" textLength="24.4" clip-path="url(#terminal-1874117614-line-6)">&#160;│</text><text class="terminal-1874117614-r2" x="732" y="166.4" textLength="12.2" clip-path="url(#terminal-1874117614-line-6)">
+</text><text class="terminal-1874117614-r4" x="24.4" y="190.8" textLength="341.6" clip-path="url(#terminal-1874117614-line-7)">╰──────────────────────────╯</text><text class="terminal-1874117614-r4" x="366" y="190.8" textLength="341.6" clip-path="url(#terminal-1874117614-line-7)">╰──────────────────────────╯</text><text class="terminal-1874117614-r2" x="732" y="190.8" textLength="12.2" clip-path="url(#terminal-1874117614-line-7)">
+</text><text class="terminal-1874117614-r4" x="24.4" y="215.2" textLength="36.6" clip-path="url(#terminal-1874117614-line-8)">╭─&#160;</text><text class="terminal-1874117614-r3" x="61" y="215.2" textLength="73.2" clip-path="url(#terminal-1874117614-line-8)">LIMITS</text><text class="terminal-1874117614-r4" x="134.2" y="215.2" textLength="231.8" clip-path="url(#terminal-1874117614-line-8)">&#160;─────────────────╮</text><text class="terminal-1874117614-r4" x="366" y="215.2" textLength="36.6" clip-path="url(#terminal-1874117614-line-8)">╭─&#160;</text><text class="terminal-1874117614-r3" x="402.6" y="215.2" textLength="36.6" clip-path="url(#terminal-1874117614-line-8)">YOU</text><text class="terminal-1874117614-r4" x="439.2" y="215.2" textLength="268.4" clip-path="url(#terminal-1874117614-line-8)">&#160;────────────────────╮</text><text class="terminal-1874117614-r2" x="732" y="215.2" textLength="12.2" clip-path="url(#terminal-1874117614-line-8)">
+</text><text class="terminal-1874117614-r4" x="24.4" y="239.6" textLength="24.4" clip-path="url(#terminal-1874117614-line-9)">│&#160;</text><text class="terminal-1874117614-r5" x="48.8" y="239.6" textLength="85.4" clip-path="url(#terminal-1874117614-line-9)">hit&#160;31×</text><text class="terminal-1874117614-r4" x="134.2" y="239.6" textLength="146.4" clip-path="url(#terminal-1874117614-line-9)">&#160;·&#160;~2h&#160;stuck</text><text class="terminal-1874117614-r4" x="341.6" y="239.6" textLength="24.4" clip-path="url(#terminal-1874117614-line-9)">&#160;│</text><text class="terminal-1874117614-r4" x="366" y="239.6" textLength="24.4" clip-path="url(#terminal-1874117614-line-9)">│&#160;</text><text class="terminal-1874117614-r2" x="390.4" y="239.6" textLength="292.8" clip-path="url(#terminal-1874117614-line-9)">peak&#160;16:00–18:00&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1874117614-r4" x="683.2" y="239.6" textLength="24.4" clip-path="url(#terminal-1874117614-line-9)">&#160;│</text><text class="terminal-1874117614-r2" x="732" y="239.6" textLength="12.2" clip-path="url(#terminal-1874117614-line-9)">
+</text><text class="terminal-1874117614-r4" x="24.4" y="264" textLength="24.4" clip-path="url(#terminal-1874117614-line-10)">│&#160;</text><text class="terminal-1874117614-r2" x="48.8" y="264" textLength="292.8" clip-path="url(#terminal-1874117614-line-10)">switched&#160;tools&#160;8×&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1874117614-r4" x="341.6" y="264" textLength="24.4" clip-path="url(#terminal-1874117614-line-10)">&#160;│</text><text class="terminal-1874117614-r4" x="366" y="264" textLength="24.4" clip-path="url(#terminal-1874117614-line-10)">│&#160;</text><text class="terminal-1874117614-r2" x="390.4" y="264" textLength="292.8" clip-path="url(#terminal-1874117614-line-10)">5-word&#160;prompts&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1874117614-r4" x="683.2" y="264" textLength="24.4" clip-path="url(#terminal-1874117614-line-10)">&#160;│</text><text class="terminal-1874117614-r2" x="732" y="264" textLength="12.2" clip-path="url(#terminal-1874117614-line-10)">
+</text><text class="terminal-1874117614-r4" x="24.4" y="288.4" textLength="24.4" clip-path="url(#terminal-1874117614-line-11)">│&#160;</text><text class="terminal-1874117614-r2" x="48.8" y="288.4" textLength="292.8" clip-path="url(#terminal-1874117614-line-11)">55&#160;sessions&#160;compacted&#160;&#160;&#160;</text><text class="terminal-1874117614-r4" x="341.6" y="288.4" textLength="24.4" clip-path="url(#terminal-1874117614-line-11)">&#160;│</text><text class="terminal-1874117614-r4" x="366" y="288.4" textLength="24.4" clip-path="url(#terminal-1874117614-line-11)">│&#160;</text><text class="terminal-1874117614-r2" x="390.4" y="288.4" textLength="292.8" clip-path="url(#terminal-1874117614-line-11)">pushback&#160;11%&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1874117614-r4" x="683.2" y="288.4" textLength="24.4" clip-path="url(#terminal-1874117614-line-11)">&#160;│</text><text class="terminal-1874117614-r2" x="732" y="288.4" textLength="12.2" clip-path="url(#terminal-1874117614-line-11)">
+</text><text class="terminal-1874117614-r4" x="24.4" y="312.8" textLength="341.6" clip-path="url(#terminal-1874117614-line-12)">╰──────────────────────────╯</text><text class="terminal-1874117614-r4" x="366" y="312.8" textLength="341.6" clip-path="url(#terminal-1874117614-line-12)">╰──────────────────────────╯</text><text class="terminal-1874117614-r2" x="732" y="312.8" textLength="12.2" clip-path="url(#terminal-1874117614-line-12)">
+</text><text class="terminal-1874117614-r4" x="24.4" y="337.2" textLength="500.2" clip-path="url(#terminal-1874117614-line-13)">github.com/thomasisalwayslate/vibewrapped</text><text class="terminal-1874117614-r2" x="732" y="337.2" textLength="12.2" clip-path="url(#terminal-1874117614-line-13)">
 </text>
-    </g>
-    </g>
+</g>
+</g>
+</g>
 </svg>

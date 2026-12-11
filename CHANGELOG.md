@@ -19,6 +19,8 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - A calmer look: the Calm palette (fog, moss, plum, sage, apricot, mist) on the website, the wrapped
   slides, the share page and the screenshots, and the sparkle logo is gone for now.
 - The website and README say why vibewrapped exists, in its maker's words.
+- Screenshots and the terminal demo sit in a plain Mac terminal window, and the link previews are
+  drawn sharp and centred instead of cut from the video.
 
 ## [0.2.0] - 2026-12-11
 

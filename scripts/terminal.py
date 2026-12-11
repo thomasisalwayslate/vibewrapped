@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from vibewrapped.story import record_page  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "scripts"))
-from calm import BG, CALM, recolour  # noqa: E402
+from calm import BG, CHAR_W, LINE_H, X0, Y0, window  # noqa: E402
 
 VIEWS = [[], ["limits"], ["friction"], ["profile"]]
 COLS = 100
@@ -34,7 +34,7 @@ COLS = 100
 PAGE = """<!doctype html><meta charset="utf-8"><body style="margin:0;background:__BG__">
 <canvas></canvas><script>
 const SHOTS = __SHOTS__;
-const G = {x: 9, y: 42.5, line: 24.4, col: 12.2, w: 1219, h: __BODY__, prompt: 2};  // Rich's SVG layout
+const G = {x: __X0__, y: __Y0__ + 1.5, line: __LINE__, col: __COL__, w: __CW__, h: __BODY__, prompt: 2};  // the window's text grid
 const BG = '__BG__';
 const load = s => { const i = new Image(); i.src = s.svg; return i.decode().then(() => (s.img = i, s)); };
 // Per command: a moment with the cursor, the command typed, a beat, the output printing, then a pause.
@@ -93,13 +93,14 @@ def main() -> None:
         body = "\n".join([prompt, *lines] + [""] * (rows - 1 - len(lines)))
         console = Console(record=True, width=COLS, force_terminal=True, color_system="256", file=io.StringIO())
         console.print(Text.from_ansi(body))
-        svg = recolour(console.export_svg(title="vibewrapped", theme=CALM))
+        svg = window(console, "vibewrapped", rounded=False)  # a video frame can't have see-through corners
         w, h = (round(float(v)) for v in svg.split('viewBox="0 0 ', 1)[1].split('"', 1)[0].split())
-        svg = svg.replace("<svg ", f'<svg width="{w}" height="{h}" ', 1)
         shots.append({"svg": "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode(),
                       "typed": len(command), "lines": len(lines), "w": w, "h": h})
     with tempfile.TemporaryDirectory() as tmp:
-        page = PAGE.replace("__SHOTS__", json.dumps(shots)).replace("__BODY__", str(rows * 24.4)).replace("__BG__", BG)
+        page = PAGE.replace("__SHOTS__", json.dumps(shots)).replace("__BODY__", str(rows * LINE_H)).replace("__BG__", BG)
+        for key, value in {"X0": X0, "Y0": Y0, "LINE": LINE_H, "COL": CHAR_W, "CW": COLS * CHAR_W}.items():
+            page = page.replace(f"__{key}__", str(value))
         (Path(tmp) / "index.html").write_text(page, encoding="utf-8")
         video = record_page(Path(tmp), "index.html", out / "terminal.mp4", timeout=180)
     if not video:

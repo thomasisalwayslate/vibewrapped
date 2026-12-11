@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from vibewrapped.cards import STYLES  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "scripts"))
-from calm import CALM, recolour  # noqa: E402
+from calm import window  # noqa: E402
 
 VIEWS = {"overview": [], "limits": ["limits"], "friction": ["friction"], "profile": ["profile"]}
 VIEWS |= {f"card-{s}": ["card", "--style", s] for s in STYLES}
@@ -35,11 +35,13 @@ with tempfile.TemporaryDirectory() as tmp:
     for name, args in VIEWS.items():
         cmd = [sys.executable, "-m", "vibewrapped", *args, "--demo"]
         out = subprocess.run(cmd, env={**env, "PYTHONPATH": str(ROOT / "src")}, capture_output=True, text=True, check=True).stdout
+        command = " ".join(["vibewrapped", *args])
+        out = f"\x1b[38;5;149m$\x1b[0m {command}\n" + out.rstrip("\n")  # typed at a prompt, as in a terminal
         w = 100 if not name.startswith("card") else max(len(Text.from_ansi(ln).plain) for ln in out.splitlines()) + 2
         console = Console(record=True, width=w, force_terminal=True, color_system="256", file=io.StringIO())
-        console.print(Text.from_ansi(out.rstrip("\n")))
-        svg = console.export_svg(title=f"vibewrapped {' '.join(args)}".strip(), theme=CALM)
-        (OUT / f"{name}.svg").write_text(recolour(svg), encoding="utf-8")
+        console.print(Text.from_ansi(out))
+        svg = window(console, command)
+        (OUT / f"{name}.svg").write_text(svg, encoding="utf-8")
         print("wrote", OUT / f"{name}.svg")
 
 # The wrapped story: SVG slides straight from the command (demo data, a year)
