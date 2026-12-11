@@ -1,53 +1,75 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 540 960" role="img" aria-label="Your archetype">
 <title>Your archetype</title>
-<rect width="540" height="960" fill="#121016"/>
-<text x="44.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#B69CFF">✦ vibewrapped</text>
-<text x="496.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#B69CFF" text-anchor="end" opacity="0.7">6 / 7</text>
-<text x="44.0" y="160.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="500" fill="#8F7BC9">This year, you were</text>
-<text x="41.0" y="222.6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="62" font-weight="800" fill="#B69CFF" letter-spacing="-2.48">The Night-Shift</text>
-<text x="41.0" y="281.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="62" font-weight="800" fill="#B69CFF" letter-spacing="-2.48">Orchestrator</text>
-<text x="44.0" y="316.6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#8F7BC9">5 projects a day · 34% after dark · 5-word</text>
-<text x="44.0" y="341.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#8F7BC9">prompts.</text>
-<text x="44.0" y="382.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#8F7BC9">Endurance</text>
-<rect x="144.0" y="371.2" width="178.0" height="12.0" rx="6" fill="#B69CFF" opacity="0.16"/>
-<rect x="144.0" y="371.2" width="94.9" height="12.0" rx="6" fill="#B69CFF"/>
-<text x="336.0" y="382.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#B69CFF">16-day streak</text>
-<text x="44.0" y="409.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#8F7BC9">Focus</text>
-<rect x="144.0" y="398.2" width="178.0" height="12.0" rx="6" fill="#B69CFF" opacity="0.16"/>
-<rect x="144.0" y="398.2" width="126.6" height="12.0" rx="6" fill="#B69CFF"/>
-<text x="336.0" y="409.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#B69CFF">2h 08m blocks</text>
-<text x="44.0" y="436.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#8F7BC9">Juggling</text>
-<rect x="144.0" y="425.2" width="178.0" height="12.0" rx="6" fill="#B69CFF" opacity="0.16"/>
-<rect x="144.0" y="425.2" width="148.3" height="12.0" rx="6" fill="#B69CFF"/>
-<text x="336.0" y="436.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#B69CFF">5 projects a day</text>
-<text x="44.0" y="463.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#8F7BC9">Night owl</text>
-<rect x="144.0" y="452.2" width="178.0" height="12.0" rx="6" fill="#B69CFF" opacity="0.16"/>
-<rect x="144.0" y="452.2" width="121.7" height="12.0" rx="6" fill="#B69CFF"/>
-<text x="336.0" y="463.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#B69CFF">34% after dark</text>
-<text x="44.0" y="490.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#8F7BC9">Brevity</text>
-<rect x="144.0" y="479.2" width="178.0" height="12.0" rx="6" fill="#B69CFF" opacity="0.16"/>
-<rect x="144.0" y="479.2" width="155.8" height="12.0" rx="6" fill="#B69CFF"/>
-<text x="336.0" y="490.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#B69CFF">5-word prompts</text>
-<text x="44.0" y="517.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#8F7BC9">Pushback</text>
-<rect x="144.0" y="506.2" width="178.0" height="12.0" rx="6" fill="#B69CFF" opacity="0.16"/>
-<rect x="144.0" y="506.2" width="65.1" height="12.0" rx="6" fill="#B69CFF"/>
-<text x="336.0" y="517.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#B69CFF">11% of prompts</text>
-<rect x="44.8" y="545.9" width="219.5" height="70.0" rx="14" fill="none" stroke="#B69CFF" stroke-width="1.5"/>
-<text x="58.0" y="569.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#8F7BC9" letter-spacing="0.50">SIGNATURE MOVE</text>
-<text x="58.0" y="599.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="800" fill="#B69CFF">“add”</text>
-<rect x="275.8" y="545.9" width="219.5" height="70.0" rx="14" fill="none" stroke="#B69CFF" stroke-width="1.5"/>
-<text x="289.0" y="569.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#8F7BC9" letter-spacing="0.50">NEMESIS</text>
-<text x="289.0" y="599.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="800" fill="#B69CFF">the 5h limit</text>
-<text x="44.0" y="653.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#8F7BC9" letter-spacing="0.50">HOW YOUR AI SHOULD WORK WITH YOU</text>
-<text x="44.0" y="685.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#8F7BC9">01</text>
-<text x="76.0" y="685.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="800" fill="#B69CFF">Decide routine things yourself.</text>
-<text x="76.0" y="703.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#8F7BC9">Half my prompts are under 5 words and 10% are a quick</text>
-<text x="76.0" y="722.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#8F7BC9">yes/go.</text>
-<text x="44.0" y="757.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#8F7BC9">02</text>
-<text x="76.0" y="757.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="800" fill="#B69CFF">Explain the why in plain words.</text>
-<text x="76.0" y="775.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#8F7BC9">15% of my prompts ask what something is or why.</text>
-<text x="44.0" y="809.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#8F7BC9">03</text>
-<text x="76.0" y="809.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="800" fill="#B69CFF">Open with where the task stands.</text>
-<text x="76.0" y="827.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#8F7BC9">I switch session in 26% of back-to-back prompts and</text>
-<text x="76.0" y="847.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#8F7BC9">touch ~2 projects a day.</text>
+<rect width="540" height="960" fill="#1D2620"/>
+<g data-a="base">
+<text x="44.0" y="78.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#ECEEE6">vibewrapped</text>
+<text x="496.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#ECEEE6" text-anchor="end" opacity="0.7">6 / 7</text>
+</g>
+<text x="44.0" y="160.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="500" fill="#A3AFA5">This year, you were</text>
+<g data-a="reveal">
+<text x="41.0" y="222.6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="62" font-weight="800" fill="#ECEEE6" letter-spacing="-2.48">The Night-Shift</text>
+</g>
+<g data-a="reveal">
+<text x="41.0" y="281.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="62" font-weight="800" fill="#ECEEE6" letter-spacing="-2.48">Orchestrator</text>
+</g>
+<text x="44.0" y="316.6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#A3AFA5">5 projects a day · 34% after dark · 5-word</text>
+<text x="44.0" y="341.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#A3AFA5">prompts.</text>
+<text x="44.0" y="382.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A3AFA5">Endurance</text>
+<rect x="144.0" y="371.2" width="178.0" height="12.0" rx="6" fill="#A8C3A0" opacity="0.18"/>
+<g data-a="grow-x">
+<rect x="144.0" y="371.2" width="94.9" height="12.0" rx="6" fill="#A8C3A0"/>
+</g>
+<text x="336.0" y="382.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#ECEEE6">16-day streak</text>
+<text x="44.0" y="409.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A3AFA5">Focus</text>
+<rect x="144.0" y="398.2" width="178.0" height="12.0" rx="6" fill="#A8C3A0" opacity="0.18"/>
+<g data-a="grow-x">
+<rect x="144.0" y="398.2" width="126.6" height="12.0" rx="6" fill="#A8C3A0"/>
+</g>
+<text x="336.0" y="409.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#ECEEE6">2h 08m blocks</text>
+<text x="44.0" y="436.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A3AFA5">Juggling</text>
+<rect x="144.0" y="425.2" width="178.0" height="12.0" rx="6" fill="#A8C3A0" opacity="0.18"/>
+<g data-a="grow-x">
+<rect x="144.0" y="425.2" width="148.3" height="12.0" rx="6" fill="#A8C3A0"/>
+</g>
+<text x="336.0" y="436.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#ECEEE6">5 projects a day</text>
+<text x="44.0" y="463.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A3AFA5">Night owl</text>
+<rect x="144.0" y="452.2" width="178.0" height="12.0" rx="6" fill="#A8C3A0" opacity="0.18"/>
+<g data-a="grow-x">
+<rect x="144.0" y="452.2" width="121.7" height="12.0" rx="6" fill="#A8C3A0"/>
+</g>
+<text x="336.0" y="463.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#ECEEE6">34% after dark</text>
+<text x="44.0" y="490.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A3AFA5">Brevity</text>
+<rect x="144.0" y="479.2" width="178.0" height="12.0" rx="6" fill="#A8C3A0" opacity="0.18"/>
+<g data-a="grow-x">
+<rect x="144.0" y="479.2" width="155.8" height="12.0" rx="6" fill="#A8C3A0"/>
+</g>
+<text x="336.0" y="490.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#ECEEE6">5-word prompts</text>
+<text x="44.0" y="517.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A3AFA5">Pushback</text>
+<rect x="144.0" y="506.2" width="178.0" height="12.0" rx="6" fill="#A8C3A0" opacity="0.18"/>
+<g data-a="grow-x">
+<rect x="144.0" y="506.2" width="65.1" height="12.0" rx="6" fill="#A8C3A0"/>
+</g>
+<text x="336.0" y="517.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#ECEEE6">11% of prompts</text>
+<g data-a="pop">
+<rect x="44.8" y="545.9" width="219.5" height="70.0" rx="14" fill="none" stroke="#A8C3A0" stroke-width="1.5"/>
+<text x="58.0" y="569.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3AFA5" letter-spacing="0.50">SIGNATURE MOVE</text>
+<text x="58.0" y="599.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="800" fill="#ECEEE6">“add”</text>
+</g>
+<g data-a="pop">
+<rect x="275.8" y="545.9" width="219.5" height="70.0" rx="14" fill="none" stroke="#A8C3A0" stroke-width="1.5"/>
+<text x="289.0" y="569.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3AFA5" letter-spacing="0.50">NEMESIS</text>
+<text x="289.0" y="599.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="800" fill="#ECEEE6">the 5h limit</text>
+</g>
+<text x="44.0" y="653.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3AFA5" letter-spacing="0.50">HOW YOUR AI SHOULD WORK WITH YOU</text>
+<text x="44.0" y="685.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A3AFA5">01</text>
+<text x="76.0" y="685.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="800" fill="#ECEEE6">Decide routine things yourself.</text>
+<text x="76.0" y="703.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#A3AFA5">Half my prompts are under 5 words and 10% are a quick</text>
+<text x="76.0" y="722.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#A3AFA5">yes/go.</text>
+<text x="44.0" y="757.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A3AFA5">02</text>
+<text x="76.0" y="757.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="800" fill="#ECEEE6">Explain the why in plain words.</text>
+<text x="76.0" y="775.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#A3AFA5">15% of my prompts ask what something is or why.</text>
+<text x="44.0" y="809.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A3AFA5">03</text>
+<text x="76.0" y="809.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="800" fill="#ECEEE6">Open with where the task stands.</text>
+<text x="76.0" y="827.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#A3AFA5">I switch session in 26% of back-to-back prompts and</text>
+<text x="76.0" y="847.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#A3AFA5">touch ~2 projects a day.</text>
 </svg>

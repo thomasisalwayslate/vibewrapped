@@ -1,10 +1,10 @@
 # vibewrapped
 
-[![PyPI](https://img.shields.io/pypi/v/vibewrapped?color=b69cff)](https://pypi.org/project/vibewrapped/)
+[![PyPI](https://img.shields.io/pypi/v/vibewrapped?color=5a3d8a)](https://pypi.org/project/vibewrapped/)
 [![Tests](https://github.com/thomasisalwayslate/vibewrapped/actions/workflows/test.yml/badge.svg)](https://github.com/thomasisalwayslate/vibewrapped/actions/workflows/test.yml)
-![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-d4f25a)
-![No dependencies](https://img.shields.io/badge/dependencies-0-8ed1fc)
-[![MIT](https://img.shields.io/badge/license-MIT-ff7a59)](LICENSE)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-a8c3a0)
+![No dependencies](https://img.shields.io/badge/dependencies-0-9db8c9)
+[![MIT](https://img.shields.io/badge/license-MIT-f0b27e)](LICENSE)
 
 **Teach every AI how you work.** vibewrapped reads the history Claude Code, Codex, OpenCode and
 local models already keep on your computer and writes down how you work: how you prompt, when you
@@ -26,8 +26,15 @@ uvx vibewrapped wrapped --week   # your week as a story to share (or --today, --
 
 ## Why
 
-You adapt to the AI all day. You re-explain how you like answers, repeat the same corrections, and
-start from zero in every new session and every new tool. vibewrapped flips that:
+I'm neurodivergent, and working with AI kept costing me the same thing: explaining myself again.
+The step we'd already decided. Doing more than I asked. Touching files I never mentioned. Since May
+I've typed "I said…", "I told you…" or "we already decided…" to an AI 202 times, and every new
+session and every new tool started from zero.
+
+So I built vibewrapped to read my own history and write down how I work, once, for every AI I use.
+If you know the feeling, it's for you too. *(thomasisalwayslate)*
+
+What it does:
 
 - **A profile of how you work.** Rules your agents read ("do what I asked and no more", "explain the
   why in plain words"), each with the pattern it came from, plus your own words for what numbers

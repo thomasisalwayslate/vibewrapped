@@ -1,16 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 540 960" role="img" aria-label="Your year in AI">
 <title>Your year in AI</title>
-<rect width="540" height="960" fill="#121016"/>
-<text x="44.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#B69CFF">✦ vibewrapped</text>
-<text x="496.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#F6F3EE" text-anchor="end" opacity="0.7">1 / 7</text>
-<text x="44.0" y="300.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="400" fill="#D4F25A">$ vibewrapped wrapped --year</text>
-<text x="40.0" y="444.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="164" font-weight="800" fill="#B69CFF" letter-spacing="-5.74">2026</text>
-<text x="44.0" y="514.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="800" fill="#F6F3EE" letter-spacing="-1.50">Your year</text>
-<text x="44.0" y="568.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="800" fill="#F6F3EE" letter-spacing="-1.50">in AI,</text>
-<text x="44.0" y="622.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="800" fill="#F6F3EE" letter-spacing="-1.50">wrapped.</text>
-<rect x="44.0" y="660.0" width="144.0" height="120.0" rx="16" fill="#B69CFF"/>
-<path d="M198.0,764 L198.0,720 A60,60 0 0 1 258.0,660 L282.0,660 A60,60 0 0 1 342.0,720 L342.0,764 Q342.0,780 326.0,780 L214.0,780 Q198.0,780 198.0,764 Z" fill="#D4F25A"/>
-<path d="M352.0,676 Q352.0,660 368.0,660 L436.0,660 A60,60 0 0 1 496.0,720 L496.0,764 Q496.0,780 480.0,780 L368.0,780 Q352.0,780 352.0,764 Z" fill="#FF7A59"/>
-<text x="44.0" y="850.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="400" fill="#F6F3EE">829 hours. 431 sessions.</text>
-<text x="44.0" y="880.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#F6F3EE" opacity="0.6">Dec 12, 2025 – Dec 11, 2026</text>
+<rect width="540" height="960" fill="#5A3D8A"/>
+<g data-a="base">
+<text x="44.0" y="78.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#ECEEE6">vibewrapped</text>
+<text x="496.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#ECEEE6" text-anchor="end" opacity="0.7">1 / 7</text>
+</g>
+<g data-a="type">
+<text x="44.0" y="300.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="400" fill="#D9CFEA">$ vibewrapped wrapped --year</text>
+</g>
+<g data-a="reveal">
+<text x="40.0" y="444.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="164" font-weight="800" fill="#F0B27E" letter-spacing="-5.74">2026</text>
+</g>
+<g data-a="reveal">
+<text x="44.0" y="514.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="800" fill="#ECEEE6" letter-spacing="-1.50">Your year</text>
+</g>
+<g data-a="reveal">
+<text x="44.0" y="568.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="800" fill="#ECEEE6" letter-spacing="-1.50">in AI,</text>
+</g>
+<g data-a="reveal">
+<text x="44.0" y="622.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="800" fill="#ECEEE6" letter-spacing="-1.50">wrapped.</text>
+</g>
+<g data-a="pop" data-each="1">
+<rect x="44.0" y="660.0" width="144.0" height="120.0" rx="16" fill="#A8C3A0"/>
+<path d="M198.0,764 L198.0,720 A60,60 0 0 1 258.0,660 L282.0,660 A60,60 0 0 1 342.0,720 L342.0,764 Q342.0,780 326.0,780 L214.0,780 Q198.0,780 198.0,764 Z" fill="#F0B27E"/>
+<path d="M352.0,676 Q352.0,660 368.0,660 L436.0,660 A60,60 0 0 1 496.0,720 L496.0,764 Q496.0,780 480.0,780 L368.0,780 Q352.0,780 352.0,764 Z" fill="#9DB8C9"/>
+</g>
+<text x="44.0" y="850.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="400" fill="#ECEEE6">829 hours. 431 sessions.</text>
+<text x="44.0" y="880.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#D9CFEA">Dec 12, 2025 – Dec 11, 2026</text>
 </svg>

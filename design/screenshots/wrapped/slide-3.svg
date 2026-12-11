@@ -1,32 +1,48 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 540 960" role="img" aria-label="Your tools">
 <title>Your tools</title>
-<rect width="540" height="960" fill="#B69CFF"/>
-<text x="44.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#121016">✦ vibewrapped</text>
-<text x="496.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#121016" text-anchor="end" opacity="0.7">3 / 7</text>
-<text x="44.0" y="170.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="500" fill="#121016">Your ride-or-die</text>
-<text x="41.0" y="251.4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="84" font-weight="800" fill="#121016" letter-spacing="-2.94">Claude</text>
-<text x="41.0" y="331.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="84" font-weight="800" fill="#121016" letter-spacing="-2.94">Code</text>
-<text x="44.0" y="383.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="400" fill="#121016">49% of your hours ran here. Codex came</text>
-<text x="44.0" y="412.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="400" fill="#121016">second. 1% of your tokens stayed on local</text>
-<text x="44.0" y="441.9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="400" fill="#121016">models.</text>
-<text x="44.0" y="482.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="400" fill="#121016">claude-code</text>
-<text x="496.0" y="482.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#121016" text-anchor="end">49%</text>
-<rect x="44.0" y="492.2" width="452.0" height="20.0" rx="10" fill="#121016" opacity="0.14"/>
-<rect x="44.0" y="492.2" width="452.0" height="20.0" rx="10" fill="#121016"/>
-<text x="44.0" y="540.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="400" fill="#121016">codex</text>
-<text x="496.0" y="540.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#121016" text-anchor="end">30%</text>
-<rect x="44.0" y="550.2" width="452.0" height="20.0" rx="10" fill="#121016" opacity="0.14"/>
-<rect x="44.0" y="550.2" width="281.7" height="20.0" rx="10" fill="#3D2F6B"/>
-<text x="44.0" y="598.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="400" fill="#121016">opencode</text>
-<text x="496.0" y="598.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#121016" text-anchor="end">15%</text>
-<rect x="44.0" y="608.2" width="452.0" height="20.0" rx="10" fill="#121016" opacity="0.14"/>
-<rect x="44.0" y="608.2" width="142.9" height="20.0" rx="10" fill="#5E4A9E"/>
-<text x="44.0" y="656.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="400" fill="#121016">ollama</text>
-<text x="496.0" y="656.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#121016" text-anchor="end">5%</text>
-<rect x="44.0" y="666.2" width="452.0" height="20.0" rx="10" fill="#121016" opacity="0.14"/>
-<rect x="44.0" y="666.2" width="47.7" height="20.0" rx="10" fill="#7E68C2"/>
-<rect x="44.0" y="770.0" width="452.0" height="150.0" rx="20" fill="#121016"/>
-<text x="68.0" y="795.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#B69CFF">616M TOKENS · TOP MODEL claude-opus-5-5</text>
-<text x="68.0" y="848.9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="800" fill="#F6F3EE">Your AI wrote ~21× the length of</text>
-<text x="68.0" y="876.4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="800" fill="#F6F3EE">War and Peace for you.</text>
+<rect width="540" height="960" fill="#9DB8C9"/>
+<g data-a="base">
+<text x="44.0" y="78.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#1D2620">vibewrapped</text>
+<text x="496.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#1D2620" text-anchor="end" opacity="0.7">3 / 7</text>
+</g>
+<text x="44.0" y="170.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="500" fill="#1D2620">Your ride-or-die</text>
+<g data-a="reveal">
+<text x="41.0" y="251.4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="84" font-weight="800" fill="#1D2620" letter-spacing="-2.94">Claude</text>
+</g>
+<g data-a="reveal">
+<text x="41.0" y="331.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="84" font-weight="800" fill="#1D2620" letter-spacing="-2.94">Code</text>
+</g>
+<text x="44.0" y="383.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="400" fill="#1D2620">49% of your hours ran here. Codex came</text>
+<text x="44.0" y="412.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="400" fill="#1D2620">second. 1% of your tokens stayed on local</text>
+<text x="44.0" y="441.9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="400" fill="#1D2620">models.</text>
+<text x="44.0" y="482.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="400" fill="#1D2620">claude-code</text>
+<text x="496.0" y="482.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#1D2620" text-anchor="end">49%</text>
+<rect x="44.0" y="492.2" width="452.0" height="20.0" rx="10" fill="#1D2620" opacity="0.14"/>
+<g data-a="grow-x">
+<rect x="44.0" y="492.2" width="452.0" height="20.0" rx="10" fill="#1D2620"/>
+</g>
+<text x="44.0" y="540.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="400" fill="#1D2620">codex</text>
+<text x="496.0" y="540.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#1D2620" text-anchor="end">30%</text>
+<rect x="44.0" y="550.2" width="452.0" height="20.0" rx="10" fill="#1D2620" opacity="0.14"/>
+<g data-a="grow-x">
+<rect x="44.0" y="550.2" width="281.7" height="20.0" rx="10" fill="#2F4A5C"/>
+</g>
+<text x="44.0" y="598.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="400" fill="#1D2620">opencode</text>
+<text x="496.0" y="598.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#1D2620" text-anchor="end">15%</text>
+<rect x="44.0" y="608.2" width="452.0" height="20.0" rx="10" fill="#1D2620" opacity="0.14"/>
+<g data-a="grow-x">
+<rect x="44.0" y="608.2" width="142.9" height="20.0" rx="10" fill="#4A6A80"/>
+</g>
+<text x="44.0" y="656.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="400" fill="#1D2620">ollama</text>
+<text x="496.0" y="656.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#1D2620" text-anchor="end">5%</text>
+<rect x="44.0" y="666.2" width="452.0" height="20.0" rx="10" fill="#1D2620" opacity="0.14"/>
+<g data-a="grow-x">
+<rect x="44.0" y="666.2" width="47.7" height="20.0" rx="10" fill="#668BA3"/>
+</g>
+<g data-a="pop">
+<rect x="44.0" y="770.0" width="452.0" height="150.0" rx="20" fill="#1D2620"/>
+<text x="68.0" y="795.4" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#9DB8C9">616M TOKENS · TOP MODEL claude-opus-5-5</text>
+<text x="68.0" y="848.9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="800" fill="#ECEEE6">Your AI wrote ~21× the length of</text>
+<text x="68.0" y="876.4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="800" fill="#ECEEE6">War and Peace for you.</text>
+</g>
 </svg>

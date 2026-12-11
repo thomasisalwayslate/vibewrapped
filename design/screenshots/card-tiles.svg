@@ -32,11 +32,11 @@
         font-family: arial;
     }
 
-    .terminal-1118213487-r1 { fill: #d9d9d9 }
-.terminal-1118213487-r2 { fill: #af87ff;font-weight: bold }
-.terminal-1118213487-r3 { fill: #8a8a8a }
-.terminal-1118213487-r4 { fill: #d9d9d9;font-weight: bold }
-.terminal-1118213487-r5 { fill: #af5fff }
+    .terminal-1118213487-r1 { fill: #eceee6 }
+.terminal-1118213487-r2 { fill: #C9B4EC;font-weight: bold }
+.terminal-1118213487-r3 { fill: #A3AFA5 }
+.terminal-1118213487-r4 { fill: #eceee6;font-weight: bold }
+.terminal-1118213487-r5 { fill: #8CAA86 }
     </style>
 
     <defs>
@@ -81,7 +81,7 @@
             </clipPath>
     </defs>
 
-    <rect fill="#0c0c0c" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="748" height="365.2" rx="8"/><text class="terminal-1118213487-title" fill="#d9d9d9" text-anchor="middle" x="374" y="27">vibewrapped&#160;card&#160;--style&#160;tiles</text>
+    <rect fill="#1d2620" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="748" height="365.2" rx="8"/><text class="terminal-1118213487-title" fill="#eceee6" text-anchor="middle" x="374" y="27">vibewrapped&#160;card&#160;--style&#160;tiles</text>
             <g transform="translate(26,22)">
             <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
             <circle cx="22" cy="0" r="7" fill="#febc2e"/>

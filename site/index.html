@@ -6,45 +6,47 @@
 <title>vibewrapped: teach every AI how you work</title>
 <meta name="description" content="vibewrapped reads the history Claude Code, Codex, OpenCode and Ollama already keep on your computer and turns it into a profile of how you work that every AI can read. Plus your hours, usage limits and a wrapped to share. Free, open source, and nothing leaves your machine.">
 <link rel="canonical" href="https://vibewrapped.alt8.app/">
-<meta name="theme-color" content="#121016">
+<meta name="theme-color" content="#ECEEE6">
 <meta property="og:title" content="vibewrapped: teach every AI how you work">
 <meta property="og:description" content="A profile of how you work, built from the AI history already on your computer, that Claude Code, Codex and OpenCode can all read. Local, free and open source.">
 <meta property="og:image" content="https://vibewrapped.alt8.app/media/og.png">
 <meta property="og:url" content="https://vibewrapped.alt8.app/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23121016'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23B69CFF'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235A3D8A'/%3E%3Ctext x='32' y='45' font-family='-apple-system,Segoe UI,Arial,sans-serif' font-size='44' font-weight='800' text-anchor='middle' fill='%23ECEEE6'%3Ev%3C/text%3E%3C/svg%3E">
 <style>
 :root{
-  --ink:#121016; --ink2:#1d1a24; --line:#34303f; --muted:#a9a3b4; --soft:#d9d4e0;
-  --paper:#F6F3EE; --lav:#B69CFF; --lime:#D4F25A; --coral:#FF7A59; --sky:#8ED1FC;
+  --fog:#ECEEE6; --card:#F7F8F3; --line:#D3D7CB; --moss:#1D2620; --moss2:#28342C; --mline:#3A463E;
+  --plum:#5A3D8A; --sage:#A8C3A0; --apricot:#F0B27E; --mist:#9DB8C9; --lilac:#D9CFEA;
+  --dim:#56615A; --dim-band:#36423A; --muted:#A3AFA5; --soft:#CDD5CC;
   --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
   --mono:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:72px}
-body{margin:0;background:var(--ink);color:var(--paper);font:400 18px/1.5 var(--sans)}
+body{margin:0;background:var(--fog);color:var(--moss);font:400 18px/1.5 var(--sans)}
 a{color:inherit}
 img,video{display:block;max-width:100%}
-:focus-visible{outline:3px solid var(--lime);outline-offset:3px;border-radius:6px}
+:focus-visible{outline:3px solid var(--plum);outline-offset:3px;border-radius:6px}
+.dark :focus-visible,.plum :focus-visible{outline-color:var(--apricot)}
 .wrap{max-width:1180px;margin:0 auto;padding:0 32px}
 h1,h2,h3,p,ul{margin:0}
 ul{padding:0;list-style:none}
 h1,.h-big{font-weight:800;letter-spacing:-.045em;line-height:.92;font-size:clamp(52px,7vw,104px)}
 .lead{font-size:clamp(19px,2vw,21px);max-width:32em;margin-top:24px}
-.dim{color:var(--soft)}
+.dim{color:var(--dim)}
+.dark .dim{color:var(--soft)}
 code,pre{font-family:var(--mono)}
 
 /* nav: the sections as story progress bars */
-.top{position:sticky;top:0;z-index:10;background:var(--ink);border-bottom:1px solid #2a2631}
+.top{position:sticky;top:0;z-index:10;background:var(--fog);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-top:14px;padding-bottom:14px}
-.mark{font-weight:800;letter-spacing:-.02em;text-decoration:none}
-.mark span{color:var(--lav)}
+.mark{font-weight:800;letter-spacing:-.02em;text-decoration:none;font-size:19px}
 .segs{flex:999 1 300px;min-width:0;display:flex;gap:6px}
-.segs a{flex:1 1 0;min-width:0;font-size:12px;color:var(--muted);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.segs a i{display:block;height:4px;border-radius:2px;margin-bottom:6px;opacity:.35;transition:opacity .3s}
-.segs a.on i{opacity:1}
-.segs a:hover{color:var(--paper)}
+.segs a{flex:1 1 0;min-width:0;font-size:12px;color:var(--dim);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.segs a i{display:block;height:4px;border-radius:2px;margin-bottom:6px;background:var(--line);transition:background-color .3s}
+.segs a.on i{background:var(--c)}
+.segs a:hover{color:var(--moss)}
 .gh{font-size:15px;font-weight:600;text-decoration:none}
 
 /* hero */
@@ -52,65 +54,75 @@ code,pre{font-family:var(--mono)}
 .hero .text{flex:999 1 500px;min-width:0}
 .hero h1{max-width:8.5em}
 .run{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
-.cmd{display:flex;align-items:center;gap:14px;background:var(--ink2);border:1px solid var(--line);border-radius:14px;
-  padding:6px 6px 6px 18px;min-height:56px;max-width:100%;font:500 17px/1 var(--mono);color:var(--lime)}
+.cmd{display:flex;align-items:center;gap:14px;background:var(--moss);border-radius:14px;
+  padding:6px 6px 6px 18px;min-height:56px;max-width:100%;font:500 17px/1 var(--mono);color:var(--fog)}
 .cmd code{white-space:nowrap;overflow-x:auto}
-.copy{font:600 15px var(--sans);border:0;border-radius:10px;background:var(--lime);color:var(--ink);padding:0 16px;min-height:44px;cursor:pointer}
+.copy{font:600 15px var(--sans);border:0;border-radius:10px;background:var(--plum);color:var(--fog);padding:0 16px;min-height:44px;cursor:pointer}
+.copy:hover{background:#4A3173}
 .btn{display:inline-flex;align-items:center;min-height:56px;padding:0 22px;border-radius:14px;font-weight:700;text-decoration:none;border:2px solid currentColor}
-.btn:hover{background:var(--paper);color:var(--ink);border-color:var(--paper)}
-.paper .btn:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.note{margin-top:20px;font-size:15px;color:var(--muted)}
-.note a{color:var(--paper)}
+.btn:hover{background:var(--moss);color:var(--fog);border-color:var(--moss)}
+.note{margin-top:20px;font-size:15px;color:var(--dim)}
 
 /* the profile card in the hero: the rules your AI gets, each with its reason */
 .profile-card{flex:1 1 400px;min-width:0;max-width:480px}
-.doc{background:var(--paper);color:var(--ink);border-radius:24px;padding:28px 28px 24px}
+.doc{background:var(--card);color:var(--moss);border-radius:24px;padding:28px 28px 24px;box-shadow:inset 0 0 0 1px var(--line)}
 .doc h2{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
-.doc .src{margin-top:6px;font:500 13px/1.4 var(--mono);color:#6b6577}
+.doc .src{margin-top:6px;font:500 13px/1.4 var(--mono);color:var(--dim)}
 .rules{margin-top:22px;display:flex;flex-direction:column;gap:16px}
 .rules li{display:grid;grid-template-columns:14px 1fr;gap:0 14px;font-size:16px;line-height:1.4;font-weight:600}
-.rules li::before{content:"";width:14px;height:14px;border-radius:4px;margin-top:4px;background:var(--c)}
-.rules small{grid-column:2;display:block;margin-top:4px;font:500 13px/1.4 var(--mono);color:#6b6577}
-.readers{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:22px;padding-top:18px;border-top:1px solid #ddd6cc;font-size:14px;color:#57506a}
-.readers b{font-weight:600;background:var(--ink);color:var(--paper);padding:5px 11px;border-radius:999px;font-size:13px}
-.profile-card > span{display:block;margin-top:14px;text-align:center;font-size:14px;color:var(--muted)}
+.rules li::before{content:"";width:14px;height:14px;border-radius:50%;margin-top:4px;background:var(--c)}
+.rules small{grid-column:2;display:block;margin-top:4px;font:500 13px/1.4 var(--mono);color:var(--dim)}
+.readers{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}
+.readers b{font-weight:600;background:var(--moss);color:var(--fog);padding:5px 11px;border-radius:999px;font-size:13px}
+.profile-card > span{display:block;margin-top:14px;text-align:center;font-size:14px;color:var(--dim)}
 
 /* the problem */
-.problem{padding:24px 0 120px}
+.problem{padding:112px 0}
 .problem .grid{display:flex;flex-wrap:wrap;gap:48px 72px;align-items:flex-start;margin-top:48px}
 .problem .grid > p{flex:1 1 340px;min-width:0;font-size:clamp(19px,2vw,22px);color:var(--soft)}
-.problem .grid > p + p{margin-top:0}
 .said{flex:1.2 1 420px;min-width:0;display:flex;flex-direction:column;gap:14px}
 .said div{align-self:flex-start;max-width:100%}
-.said q{display:block;quotes:none;color:var(--ink);font-size:20px;line-height:1.35;padding:14px 20px;border-radius:22px 22px 22px 6px;background:var(--c)}
+.said q{display:block;quotes:none;color:var(--moss);font-size:20px;line-height:1.35;padding:14px 20px;border-radius:22px 22px 22px 6px;background:var(--c)}
 .said small{display:block;margin:6px 0 0 8px;font-size:14px;color:var(--muted)}
 .turn{margin-top:56px;font-size:clamp(24px,3vw,34px);font-weight:700;letter-spacing:-.025em;line-height:1.2;max-width:22em}
 
+/* why I made this */
+.why{display:flex;flex-wrap:wrap;gap:40px 80px;margin-top:56px;align-items:flex-start}
+.why .count{flex:1 1 300px;min-width:0;max-width:420px}
+.why .big{color:var(--plum)}
+.why .unit{font-size:21px;line-height:1.3}
+.why .story-text{flex:1.6 1 440px;min-width:0;font-size:clamp(19px,2vw,23px);line-height:1.5;display:flex;flex-direction:column;gap:22px;max-width:36em}
+.why .sign{font-size:17px;font-weight:700;margin-top:8px}
+
 /* the coloured story bands */
 .band{padding:112px 0}
-.lime{background:var(--lime);color:var(--ink)} .coral{background:var(--coral);color:var(--ink)}
-.sky{background:var(--sky);color:var(--ink)} .lav{background:var(--lav);color:var(--ink)}
-.paper{background:var(--paper);color:var(--ink)}
+.dark{background:var(--moss);color:var(--fog)}
+.plum{background:var(--plum);color:var(--fog)}
+.sage{background:var(--sage)} .mist{background:var(--mist)} .apricot{background:var(--apricot)}
+.card{background:var(--card)}
+.sage,.mist,.apricot{color:var(--moss)}
+.sage .dim,.mist .dim,.apricot .dim{color:var(--dim-band)}
 .feature{display:flex;flex-wrap:wrap;align-items:center;gap:48px 72px}
 .feature.flip{flex-direction:row-reverse}
 .feature .words{flex:1 1 380px;min-width:0}
 .feature .shot{flex:1.4 1 560px;min-width:0}
-.feature .shot img{width:100%;height:auto}
+.feature .shot img{width:100%;height:auto;border-radius:12px}
 .big{font-size:clamp(96px,10vw,150px);font-weight:800;line-height:.85;letter-spacing:-.06em}
+.plum .big{color:var(--apricot)}
 .unit{margin-top:12px;font-size:20px;font-weight:600}
 .feature h2{margin-top:48px;font-size:44px;font-weight:800;line-height:1;letter-spacing:-.04em}
 .feature .words p:not(.big):not(.unit){margin-top:16px;max-width:30em}
 .says{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-.say{display:inline-block;background:var(--ink);color:var(--paper);font:500 16px/1.4 var(--mono);padding:10px 14px;border-radius:10px}
+.say{display:inline-block;background:var(--moss);color:var(--fog);font:500 16px/1.4 var(--mono);padding:10px 14px;border-radius:10px}
 .say span{white-space:nowrap}
 
 /* minds that work differently */
 .minds{display:flex;flex-wrap:wrap;gap:56px 72px;margin-top:56px}
 .interview{flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:12px}
 .interview h3,.principles h3{font-size:22px;letter-spacing:-.02em;margin-bottom:6px}
-.interview p{align-self:flex-start;max-width:100%;background:var(--ink);color:var(--paper);font-size:18px;line-height:1.35;padding:12px 18px;border-radius:20px 20px 20px 6px}
+.interview p{align-self:flex-start;max-width:100%;background:var(--moss);color:var(--fog);font-size:18px;line-height:1.35;padding:12px 18px;border-radius:20px 20px 20px 6px}
 .principles{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:28px}
-.principles div{border-top:3px solid var(--ink);padding-top:14px}
+.principles div{border-top:3px solid var(--moss);padding-top:14px}
 .principles p{margin-top:6px}
 
 /* one profile, every AI */
@@ -121,53 +133,54 @@ code,pre{font-family:var(--mono)}
 .ask{display:flex;flex-wrap:wrap;align-items:flex-start;gap:48px 56px;margin-top:88px}
 .ask .chat{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:14px}
 .ask h3{font-size:28px;letter-spacing:-.025em;margin-bottom:4px}
-.chat p.b{align-self:flex-start;max-width:24em;color:var(--ink);font-size:20px;line-height:1.35;padding:16px 20px;border-radius:22px 22px 22px 6px}
+.chat p.b{align-self:flex-start;max-width:24em;color:var(--moss);font-size:20px;line-height:1.35;padding:16px 20px;border-radius:22px 22px 22px 6px}
 .installs{flex:1.3 1 520px;min-width:0;display:flex;flex-direction:column;gap:28px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .head h3{margin:0}
-.head .copy{min-height:40px;padding:0 14px;background:#2a2633;color:var(--paper)}
-.head .copy:hover{background:#3a3542}
-pre.code{margin:0;background:var(--ink2);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
-  font:500 15px/1.6 var(--mono);color:var(--lime);overflow-x:auto}
-pre.code i{font-style:normal;color:#8d8799}
+.head .copy{min-height:40px;padding:0 14px;background:var(--mline);color:var(--fog)}
+.head .copy:hover{background:#4A584F}
+pre.code{margin:0;background:var(--moss2);border:1px solid var(--mline);border-radius:14px;padding:16px 18px;
+  font:500 15px/1.6 var(--mono);color:var(--sage);overflow-x:auto}
+pre.code i{font-style:normal;color:#95A297}
 
 /* wrapped */
 .wrapped{display:flex;flex-wrap:wrap;align-items:center;gap:48px 72px}
 .wrapped .words{flex:1.3 1 420px;min-width:0}
 .wrapped .story{flex:1 1 300px;display:flex;justify-content:center}
 .story a{display:block;width:min(300px,100%);text-decoration:none}
-.story video{width:100%;aspect-ratio:9/16;border-radius:24px;background:var(--ink);object-fit:cover}
-.story span{display:block;margin-top:14px;text-align:center;font-size:14px;color:#6b6577}
+.story video{width:100%;aspect-ratio:9/16;border-radius:24px;background:var(--plum);object-fit:cover}
+.story span{display:block;margin-top:14px;text-align:center;font-size:14px;color:var(--dim)}
 .slides{display:flex;gap:14px;overflow-x:auto;margin-top:64px;padding:4px 4px 12px;scroll-snap-type:x mandatory}
 .slides img{flex:none;width:148px;height:auto;aspect-ratio:9/16;border-radius:14px;scroll-snap-align:start}
-.slides img:last-child{outline:1px solid #d8d2c8;outline-offset:-1px}
+.slides img:last-child{outline:1px solid var(--line);outline-offset:-1px}
 .formats{display:flex;flex-wrap:wrap;gap:24px;margin-top:40px}
-.formats div{flex:1 1 200px;border-top:3px solid var(--ink);padding-top:14px;font-size:16px}
+.formats div{flex:1 1 200px;border-top:3px solid var(--moss);padding-top:14px;font-size:16px}
 .formats b{display:block;font-size:22px;letter-spacing:-.02em}
 .wrapped .run{margin-top:32px}
 
 /* run it */
 .private{display:flex;flex-wrap:wrap;gap:20px 40px;margin-top:48px}
-.private li{flex:1 1 230px;border-top:3px solid var(--lav);padding-top:14px;color:var(--soft)}
-.private b{display:block;color:var(--paper);font-size:20px;letter-spacing:-.015em}
+.private li{flex:1 1 230px;border-top:3px solid var(--sage);padding-top:14px;color:var(--soft)}
+.private b{display:block;color:var(--fog);font-size:20px;letter-spacing:-.015em}
 .runit{display:flex;flex-wrap:wrap;align-items:flex-start;gap:48px 56px;margin-top:88px}
 .runit .how{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:24px}
 .runit h3{font-size:28px;letter-spacing:-.025em}
 .runit .tty{flex:1.6 1 520px;min-width:0}
 .runit video{width:100%;height:auto;border-radius:12px;aspect-ratio:1238/1026}
-.flags code{font-size:15px;color:var(--lime);white-space:nowrap}
+.flags code{font-size:15px;color:var(--sage);white-space:nowrap}
 .tools{margin-top:56px;font-size:20px;max-width:40em}
-.tools b{color:var(--lav)}
+.tools b{color:var(--fog)}
 
-footer{border-top:1px solid #2a2631}
-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 28px;padding-top:32px;padding-bottom:48px;font-size:15px;color:var(--muted)}
+footer{background:var(--moss);color:var(--muted);border-top:1px solid var(--mline)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 28px;padding-top:32px;padding-bottom:48px;font-size:15px}
 footer nav{display:flex;gap:24px}
+footer a{color:var(--fog)}
+footer :focus-visible{outline-color:var(--apricot)}
 
 @media (max-width:820px){
   .wrap{padding:0 20px}
-  .band{padding:80px 0}
+  .band,.problem{padding:80px 0}
   .hero{padding-top:48px;padding-bottom:72px}
-  .problem{padding-bottom:88px}
   .cmd{font-size:clamp(12.5px,3.6vw,17px);gap:10px;padding-left:14px}
   .copy{padding:0 12px}
   .feature h2{font-size:36px;margin-top:36px}
@@ -188,15 +201,16 @@ footer nav{display:flex;gap:24px}
 
 <nav class="top" aria-label="Sections">
   <div class="wrap">
-    <a class="mark" href="#top"><span>✦</span> vibewrapped</a>
+    <a class="mark" href="#top">vibewrapped</a>
     <div class="segs">
-      <a href="#profile"><i style="background:var(--lav)"></i>Profile</a>
-      <a href="#rules"><i style="background:var(--sky)"></i>Rules</a>
-      <a href="#minds"><i style="background:var(--lime)"></i>Your way</a>
-      <a href="#every"><i style="background:#6b6577"></i>Every AI</a>
-      <a href="#numbers"><i style="background:var(--coral)"></i>Numbers</a>
-      <a href="#wrapped"><i style="background:var(--paper)"></i>Wrapped</a>
-      <a href="#run"><i style="background:#6b6577"></i>Run it</a>
+      <a href="#why" style="--c:var(--dim)"><i></i>Why</a>
+      <a href="#profile" style="--c:var(--sage)"><i></i>Profile</a>
+      <a href="#rules" style="--c:var(--mist)"><i></i>Rules</a>
+      <a href="#minds" style="--c:var(--apricot)"><i></i>Your way</a>
+      <a href="#every" style="--c:var(--moss)"><i></i>Every AI</a>
+      <a href="#numbers" style="--c:var(--plum)"><i></i>Numbers</a>
+      <a href="#wrapped" style="--c:var(--lilac)"><i></i>Wrapped</a>
+      <a href="#run" style="--c:var(--moss)"><i></i>Run it</a>
     </div>
     <a class="gh" href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a>
   </div>
@@ -219,13 +233,13 @@ footer nav{display:flex;gap:24px}
       <h2>How an AI should work with me</h2>
       <p class="src">from 2,597 of my prompts</p>
       <ul class="rules">
-        <li style="--c:var(--lime)">Do what I asked and no more. Propose extras instead of building them.
+        <li style="--c:var(--plum)">Do what I asked and no more. Propose extras instead of building them.
           <small>because I pushed back on scope 52 times</small></li>
-        <li style="--c:var(--sky)">Explain the why in plain words, and define a technical term the first time it comes up.
+        <li style="--c:var(--apricot)">Explain the why in plain words, and define a technical term the first time it comes up.
           <small>because 15% of my prompts ask what something is or why</small></li>
-        <li style="--c:var(--coral)">I run several sessions at once. Start with where this task stands, and end with the single next step.
+        <li style="--c:var(--sage)">I run several sessions at once. Start with where this task stands, and end with the single next step.
           <small>because I switch session in 26% of back-to-back prompts</small></li>
-        <li style="--c:var(--lav)">Before long or risky work, say your plan in one line so I can redirect early.
+        <li style="--c:var(--mist)">Before long or risky work, say your plan in one line so I can redirect early.
           <small>because I stop about 0.7 turns per session</small></li>
       </ul>
       <p class="readers">Read by <b>Claude Code</b> <b>Codex</b> <b>OpenCode</b></p>
@@ -234,24 +248,44 @@ footer nav{display:flex;gap:24px}
   </figure>
 </header>
 
-<section id="problem" class="problem" aria-labelledby="problem-h">
+<section id="problem" class="problem dark" aria-labelledby="problem-h">
   <div class="wrap">
     <h2 id="problem-h" class="h-big" style="max-width:11em">You shouldn't have to adapt to AI.</h2>
     <div class="grid">
       <p>Right now you do the adjusting. You re-explain how you like answers, repeat the same corrections,
         and start from zero in every new session and every new tool.</p>
       <div class="said" aria-label="Corrections from the demo history">
-        <div><q style="--c:var(--lime)">i said only the search screen</q><small>36 corrections about design</small></div>
-        <div><q style="--c:var(--lav)">stop asking and just do it</q><small>28 about when to ask and when to act</small></div>
-        <div><q style="--c:var(--sky)">that's not what i asked, keep it simple</q><small>23 about scope</small></div>
-        <div><q style="--c:var(--coral)">why did you change the settings file?</q><small>21 about touching the wrong files</small></div>
+        <div><q style="--c:var(--sage)">i said only the search screen</q><small>36 corrections about design</small></div>
+        <div><q style="--c:var(--apricot)">stop asking and just do it</q><small>28 about when to ask and when to act</small></div>
+        <div><q style="--c:var(--mist)">that's not what i asked, keep it simple</q><small>23 about scope</small></div>
+        <div><q style="--c:var(--lilac)">why did you change the settings file?</q><small>21 about touching the wrong files</small></div>
       </div>
     </div>
     <p class="turn">vibewrapped turns that history into instructions every AI can read, so you say it once.</p>
   </div>
 </section>
 
-<section id="profile" class="band lav">
+<section id="why" class="band card" aria-labelledby="why-h">
+  <div class="wrap">
+    <h2 id="why-h" class="h-big">Why I made this.</h2>
+    <div class="why">
+      <div class="count">
+        <p class="big">202</p>
+        <p class="unit">times since May I typed “I said…”, “I told you…” or “we already decided…” to an AI.</p>
+      </div>
+      <div class="story-text">
+        <p>I'm neurodivergent, and working with AI kept costing me the same thing: explaining myself again. The
+          step we'd already decided. Doing more than I asked. Touching files I never mentioned. Every new session
+          started from zero, and every new tool too.</p>
+        <p>So I built vibewrapped to read my own history and write down how I work, once, for every AI I use. If
+          you know the feeling, it's for you too.</p>
+        <p class="sign"><a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a>, who made vibewrapped</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="profile" class="band sage">
   <div class="wrap feature">
     <div class="words">
       <p class="big">8</p>
@@ -266,7 +300,7 @@ footer nav{display:flex;gap:24px}
   </div>
 </section>
 
-<section id="rules" class="band sky">
+<section id="rules" class="band mist">
   <div class="wrap feature flip">
     <div class="words">
       <p class="big">10.4%</p>
@@ -281,7 +315,7 @@ footer nav{display:flex;gap:24px}
   </div>
 </section>
 
-<section id="minds" class="band lime">
+<section id="minds" class="band apricot">
   <div class="wrap">
     <h2 class="h-big" style="max-width:10em">For minds that work differently.</h2>
     <p class="lead">If you prompt in five words, work in late-night bursts, juggle five projects or lose the thread
@@ -307,7 +341,7 @@ footer nav{display:flex;gap:24px}
   </div>
 </section>
 
-<section id="every" class="band">
+<section id="every" class="band dark">
   <div class="wrap">
     <h2 class="h-big" style="max-width:9em">One profile. Every AI.</h2>
     <p class="lead dim">Each AI tool only knows its own history. vibewrapped reads all of them on your computer and
@@ -329,10 +363,10 @@ footer nav{display:flex;gap:24px}
     <div class="ask">
       <div class="chat">
         <h3>Or ask your agent</h3>
-        <p class="b" style="background:var(--lav)">Build my vibewrapped profile and interview me for the rest.</p>
-        <p class="b" style="background:var(--lime)">What did we decide about the auth flow last week?</p>
-        <p class="b" style="background:var(--sky)">Turn my vibewrapped friction for this repo into AGENTS.md rules.</p>
-        <p class="b" style="background:var(--coral)">Why do I keep hitting my Claude limit, and what should I change?</p>
+        <p class="b" style="background:var(--sage)">Build my vibewrapped profile and interview me for the rest.</p>
+        <p class="b" style="background:var(--apricot)">What did we decide about the auth flow last week?</p>
+        <p class="b" style="background:var(--mist)">Turn my vibewrapped friction for this repo into AGENTS.md rules.</p>
+        <p class="b" style="background:var(--lilac)">Why do I keep hitting my Claude limit, and what should I change?</p>
       </div>
       <div class="installs">
         <div>
@@ -354,7 +388,7 @@ codex plugin add vibewrapped@vibewrapped</pre>
   </div>
 </section>
 
-<section id="numbers" class="band coral">
+<section id="numbers" class="band plum">
   <div class="wrap feature">
     <div class="words">
       <p class="big">31×</p>
@@ -368,7 +402,7 @@ codex plugin add vibewrapped@vibewrapped</pre>
   </div>
 </section>
 
-<section id="wrapped" class="band paper">
+<section id="wrapped" class="band">
   <div class="wrap">
     <div class="wrapped">
       <div class="words">
@@ -405,7 +439,7 @@ codex plugin add vibewrapped@vibewrapped</pre>
   </div>
 </section>
 
-<section id="run" class="band">
+<section id="run" class="band dark">
   <div class="wrap">
     <h2 class="h-big" style="max-width:10em">Runs on your computer. Nothing leaves it.</h2>
     <p class="lead dim">A normal command-line tool. No account, no AI and no API key needed to run it.</p>

@@ -1,49 +1,73 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 540 960" role="img" aria-label="How you prompt">
 <title>How you prompt</title>
-<rect width="540" height="960" fill="#8ED1FC"/>
-<text x="44.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#121016">✦ vibewrapped</text>
-<text x="496.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#121016" text-anchor="end" opacity="0.7">5 / 7</text>
-<text x="44.0" y="160.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="500" fill="#121016">Your typical prompt is</text>
-<text x="40.0" y="251.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="102" font-weight="800" fill="#121016" letter-spacing="-4.59">5 words.</text>
-<text x="44.0" y="292.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="400" fill="#121016">Half your prompts are five words or fewer.</text>
-<text x="44.0" y="319.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="400" fill="#121016">You think out loud and let the AI fill the gaps.</text>
-<rect x="45.0" y="344.7" width="219.0" height="74.0" rx="16" fill="none" stroke="#121016" stroke-width="2.0"/>
-<text x="60.0" y="381.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#121016">97%</text>
-<text x="60.0" y="403.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#121016" letter-spacing="0.50">ALL LOWERCASE</text>
-<rect x="276.0" y="344.7" width="219.0" height="74.0" rx="16" fill="none" stroke="#121016" stroke-width="2.0"/>
-<text x="291.0" y="381.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#121016">11%</text>
-<text x="291.0" y="403.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#121016" letter-spacing="0.50">ARE QUESTIONS</text>
-<rect x="45.0" y="428.7" width="219.0" height="74.0" rx="16" fill="none" stroke="#121016" stroke-width="2.0"/>
-<text x="60.0" y="465.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#121016">7%</text>
-<text x="60.0" y="487.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#121016" letter-spacing="0.50">SEVERAL ASKS IN ONE</text>
-<rect x="276.0" y="428.7" width="219.0" height="74.0" rx="16" fill="none" stroke="#121016" stroke-width="2.0"/>
-<text x="291.0" y="465.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#121016">39.8k</text>
-<text x="291.0" y="487.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#121016" letter-spacing="0.50">WORDS TYPED</text>
-<text x="44.0" y="529.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#121016" letter-spacing="0.50">WHAT YOU ASK FOR MOST</text>
-<text x="44.0" y="566.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#121016">add</text>
-<rect x="140.0" y="553.7" width="302.0" height="16.0" rx="8" fill="#121016" opacity="0.12"/>
-<rect x="140.0" y="553.7" width="302.0" height="16.0" rx="8" fill="#121016"/>
-<text x="496.0" y="566.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#121016" text-anchor="end">516</text>
-<text x="44.0" y="604.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#121016">explain</text>
-<rect x="140.0" y="591.7" width="302.0" height="16.0" rx="8" fill="#121016" opacity="0.12"/>
-<rect x="140.0" y="591.7" width="301.4" height="16.0" rx="8" fill="#121016"/>
-<text x="496.0" y="604.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#121016" text-anchor="end">515</text>
-<text x="44.0" y="642.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#121016">make</text>
-<rect x="140.0" y="629.7" width="302.0" height="16.0" rx="8" fill="#121016" opacity="0.12"/>
-<rect x="140.0" y="629.7" width="175.0" height="16.0" rx="8" fill="#121016"/>
-<text x="496.0" y="642.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#121016" text-anchor="end">299</text>
-<text x="44.0" y="680.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#121016">update</text>
-<rect x="140.0" y="667.7" width="302.0" height="16.0" rx="8" fill="#121016" opacity="0.12"/>
-<rect x="140.0" y="667.7" width="170.9" height="16.0" rx="8" fill="#121016"/>
-<text x="496.0" y="680.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#121016" text-anchor="end">292</text>
-<text x="44.0" y="718.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#121016">fix</text>
-<rect x="140.0" y="705.7" width="302.0" height="16.0" rx="8" fill="#121016" opacity="0.12"/>
-<rect x="140.0" y="705.7" width="168.6" height="16.0" rx="8" fill="#121016"/>
-<text x="496.0" y="718.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#121016" text-anchor="end">288</text>
-<rect x="44.0" y="790.0" width="452.0" height="130.0" rx="18" fill="#121016"/>
-<text x="64.0" y="834.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#8ED1FC">11%</text>
-<text x="64.0" y="856.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#8ED1FC" letter-spacing="0.50">PUSHBACK · 835×</text>
-<text x="270.0" y="834.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#8ED1FC">300×</text>
-<text x="270.0" y="856.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#8ED1FC" letter-spacing="0.50">YOU HIT STOP</text>
-<text x="64.0" y="885.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="400" fill="#8ED1FC">Most of it was about design &amp; UI.</text>
+<rect width="540" height="960" fill="#D9CFEA"/>
+<g data-a="base">
+<text x="44.0" y="78.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#1D2620">vibewrapped</text>
+<text x="496.0" y="78.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#1D2620" text-anchor="end" opacity="0.7">5 / 7</text>
+</g>
+<text x="44.0" y="160.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="500" fill="#1D2620">Your typical prompt is</text>
+<g data-a="count">
+<text x="40.0" y="251.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="102" font-weight="800" fill="#1D2620" letter-spacing="-4.59">5 words.</text>
+</g>
+<text x="44.0" y="292.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="400" fill="#1D2620">Half your prompts are five words or fewer.</text>
+<text x="44.0" y="319.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="400" fill="#1D2620">You think out loud and let the AI fill the gaps.</text>
+<g data-a="pop">
+<rect x="45.0" y="344.7" width="219.0" height="74.0" rx="16" fill="none" stroke="#1D2620" stroke-width="2.0"/>
+<text x="60.0" y="381.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#1D2620">97%</text>
+<text x="60.0" y="403.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#1D2620" letter-spacing="0.50">ALL LOWERCASE</text>
+</g>
+<g data-a="pop">
+<rect x="276.0" y="344.7" width="219.0" height="74.0" rx="16" fill="none" stroke="#1D2620" stroke-width="2.0"/>
+<text x="291.0" y="381.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#1D2620">11%</text>
+<text x="291.0" y="403.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#1D2620" letter-spacing="0.50">ARE QUESTIONS</text>
+</g>
+<g data-a="pop">
+<rect x="45.0" y="428.7" width="219.0" height="74.0" rx="16" fill="none" stroke="#1D2620" stroke-width="2.0"/>
+<text x="60.0" y="465.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#1D2620">7%</text>
+<text x="60.0" y="487.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#1D2620" letter-spacing="0.50">SEVERAL ASKS IN ONE</text>
+</g>
+<g data-a="pop">
+<rect x="276.0" y="428.7" width="219.0" height="74.0" rx="16" fill="none" stroke="#1D2620" stroke-width="2.0"/>
+<text x="291.0" y="465.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#1D2620">39.8k</text>
+<text x="291.0" y="487.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#1D2620" letter-spacing="0.50">WORDS TYPED</text>
+</g>
+<text x="44.0" y="529.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#1D2620" letter-spacing="0.50">WHAT YOU ASK FOR MOST</text>
+<text x="44.0" y="566.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#1D2620">add</text>
+<rect x="140.0" y="553.7" width="302.0" height="16.0" rx="8" fill="#1D2620" opacity="0.12"/>
+<g data-a="grow-x">
+<rect x="140.0" y="553.7" width="302.0" height="16.0" rx="8" fill="#5A3D8A"/>
+</g>
+<text x="496.0" y="566.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#1D2620" text-anchor="end">516</text>
+<text x="44.0" y="604.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#1D2620">explain</text>
+<rect x="140.0" y="591.7" width="302.0" height="16.0" rx="8" fill="#1D2620" opacity="0.12"/>
+<g data-a="grow-x">
+<rect x="140.0" y="591.7" width="301.4" height="16.0" rx="8" fill="#5A3D8A"/>
+</g>
+<text x="496.0" y="604.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#1D2620" text-anchor="end">515</text>
+<text x="44.0" y="642.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#1D2620">make</text>
+<rect x="140.0" y="629.7" width="302.0" height="16.0" rx="8" fill="#1D2620" opacity="0.12"/>
+<g data-a="grow-x">
+<rect x="140.0" y="629.7" width="175.0" height="16.0" rx="8" fill="#5A3D8A"/>
+</g>
+<text x="496.0" y="642.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#1D2620" text-anchor="end">299</text>
+<text x="44.0" y="680.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#1D2620">update</text>
+<rect x="140.0" y="667.7" width="302.0" height="16.0" rx="8" fill="#1D2620" opacity="0.12"/>
+<g data-a="grow-x">
+<rect x="140.0" y="667.7" width="170.9" height="16.0" rx="8" fill="#5A3D8A"/>
+</g>
+<text x="496.0" y="680.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#1D2620" text-anchor="end">292</text>
+<text x="44.0" y="718.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#1D2620">fix</text>
+<rect x="140.0" y="705.7" width="302.0" height="16.0" rx="8" fill="#1D2620" opacity="0.12"/>
+<g data-a="grow-x">
+<rect x="140.0" y="705.7" width="168.6" height="16.0" rx="8" fill="#5A3D8A"/>
+</g>
+<text x="496.0" y="718.7" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#1D2620" text-anchor="end">288</text>
+<g data-a="pop">
+<rect x="44.0" y="790.0" width="452.0" height="130.0" rx="18" fill="#1D2620"/>
+<text x="64.0" y="834.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#D9CFEA">11%</text>
+<text x="64.0" y="856.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#D9CFEA" letter-spacing="0.50">PUSHBACK · 835×</text>
+<text x="270.0" y="834.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#D9CFEA">300×</text>
+<text x="270.0" y="856.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#D9CFEA" letter-spacing="0.50">YOU HIT STOP</text>
+<text x="64.0" y="885.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="400" fill="#D9CFEA">Most of it was about design &amp; UI.</text>
+</g>
 </svg>

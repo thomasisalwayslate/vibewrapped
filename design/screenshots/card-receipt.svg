@@ -32,11 +32,11 @@
         font-family: arial;
     }
 
-    .terminal-3814885134-r1 { fill: #d9d9d9 }
-.terminal-3814885134-r2 { fill: #8a8a8a }
-.terminal-3814885134-r3 { fill: #d9d9d9;font-weight: bold }
-.terminal-3814885134-r4 { fill: #8a8a8a;font-weight: bold }
-.terminal-3814885134-r5 { fill: #af5fff }
+    .terminal-3814885134-r1 { fill: #eceee6 }
+.terminal-3814885134-r2 { fill: #A3AFA5 }
+.terminal-3814885134-r3 { fill: #eceee6;font-weight: bold }
+.terminal-3814885134-r4 { fill: #A3AFA5;font-weight: bold }
+.terminal-3814885134-r5 { fill: #8CAA86 }
     </style>
 
     <defs>
@@ -111,7 +111,7 @@
             </clipPath>
     </defs>
 
-    <rect fill="#0c0c0c" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="626" height="609.2" rx="8"/><text class="terminal-3814885134-title" fill="#d9d9d9" text-anchor="middle" x="313" y="27">vibewrapped&#160;card&#160;--style&#160;receipt</text>
+    <rect fill="#1d2620" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="626" height="609.2" rx="8"/><text class="terminal-3814885134-title" fill="#eceee6" text-anchor="middle" x="313" y="27">vibewrapped&#160;card&#160;--style&#160;receipt</text>
             <g transform="translate(26,22)">
             <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
             <circle cx="22" cy="0" r="7" fill="#febc2e"/>

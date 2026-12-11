@@ -19,21 +19,23 @@ import tempfile
 from pathlib import Path
 
 from rich.console import Console
-from rich.terminal_theme import MONOKAI
 from rich.text import Text
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from vibewrapped.story import record_page  # noqa: E402
 
+sys.path.insert(0, str(ROOT / "scripts"))
+from calm import BG, CALM, recolour  # noqa: E402
+
 VIEWS = [[], ["limits"], ["friction"], ["profile"]]
 COLS = 100
 
-PAGE = """<!doctype html><meta charset="utf-8"><body style="margin:0;background:#0c0c0c">
+PAGE = """<!doctype html><meta charset="utf-8"><body style="margin:0;background:__BG__">
 <canvas></canvas><script>
 const SHOTS = __SHOTS__;
 const G = {x: 9, y: 42.5, line: 24.4, col: 12.2, w: 1219, h: __BODY__, prompt: 2};  // Rich's SVG layout
-const BG = '#0c0c0c';
+const BG = '__BG__';
 const load = s => { const i = new Image(); i.src = s.svg; return i.decode().then(() => (s.img = i, s)); };
 // Per command: a moment with the cursor, the command typed, a beat, the output printing, then a pause.
 const plan = SHOTS.map(s => ({...s, wait: 0.5, type: s.typed * 0.055, beat: 0.35, print: s.lines * 0.028, hold: 3.6}));
@@ -50,7 +52,7 @@ function draw(ctx, t) {
   ctx.fillRect(px, G.y, G.w - px + G.x, G.line);
   ctx.fillRect(G.x, G.y + (1 + shown) * G.line, G.w, G.h);  // and the lines not printed yet
   if (shown === 0 && (t < p.wait || Math.floor(t * 2.4) % 2 === 0 || typed < p.typed)) {
-    ctx.fillStyle = '#d9d9d9'; ctx.fillRect(px + 1, G.y + 3, c - 2, G.line - 5);  // the cursor
+    ctx.fillStyle = '#ECEEE6'; ctx.fillRect(px + 1, G.y + 3, c - 2, G.line - 5);  // the cursor
   }
 }
 (async () => {
@@ -91,13 +93,13 @@ def main() -> None:
         body = "\n".join([prompt, *lines] + [""] * (rows - 1 - len(lines)))
         console = Console(record=True, width=COLS, force_terminal=True, color_system="256", file=io.StringIO())
         console.print(Text.from_ansi(body))
-        svg = console.export_svg(title="vibewrapped", theme=MONOKAI)
+        svg = recolour(console.export_svg(title="vibewrapped", theme=CALM))
         w, h = (round(float(v)) for v in svg.split('viewBox="0 0 ', 1)[1].split('"', 1)[0].split())
         svg = svg.replace("<svg ", f'<svg width="{w}" height="{h}" ', 1)
         shots.append({"svg": "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode(),
                       "typed": len(command), "lines": len(lines), "w": w, "h": h})
     with tempfile.TemporaryDirectory() as tmp:
-        page = PAGE.replace("__SHOTS__", json.dumps(shots)).replace("__BODY__", str(rows * 24.4))
+        page = PAGE.replace("__SHOTS__", json.dumps(shots)).replace("__BODY__", str(rows * 24.4)).replace("__BG__", BG)
         (Path(tmp) / "index.html").write_text(page, encoding="utf-8")
         video = record_page(Path(tmp), "index.html", out / "terminal.mp4", timeout=180)
     if not video:

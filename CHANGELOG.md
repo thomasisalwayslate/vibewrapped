@@ -9,6 +9,9 @@ last number, a new feature the middle one, and a change that breaks how you use 
 ### Changed
 
 - The website and README lead with what vibewrapped is for: teaching every AI how you work.
+- A calmer look: the Calm palette (fog, moss, plum, sage, apricot, mist) on the website, the wrapped
+  slides, the share page and the screenshots, and the sparkle logo is gone for now.
+- The website and README say why vibewrapped exists, in its maker's words.
 
 ## [0.2.0] - 2026-12-11
 

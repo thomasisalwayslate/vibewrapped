@@ -15,13 +15,15 @@ import tempfile
 from pathlib import Path
 
 from rich.console import Console
-from rich.terminal_theme import MONOKAI
 from rich.text import Text
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "design" / "screenshots"
 sys.path.insert(0, str(ROOT / "src"))
 from vibewrapped.cards import STYLES  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "scripts"))
+from calm import CALM, recolour  # noqa: E402
 
 VIEWS = {"overview": [], "limits": ["limits"], "friction": ["friction"], "profile": ["profile"]}
 VIEWS |= {f"card-{s}": ["card", "--style", s] for s in STYLES}
@@ -36,7 +38,8 @@ with tempfile.TemporaryDirectory() as tmp:
         w = 100 if not name.startswith("card") else max(len(Text.from_ansi(ln).plain) for ln in out.splitlines()) + 2
         console = Console(record=True, width=w, force_terminal=True, color_system="256", file=io.StringIO())
         console.print(Text.from_ansi(out.rstrip("\n")))
-        console.save_svg(str(OUT / f"{name}.svg"), title=f"vibewrapped {' '.join(args)}".strip(), theme=MONOKAI)
+        svg = console.export_svg(title=f"vibewrapped {' '.join(args)}".strip(), theme=CALM)
+        (OUT / f"{name}.svg").write_text(recolour(svg), encoding="utf-8")
         print("wrote", OUT / f"{name}.svg")
 
 # The wrapped story: SVG slides straight from the command (demo data, a year)
