@@ -1,12 +1,11 @@
 {
   "name": "vibewrapped",
-  "version": "0.1.0",
-  "description": "Search and analyse your own Claude Code, Codex and OpenCode history: decisions, usage limits, friction and a working-style profile your agents can adapt to.",
-  "author": {
-    "name": "thomasisalwayslate"
-  },
-  "homepage": "https://github.com/thomasisalwayslate/vibewrapped",
+  "displayName": "vibewrapped",
+  "version": "0.2.0",
+  "description": "Ask your agent about your own AI coding history: hours, usage limits, what you keep correcting, past decisions, a working-style profile and your wrapped story. Runs the local vibewrapped CLI; nothing leaves your machine.",
+  "author": { "name": "thomasisalwayslate", "url": "https://github.com/thomasisalwayslate" },
+  "homepage": "https://vibewrapped.alt8.app",
   "repository": "https://github.com/thomasisalwayslate/vibewrapped",
   "license": "MIT",
-  "keywords": ["history", "analytics", "usage-limits", "profile", "codex", "opencode", "ollama"]
+  "keywords": ["claude-code", "codex", "opencode", "ollama", "history", "analytics", "usage-limits", "profile", "wrapped"]
 }

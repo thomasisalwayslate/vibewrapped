@@ -149,7 +149,7 @@ Every report takes `--today`, `--week`, `--month`, `--year`, `--days N`, `--all`
 
 ## Ask your agent
 
-After `vibewrapped skill install`, your agent can use your history itself:
+With the skill or the plugin installed, your agent can use your history itself:
 
 - "What did we decide about the auth flow last week?"
 - "Did we already try fixing this with a retry?"
@@ -159,13 +159,18 @@ After `vibewrapped skill install`, your agent can use your history itself:
 - "Write my standup from yesterday's sessions."
 - "Make my vibewrapped for this month and give me the images."
 
-The skill is a plain [`SKILL.md`](skills/vibewrapped/SKILL.md). It's installed to `~/.claude/skills`
-(Claude Code, and OpenCode, which reads that folder too) and `~/.codex/skills`. Claude Code users
-can also install it as a plugin:
+The skill is a plain [`SKILL.md`](skills/vibewrapped/SKILL.md). `vibewrapped skill install` copies it
+to `~/.claude/skills` (Claude Code, and OpenCode, which reads that folder too) and `~/.codex/skills`.
+Or add this repository as a plugin marketplace and install it as a plugin:
 
-```
-/plugin marketplace add thomasisalwayslate/vibewrapped
-/plugin install vibewrapped@vibewrapped
+```bash
+# Claude Code
+claude plugin marketplace add thomasisalwayslate/vibewrapped
+claude plugin install vibewrapped@vibewrapped
+
+# Codex
+codex plugin marketplace add thomasisalwayslate/vibewrapped
+codex plugin add vibewrapped@vibewrapped
 ```
 
 ## Supported tools

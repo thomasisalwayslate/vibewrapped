@@ -1,0 +1,12 @@
+{
+  "name": "vibewrapped",
+  "interface": { "displayName": "vibewrapped" },
+  "plugins": [
+    {
+      "name": "vibewrapped",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}
