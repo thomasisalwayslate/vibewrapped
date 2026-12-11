@@ -35,6 +35,8 @@ def main() -> None:
         "[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
         str(media / "wrapped-wide.gif"))
     run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", str(media / "poster.jpg"))
+    run(*ff, "-ss", "3.2", "-i", str(media / "wrapped-story.mp4"), "-frames:v", "1", "-vf", "scale=640:-1", "-q:v", "3",
+        str(media / "story-poster.jpg"))
     run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", "-vf", "scale=1200:-1,crop=1200:630", str(media / "og.png"))
     run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", "-vf", "scale=1280:-1,crop=1280:640",
         str(media / "social.png"))  # GitHub social preview, uploaded by hand in the repo settings
