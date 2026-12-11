@@ -1,7 +1,7 @@
 [project]
 name = "vibewrapped"
 dynamic = ["version"]
-description = "See how you work with AI: local stats, limits, friction and a working-style profile from your Claude Code, Codex, OpenCode and Ollama history."
+description = "Teach every AI how you work: a local profile built from your Claude Code, Codex, OpenCode and Ollama history, plus your hours, usage limits and a wrapped to share."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

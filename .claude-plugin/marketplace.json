@@ -1,12 +1,12 @@
 {
   "name": "vibewrapped",
-  "description": "vibewrapped: see how you work with AI, from the logs your tools already keep.",
+  "description": "vibewrapped: teach every AI how you work, from the logs your tools already keep.",
   "owner": { "name": "thomasisalwayslate", "url": "https://github.com/thomasisalwayslate" },
   "plugins": [
     {
       "name": "vibewrapped",
       "source": "./",
-      "description": "Ask your agent about your own AI coding history: hours, usage limits, what you keep correcting and your wrapped story."
+      "description": "Teach your agent how you work: a profile from your own AI coding history, rules from what you keep correcting, and your wrapped story."
     }
   ]
 }

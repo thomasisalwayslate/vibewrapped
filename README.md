@@ -6,40 +6,39 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-0-8ed1fc)
 [![MIT](https://img.shields.io/badge/license-MIT-ff7a59)](LICENSE)
 
-**Your AI coding, wrapped.** One command shows how you actually work with Claude Code, Codex,
-OpenCode and local models: where your hours go, how usage limits and context windows slow you
-down, what you keep correcting. Then it teaches your AI how *you* think, so it adapts to you.
+**Teach every AI how you work.** vibewrapped reads the history Claude Code, Codex, OpenCode and
+local models already keep on your computer and writes down how you work: how you prompt, when you
+work, what you keep correcting. Every agent you use can read it, so it adapts to you instead of the
+other way round. And yes, it also makes you a wrapped to share.
 
 Everything runs on your machine, from the logs your tools already keep. No account, no
 telemetry, no network calls.
 
 ```bash
-uvx vibewrapped wrapped --week     # or --today, --month, --year
-```
-
-<p align="center"><a href="https://vibewrapped.alt8.app"><img src="https://vibewrapped.alt8.app/media/wrapped-wide.gif" alt="A year of AI coding as a story: hours, tools, usage limits, prompting style and archetype, sliding by like a carousel" width="820"></a></p>
-<p align="center"><a href="https://vibewrapped.alt8.app/demo/"><b>Play the live demo</b></a> · <a href="https://vibewrapped.alt8.app">Website</a> · <a href="https://vibewrapped.alt8.app/media/wrapped-story.mp4">Story video (9:16)</a></p>
-
-```bash
-uvx vibewrapped
+uvx vibewrapped profile          # how you work, and how an AI should adapt to you
+uvx vibewrapped wrapped --week   # your week as a story to share (or --today, --month, --year)
 ```
 
 <p align="center"><img src="https://vibewrapped.alt8.app/media/terminal.gif" alt="vibewrapped in a terminal: the overview, limits, friction and profile commands typed and printed one after another" width="820"></p>
+<p align="center"><a href="https://vibewrapped.alt8.app"><b>Website</b></a> · <a href="https://vibewrapped.alt8.app/demo/">Play the live demo</a></p>
 
 <sub>All screenshots use `--demo` data.</sub>
 
 ## Why
 
-AI tools show you a token count. They don't show you *how you work*:
+You adapt to the AI all day. You re-explain how you like answers, repeat the same corrections, and
+start from zero in every new session and every new tool. vibewrapped flips that:
 
-- **Where do my hours go?** Per project, per tool, per hour of the day, measured from your own
-  messages instead of guessed.
-- **What is holding me back?** How often you hit the 5-hour or weekly limit, how long you were
-  stuck afterwards, whether you switched tools, how often sessions ran out of context.
-- **What do I keep fixing?** The things you push back on most ("too much", "I said only…",
-  "you forgot the tests"), with your own words as examples, ready to become rules.
-- **How do I think?** A working-style profile your agents can read, so they explain things the way
-  you need, stop over-building, and know you're juggling five sessions at once.
+- **A profile of how you work.** Rules your agents read ("do what I asked and no more", "explain the
+  why in plain words"), each with the pattern it came from, plus your own words for what numbers
+  can't see.
+- **Rules from what you keep correcting.** Your pushback, in your own words, turned into rules for a
+  repo's `AGENTS.md` or `CLAUDE.md` once you say yes.
+- **One memory across every AI.** Search everything you and your AIs ever said, in every tool, so
+  no agent asks you about something you already decided.
+- **The numbers.** Where your hours go, and how often usage limits and full context windows slow
+  you down.
+- **A wrapped to share.** Your hours, tools and prompting style as a story, for any period.
 
 ## Install
 
@@ -49,23 +48,13 @@ vibewrapped skill install       # lets Claude Code, Codex and OpenCode use it
 ```
 
 Python 3.12+, no dependencies. `uvx vibewrapped` runs it without installing.
+`uvx` reuses the version it downloaded first; `uvx vibewrapped@latest` gets the newest one, and
+`uv tool upgrade vibewrapped` updates an installed copy.
 
 It's a plain command-line tool: **no AI, account or API key needed** to run it. The agent skill is
 optional, for when you'd rather ask your agent about your own history.
 
 ## What you get
-
-### `vibewrapped limits`: what your usage limits cost you
-
-<img src="https://vibewrapped.alt8.app/shots/limits.svg" alt="vibewrapped limits: hits, time blocked, window readings, context compactions and advice" width="820">
-
-Limit hits per tool and window, the time until you got going again, whether you switched to
-another tool, the hours they usually land in, how full each window got on a typical day, how
-often sessions ran out of context, and API errors. Ends with a few plain rules of thumb.
-
-### `vibewrapped friction`: what you keep correcting
-
-<img src="https://vibewrapped.alt8.app/shots/friction.svg" alt="vibewrapped friction: pushback rate, themes with examples, failing commands" width="820">
 
 ### `vibewrapped profile`: how you work, and how an AI should adapt
 
@@ -91,7 +80,26 @@ For Codex, OpenCode and others, paste the **Adapt to me** list into your global 
 > question skippable, to add your own words. It describes behaviour, never labels: what you share
 > about yourself is up to you, and it stays on your machine.
 
+### `vibewrapped friction`: what you keep correcting
+
+<img src="https://vibewrapped.alt8.app/shots/friction.svg" alt="vibewrapped friction: pushback rate, themes with examples, failing commands" width="820">
+
+What you push back on most, with your own words as examples, for all your work or one project
+(`--project my-app`). Ask your agent to turn it into at most five rules for that repo's `AGENTS.md`
+or `CLAUDE.md`; it adds nothing until you say yes. Failing commands are listed too.
+
+### `vibewrapped limits`: what your usage limits cost you
+
+<img src="https://vibewrapped.alt8.app/shots/limits.svg" alt="vibewrapped limits: hits, time blocked, window readings, context compactions and advice" width="820">
+
+Limit hits per tool and window, the time until you got going again, whether you switched to
+another tool, the hours they usually land in, how full each window got on a typical day, how
+often sessions ran out of context, and API errors. Ends with a few plain rules of thumb.
+
 ### `vibewrapped wrapped`: your story, any period
+
+<p align="center"><a href="https://vibewrapped.alt8.app/demo/"><img src="https://vibewrapped.alt8.app/media/wrapped-wide.gif" alt="A year of AI coding as a story: hours, tools, usage limits, prompting style and archetype, sliding by like a carousel" width="820"></a></p>
+<p align="center"><a href="https://vibewrapped.alt8.app/demo/"><b>Play the live demo</b></a> · <a href="https://vibewrapped.alt8.app/media/wrapped-story.mp4">Story video (9:16)</a></p>
 
 <p align="center"><img src="https://vibewrapped.alt8.app/shots/wrapped/slide-1.svg" alt="intro slide: 2026, your year in AI, wrapped" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-2.svg" alt="hours slide: 829 hours with a monthly chart" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-3.svg" alt="tools slide: your most used tool and model" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-4.svg" alt="limits slide: you hit the wall 31 times" width="200"></p>
 <p align="center"><img src="https://vibewrapped.alt8.app/shots/wrapped/slide-5.svg" alt="prompting slide: your typical prompt is 5 words" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-6.svg" alt="archetype slide: the Night-Shift Orchestrator and how your AI should work with you" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-7.svg" alt="share card with every key number" width="200"></p>

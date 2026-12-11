@@ -2,7 +2,7 @@
   "name": "vibewrapped",
   "displayName": "vibewrapped",
   "version": "0.2.0",
-  "description": "Ask your agent about your own AI coding history: hours, usage limits, what you keep correcting, past decisions, a working-style profile and your wrapped story. Runs the local vibewrapped CLI; nothing leaves your machine.",
+  "description": "Teach your agent how you work: a profile built from your own AI coding history, rules from what you keep correcting, past decisions, hours, usage limits and your wrapped story. Runs the local vibewrapped CLI; nothing leaves your machine.",
   "author": { "name": "thomasisalwayslate", "url": "https://github.com/thomasisalwayslate" },
   "homepage": "https://vibewrapped.alt8.app",
   "repository": "https://github.com/thomasisalwayslate/vibewrapped",
