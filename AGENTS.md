@@ -7,6 +7,8 @@ Local CLI and agent skill that indexes AI coding-tool logs into SQLite and repor
 - Test: `uv run python -m unittest discover tests`
 - Lint and types: `uvx ruff check src tests` and `uvx pyright src`
 - Screenshots: `uv run scripts/screenshots.py` (demo data only).
+- Site: `site/index.html` is hand-written; `uv run scripts/site.py` builds its demo, videos and images
+  (git-ignored), then deploy `site/` to Vercel project `vibewrapped-cli`. README images load from it.
 - Release: bump `version` in `pyproject.toml`, then push tag `vX.Y.Z`; `.github/workflows/publish.yml`
   publishes to PyPI (Trusted Publishing, no token).
 - Code: adapters in `src/vibewrapped/sources/`, schema in `index.py`, analysis in `insights.py` and

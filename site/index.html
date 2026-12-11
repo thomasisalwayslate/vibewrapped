@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vibewrapped: your AI coding, wrapped</title>
+<meta name="description" content="One command shows how you work with Claude Code, Codex, OpenCode and local models: your hours, usage limits, what you keep correcting, and a story video to share. Free, open source, runs on your computer.">
+<meta property="og:title" content="vibewrapped: your AI coding, wrapped">
+<meta property="og:description" content="Your hours, usage limits and working style with AI, from the logs already on your computer. Then a story video to share.">
+<meta property="og:image" content="https://vibewrapped-cli.vercel.app/media/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23121016'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23B69CFF'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#121016; --paper:#F6F3EE; --lav:#B69CFF; --lime:#D4F25A; --coral:#FF7A59; --sky:#8ED1FC;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;
+  --wrap:min(1180px,100% - 48px);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ink);color:var(--paper);font:400 18px/1.5 var(--sans)}
+a{color:inherit}
+img,video{display:block;max-width:100%;height:auto}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px;border-radius:6px}
+.band{padding:clamp(64px,10vw,128px) 0}
+.inner{width:var(--wrap);margin:0 auto}
+h1,h2{font-weight:800;margin:0;letter-spacing:-.045em;line-height:.92}
+h1{font-size:clamp(48px,7.6vw,108px)}
+h2{font-size:clamp(44px,7.4vw,104px)}
+p{margin:0;max-width:34em}
+.lead{font-size:clamp(19px,2vw,22px);margin-top:28px}
+
+/* the hero */
+.top{display:flex;justify-content:space-between;align-items:center;padding:28px 0 0;font-size:16px}
+.top a{text-decoration:none;opacity:.8} .top a:hover{opacity:1;text-decoration:underline}
+.mark{font-weight:800;letter-spacing:-.02em;opacity:1!important}
+.mark span{color:var(--lav)}
+.hero h1{margin-top:clamp(40px,6vw,72px);color:var(--paper);max-width:12em}
+.run{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px;align-items:stretch}
+.cmd{display:flex;align-items:center;gap:14px;background:#1d1a24;border:1px solid #34303f;border-radius:14px;
+  padding:6px 6px 6px 18px;font:500 17px/1 var(--mono);color:var(--lime);min-height:56px;max-width:100%}
+.cmd code{white-space:nowrap;overflow-x:auto}
+.cmd button{font:600 15px var(--sans);border:0;border-radius:10px;background:var(--lime);color:var(--ink);
+  padding:0 16px;min-height:44px;cursor:pointer}
+.btn{display:inline-flex;align-items:center;min-height:56px;padding:0 22px;border-radius:14px;font-weight:700;
+  text-decoration:none;border:2px solid var(--paper)}
+.btn:hover{background:var(--paper);color:var(--ink)}
+.reel{margin-top:clamp(40px,5vw,64px);border-radius:22px;overflow:hidden;background:#24292a;aspect-ratio:16/9}
+.reel video{width:100%}
+.note{margin-top:16px;font-size:15px;opacity:.65}
+
+/* the story bands */
+.lime{background:var(--lime);color:var(--ink)}
+.coral{background:var(--coral);color:var(--ink)}
+.sky{background:var(--sky);color:var(--ink)}
+.lav{background:var(--lav);color:var(--ink)}
+.paper{background:var(--paper);color:var(--ink)}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,72px);align-items:start}
+.split .shot img{width:100%}
+.say{margin-top:24px;font:500 16px/1.4 var(--mono);display:inline-block;background:var(--ink);color:var(--paper);
+  padding:10px 14px;border-radius:10px}
+
+/* share band */
+.slides{display:flex;gap:16px;overflow-x:auto;padding:8px 4px 20px;margin-top:48px;scroll-snap-type:x mandatory}
+.slides img{width:min(240px,62vw);flex:none;border-radius:14px;scroll-snap-align:start}
+.formats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:40px}
+.formats div{border-top:3px solid var(--ink);padding-top:14px}
+.formats b{display:block;font-size:22px;letter-spacing:-.02em}
+.formats span{font-size:16px}
+
+/* how to run it */
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px);margin-top:56px}
+.ways h3{font-size:28px;letter-spacing:-.025em;margin:0 0 12px}
+.ways pre{margin:16px 0 0;background:#1d1a24;border:1px solid #34303f;border-radius:14px;padding:16px 18px;
+  font:500 15px/1.6 var(--mono);color:var(--lime);overflow-x:auto}
+.ways pre i{font-style:normal;color:#8d8799}
+.tools{margin-top:56px;font-size:20px;max-width:40em}
+.tools b{color:var(--lav)}
+footer{border-top:1px solid #2c2834;padding:32px 0 48px;font-size:15px;opacity:.75}
+footer .inner{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+
+@media (max-width:820px){
+  .split,.ways,.formats{grid-template-columns:1fr}
+  :root{--wrap:min(1180px,100% - 32px)}
+  .cmd{font-size:clamp(12.5px,3.6vw,17px);gap:10px;padding-left:14px}
+  .cmd button{padding:0 12px}
+  .reel{aspect-ratio:1/1}
+}
+</style>
+</head>
+<body>
+
+<header class="band hero" style="padding-top:0">
+  <div class="inner">
+    <nav class="top"><a class="mark" href="/"><span>✦</span> vibewrapped</a>
+      <a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a></nav>
+    <h1>Your AI coding, wrapped.</h1>
+    <p class="lead">One command reads the history Claude Code, Codex, OpenCode and Ollama already keep on your
+      computer, and shows how you actually work with AI. No account, nothing leaves your machine.</p>
+    <div class="run">
+      <div class="cmd"><code id="cmd">uvx vibewrapped wrapped --week</code><button type="button" data-copy="cmd">Copy</button></div>
+      <a class="btn" href="/demo/">Play the demo</a>
+    </div>
+    <div class="reel"><video src="/media/wrapped-wide.mp4" poster="/media/poster.jpg" muted loop playsinline
+      preload="metadata" aria-label="A year of AI coding as a story: hours, tools, usage limits, prompting style and archetype"></video></div>
+    <p class="note">Made from demo data. Yours comes from your own logs, for today, this week, this month or this year.</p>
+  </div>
+</header>
+
+<section class="band lime">
+  <div class="inner split">
+    <div>
+      <h2>See where your hours go.</h2>
+      <p class="lead">Hours per project, per tool and per hour of the day, counted from the messages you
+        actually sent. Streaks, models and tokens too.</p>
+      <span class="say">vibewrapped</span>
+    </div>
+    <div class="shot"><img src="/shots/overview.svg" alt="Terminal overview: an activity heatmap, hours, streaks, tools, models and tokens" loading="lazy" width="820" height="560"></div>
+  </div>
+</section>
+
+<section class="band coral">
+  <div class="inner split">
+    <div>
+      <h2>Find what slows you down.</h2>
+      <p class="lead">How often you hit the 5-hour or weekly limit, how long you waited, whether you jumped
+        to another tool, and how often a session ran out of context.</p>
+      <span class="say">vibewrapped limits</span>
+    </div>
+    <div class="shot"><img src="/shots/limits.svg" alt="Terminal limits report: hits per window, time blocked, window readings and context compactions" loading="lazy" width="820" height="560"></div>
+  </div>
+</section>
+
+<section class="band sky">
+  <div class="inner split">
+    <div>
+      <h2>Stop repeating yourself.</h2>
+      <p class="lead">The things you push back on most, in your own words, ready to become rules your agent
+        follows next time.</p>
+      <span class="say">vibewrapped friction</span>
+    </div>
+    <div class="shot"><img src="/shots/friction.svg" alt="Terminal friction report: pushback rate, themes with your own examples, failing commands" loading="lazy" width="820" height="560"></div>
+  </div>
+</section>
+
+<section class="band lav">
+  <div class="inner split">
+    <div>
+      <h2>Teach your AI how you think.</h2>
+      <p class="lead">A working-style profile built from how you prompt, when you work and what you correct.
+        Your agent reads it and adapts: plain explanations, less over-building, fewer questions it could
+        have answered itself. Made with neurodivergent minds in mind.</p>
+      <span class="say">vibewrapped profile --write</span>
+    </div>
+    <div class="shot"><img src="/shots/profile.svg" alt="Terminal profile: writing style, rhythm, steering and suggested adaptations" loading="lazy" width="820" height="560"></div>
+  </div>
+</section>
+
+<section class="band paper">
+  <div class="inner">
+    <h2>Then share it.</h2>
+    <p class="lead">Any period, any time: today, this week, this month, this year. Nothing on the slides names a
+      project or quotes a prompt, so they're safe to post.</p>
+    <div class="slides" tabindex="0" aria-label="The seven story slides">
+      <img src="/shots/wrapped/slide-1.svg" alt="2026, your year in AI, wrapped" loading="lazy" width="240" height="427">
+      <img src="/shots/wrapped/slide-2.svg" alt="829 hours at the keys, with a monthly chart" loading="lazy" width="240" height="427">
+      <img src="/shots/wrapped/slide-3.svg" alt="Your ride-or-die tool and top models" loading="lazy" width="240" height="427">
+      <img src="/shots/wrapped/slide-4.svg" alt="You hit the usage limit 31 times" loading="lazy" width="240" height="427">
+      <img src="/shots/wrapped/slide-5.svg" alt="Your typical prompt is 5 words" loading="lazy" width="240" height="427">
+      <img src="/shots/wrapped/slide-6.svg" alt="The Night-Shift Orchestrator, and how your AI should work with you" loading="lazy" width="240" height="427">
+      <img src="/shots/wrapped/slide-7.svg" alt="Share card with every key number" loading="lazy" width="240" height="427">
+    </div>
+    <div class="formats">
+      <div><b>Story video</b><span>9:16 for Instagram, TikTok and Stories. Opens the share sheet on your phone.</span></div>
+      <div><b>Square or wide</b><span>1:1 and 16:9 for X, LinkedIn and Bluesky, with a caption ready to paste.</span></div>
+      <div><b>One image per slide</b><span>1080×1920 PNGs, or copy a single slide straight into a post.</span></div>
+    </div>
+    <span class="say">vibewrapped wrapped --month --video square</span>
+  </div>
+</section>
+
+<section class="band">
+  <div class="inner">
+    <h2>No AI needed to run it.</h2>
+    <p class="lead">It's a normal command-line tool. Your agent can use it too, if you want to ask it questions
+      about your own history.</p>
+    <div class="ways">
+      <div>
+        <h3>In your terminal</h3>
+        <p>Needs <a href="https://docs.astral.sh/uv/">uv</a> or pipx and Python 3.12. No other dependencies.</p>
+        <pre><code><i># run it once, nothing to install</i>
+uvx vibewrapped
+<i># or keep it around</i>
+uv tool install vibewrapped</code></pre>
+      </div>
+      <div>
+        <h3>Through your agent</h3>
+        <p>Adds a skill to Claude Code, Codex and OpenCode, so you can just ask.</p>
+        <pre><code>vibewrapped skill install
+<i># then ask your agent:</i>
+<i># "how was my week with AI?"</i>
+<i># "what did we decide about auth?"</i></code></pre>
+      </div>
+    </div>
+    <p class="tools">Reads <b>Claude Code</b>, <b>Codex</b>, <b>OpenCode</b>, <b>Ollama</b> and
+      <b>LM Studio</b> out of the box, and any tool that can export JSONL. Archived sessions included.
+      Missing yours? Fork it and add it: one file per tool.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="inner">
+    <span>Free and open source, MIT licence. No telemetry.</span>
+    <span><a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a> &nbsp;
+      <a href="https://pypi.org/project/vibewrapped/">PyPI</a> &nbsp;
+      <a href="/demo/">Demo</a></span>
+  </div>
+</footer>
+
+<script>
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);
+  b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1600);
+});
+const v = document.querySelector('.reel video');
+if (matchMedia('(max-width: 820px)').matches) v.src = '/media/wrapped-square.mp4';  // fills a phone screen better
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) v.controls = true;
+else v.play().catch(() => { v.controls = true; });
+</script>
+</body>
+</html>

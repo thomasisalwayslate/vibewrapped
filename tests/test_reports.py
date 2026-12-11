@@ -135,7 +135,8 @@ class Reports(unittest.TestCase):
                 ET.fromstring(f.read_text())  # well-formed
             page = (Path(out) / "index.html").read_text()
             self.assertEqual(page.count("data:image/svg+xml;base64,"), 7)
-            for part in ("Save video", "MediaRecorder", "id=\"play\"", "data-to=\"instagram\"", "#record"):
+            for part in ("Save video", "MediaRecorder", "id=\"play\"", "data-to=\"instagram\"", "#record",
+                         'value="square"', 'value="wide"', "frameCarousel"):
                 self.assertIn(part, page)
             # each slide marks how its parts enter the video, and the header stays put
             slide2 = svgs[1].read_text()
@@ -160,6 +161,9 @@ class Reports(unittest.TestCase):
         self.assertFalse(p.parse_args(["limits"]).demo)
         self.assertEqual(p.parse_args(["--week", "limits"]).period, "week")
         self.assertEqual(p.parse_args(["wrapped", "--today"]).period, "today")
+        self.assertIsNone(p.parse_args(["wrapped"]).video)
+        self.assertEqual(p.parse_args(["wrapped", "--video"]).video, "story")
+        self.assertEqual(p.parse_args(["wrapped", "--video", "wide", "--week"]).video, "wide")
 
     def test_skill_install(self):
         home = Path(self.tmp.name) / "skillhome"

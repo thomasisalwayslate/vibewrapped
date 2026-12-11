@@ -80,8 +80,9 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("wrapped", parents=[common], help="story slides for any period, as images")
     p.add_argument("--out", type=Path, help="folder to write to (default ~/.local/share/vibewrapped/wrapped/…)")
     p.add_argument("--png", action="store_true", help="also save PNGs (uses Chrome, Edge or Chromium if installed)")
-    p.add_argument("--video", action="store_true",
-                   help="also save the animated story as MP4 (uses Chrome, Edge or Chromium; ffmpeg if installed)")
+    p.add_argument("--video", nargs="?", const="story", choices=["story", "square", "wide"],
+                   help="also save the animated story as MP4: story (9:16, default), square or wide "
+                        "(uses Chrome, Edge or Chromium; ffmpeg if installed)")
     p.add_argument("--no-open", action="store_true", help="don't open the slides in your browser")
     p = sub.add_parser("profile", parents=[common], help="working-style profile")
     p.add_argument("--write", nargs="?", const="", metavar="PATH",
@@ -295,7 +296,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         pngs = story.to_png(paths["slides"]) if args.png else []
         if args.video and not args.json:
             print(f"\n  {st.dim('Recording the story video (about 30 seconds)…')}")
-        video = story.to_video(out) if args.video else None
+        video = story.to_video(out, args.video) if args.video else None
         if args.json:
             _print_json({**paths, "pngs": pngs, "video": video, "story": x})
             return

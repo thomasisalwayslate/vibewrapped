@@ -1,0 +1,45 @@
+"""Build the landing site's generated files from demo data: the live demo page, videos and images.
+
+    uv run scripts/site.py
+
+Writes site/demo/, site/media/ and site/shots/ (all git-ignored; deploy `site/` as it is afterwards).
+Needs Chrome, Edge or Chromium for the videos, and ffmpeg for the GIFs and stills.
+"""
+
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "site"
+
+
+def run(*args: str) -> None:
+    subprocess.run(args, check=True, cwd=ROOT)
+
+
+def main() -> None:
+    demo, media, shots = SITE / "demo", SITE / "media", SITE / "shots"
+    for d in (demo, media, shots):
+        shutil.rmtree(d, ignore_errors=True)
+    media.mkdir(parents=True)
+    wrapped = [sys.executable, "-m", "vibewrapped", "--demo", "wrapped", "--year", "--no-open", "--out", str(demo)]
+    for fmt in ("wide", "square", "story"):
+        run(*wrapped, "--video", fmt)
+        name = "vibewrapped.mp4" if fmt == "story" else f"vibewrapped-{fmt}.mp4"
+        (demo / name).replace(media / f"wrapped-{fmt}.mp4")
+    ff = ["ffmpeg", "-v", "error", "-y"]
+    wide = str(media / "wrapped-wide.mp4")
+    run(*ff, "-i", wide, "-vf", "fps=15,scale=960:-1:flags=lanczos,split[a][b];"
+        "[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
+        str(media / "wrapped-wide.gif"))
+    run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", str(media / "poster.jpg"))
+    run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", "-vf", "scale=1200:-1,crop=1200:630", str(media / "og.png"))
+    run("uv", "run", "scripts/terminal.py", str(media))  # the typed-and-printed terminal demo
+    shutil.copytree(ROOT / "design" / "screenshots", shots)
+    print(f"built {demo.relative_to(ROOT)}, {media.relative_to(ROOT)} and {shots.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

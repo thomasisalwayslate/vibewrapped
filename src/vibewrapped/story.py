@@ -674,8 +674,10 @@ dialog::backdrop{background:rgba(5,4,8,.82)}
 #player{max-width:none;max-height:none;width:100vw;height:100vh;border:0;border-radius:0;background:transparent;
 display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
 #player[open]{display:flex}
-#player canvas{height:min(84vh,calc((100vw - 32px) * 16 / 9));aspect-ratio:9/16;border-radius:16px;
+#player canvas{width:auto;height:auto;max-width:calc(100vw - 32px);max-height:84vh;border-radius:16px;
 background:#0b0a0e}
+select{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #3a3545;
+background:#1b1921;color:#f6f3ee}
 #share{width:min(440px,calc(100vw - 32px));padding:22px}
 #share h2{margin:0 0 4px;font-size:19px} #share p{font-size:14px;margin:0 0 16px}
 #share .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -689,6 +691,8 @@ color:#f6f3ee;background:#0b0a0e;border:1px solid #3a3545;border-radius:10px;pad
 <header>
 <div><h1><span>✦</span> __TITLE__</h1><p>__RANGE__ · nothing here names a project or quotes a prompt</p></div>
 <div class="row"><button class="primary" type="button" id="play">▶ Play</button>
+<select id="fmt" aria-label="Video format"><option value="story">Story 9:16</option>
+<option value="square">Square 1:1</option><option value="wide">Wide 16:9</option></select>
 <button type="button" id="video">Save video</button>
 <button type="button" id="shareBtn">Share</button>
 <button type="button" id="all">Save all as PNG</button></div>
@@ -899,17 +903,63 @@ function frame(ctx, scenes, tl, t) {
   }
 }
 
+// Square and wide: the slides sit side by side like a carousel; each one springs to the centre when its
+// turn comes, and the background takes on its colour.
+const FORMATS = {story: [1080, 1920], square: [1080, 1080], wide: [1920, 1080]};
+const MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace";
+const spring = t => t >= 1 ? 1 : 1 - Math.exp(-7 * t) * Math.cos(10 * t);
+const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const tint = (a, b, k) => {
+  const x = rgb(a), y = rgb(b), base = [11, 10, 14];
+  return 'rgb(' + base.map((v, c) => Math.round(v + 0.22 * ((x[c] + (y[c] - x[c]) * k) - v))).join(',') + ')';
+};
+function frameCarousel(ctx, scenes, tl, t) {
+  const cw = ctx.canvas.width, ch = ctx.canvas.height, {starts} = tl, n = scenes.length;
+  let i = n - 1; while (i > 0 && t < starts[i]) i--;
+  const u = t - starts[i], pos = i > 0 && u < TR ? i - 1 + spring(clamp(u / TR)) : i;
+  const top = Math.round(ch * 0.08), cardH = ch * 0.76, sc = cardH / DH, cardW = DW * sc, gap = cardW * 0.09;
+  const lo = Math.max(0, Math.min(n - 1, Math.floor(pos))), hi = Math.min(n - 1, lo + 1);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = tint(scenes[lo].bg, scenes[hi].bg, clamp(pos - lo)); ctx.fillRect(0, 0, cw, ch);
+  for (let j = 0; j < n; j++) {
+    const x = cw / 2 - cardW / 2 + (j - pos) * (cardW + gap);
+    if (x > cw || x + cardW < 0) continue;
+    ctx.setTransform(sc, 0, 0, sc, x, top);
+    ctx.save(); ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(0, 0, DW, DH, 22); else ctx.rect(0, 0, DW, DH);
+    ctx.clip();
+    drawScene(ctx, scenes[j], j < i ? 99 : j === i ? u : 0, 0);
+    const dim = Math.min(0.62, Math.abs(j - pos) * 0.62);
+    if (dim > 0.01) { ctx.fillStyle = `rgba(11,10,14,${dim})`; ctx.fillRect(0, 0, DW, DH); }
+    ctx.restore();
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const bx = cw / 2 - cardW / 2, gp = 6, bw = (cardW - gp * (n - 1)) / n, by = top - ch * 0.035;
+  for (let j = 0; j < n; j++) {
+    const done = j < i ? 1 : j > i ? 0 : clamp(u / scenes[i].dur);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(bx + j * (bw + gp), by, bw, 5);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(bx + j * (bw + gp), by, bw * done, 5);
+  }
+  const fs = Math.round(ch * 0.03);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `600 ${fs}px ${MONO}`; ctx.fillStyle = '#D4F25A';
+  ctx.fillText('$ uvx vibewrapped wrapped', cw / 2, top + cardH + ch * 0.075);
+  ctx.font = `400 ${Math.round(fs * 0.72)}px ${MONO}`; ctx.fillStyle = 'rgba(246,243,238,0.6)';
+  ctx.fillText(SHARE.repo, cw / 2, top + cardH + ch * 0.12);
+}
+
 let scenesP;
 const scenes = () => scenesP ??= Promise.all(figures.map(f => scene(f.querySelector('img').src)));
 
 // Plays the story on a canvas in real time; resolves when it ends or `stop()` returns true.
 async function play(canvas, {onProgress, stop} = {}) {
   const sc = await scenes(), tl = timeline(sc), ctx = canvas.getContext('2d');
+  const draw = canvas.width === W && canvas.height === H ? frame : frameCarousel;
   const t0 = performance.now();
   await new Promise(done => {
     const tick = () => {
       const t = (performance.now() - t0) / 1000;
-      frame(ctx, sc, tl, Math.min(t, tl.total - 0.001));
+      draw(ctx, sc, tl, Math.min(t, tl.total - 0.001));
       if (onProgress) onProgress(Math.min(1, t / tl.total));
       if (t >= tl.total || (stop && stop())) return done();
       setTimeout(tick, 1000 / 30);  // timers keep running when the tab is in the background; rAF would not
@@ -924,7 +974,7 @@ function pickType() {
 }
 async function recordVideo(opts = {}) {
   await scenes();
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const c = document.createElement('canvas'); [c.width, c.height] = FORMATS[opts.format || 'story'];
   const type = pickType();
   if (!type) throw new Error('This browser cannot record video');
   const rec = new MediaRecorder(c.captureStream(30), {mimeType: type, videoBitsPerSecond: 12_000_000});
@@ -936,10 +986,12 @@ async function recordVideo(opts = {}) {
   rec.stop(); await stopped;
   return new Blob(chunks, {type: type.split(';')[0]});
 }
-let videoP;
-const video = () => videoP ??= recordVideo({onProgress: p => status(`Making the video… ${Math.round(p * 100)}% (keep this tab open)`)})
-  .catch(e => { videoP = null; throw e; });
-const videoName = b => 'vibewrapped.' + (b.type.includes('mp4') ? 'mp4' : 'webm');
+const fmt = document.getElementById('fmt'), videos = {};
+const video = (f = fmt.value) => videos[f] ??= recordVideo({format: f,
+  onProgress: p => status(`Making the video… ${Math.round(p * 100)}% (keep this tab open)`)})
+  .then(b => (b.format = f, b)).catch(e => { delete videos[f]; throw e; });
+const videoName = b => 'vibewrapped' + (b.format && b.format !== 'story' ? '-' + b.format : '') + '.' +
+  (b.type.includes('mp4') ? 'mp4' : 'webm');
 
 document.getElementById('video').onclick = async e => {
   const b = e.currentTarget; b.disabled = true;
@@ -950,7 +1002,10 @@ document.getElementById('video').onclick = async e => {
 
 const player = document.getElementById('player'), pc = player.querySelector('canvas');
 let run = 0;
-const startPlay = () => { const me = ++run; play(pc, {stop: () => me !== run || !player.open}); };
+const startPlay = () => {
+  [pc.width, pc.height] = FORMATS[fmt.value];
+  const me = ++run; play(pc, {stop: () => me !== run || !player.open});
+};
 document.getElementById('play').onclick = () => { player.showModal(); startPlay(); };
 document.getElementById('replay').onclick = startPlay;
 document.getElementById('close').onclick = () => player.close();
@@ -983,7 +1038,8 @@ share.querySelectorAll('[data-to]').forEach(b => b.onclick = async () => {
       return;
     }
     share.close();
-    const blob = await video(), file = new File([blob], videoName(blob), {type: blob.type});
+    const blob = await video(to === 'native' ? fmt.value : 'story');
+    const file = new File([blob], videoName(blob), {type: blob.type});
     if (canShareFiles(file)) { await navigator.share({files: [file], text}); status('Shared'); return; }
     if (to === 'native') {
       const card = new File([await png(cardImg())], 'vibewrapped.png', {type: 'image/png'});
@@ -999,8 +1055,9 @@ share.querySelectorAll('[data-to]').forEach(b => b.onclick = async () => {
 
 // `vibewrapped wrapped --video` serves this page locally and opens it in a headless browser with #record:
 // record once, hand the file back to the command, done.
-if (location.hash === '#record' && location.protocol.startsWith('http')) {
-  recordVideo().then(b => fetch('/video', {method: 'POST', headers: {'Content-Type': b.type}, body: b}))
+const rec = /^#record(?:=(story|square|wide))?$/.exec(location.hash);
+if (rec && location.protocol.startsWith('http')) {
+  recordVideo({format: rec[1] || 'story'}).then(b => fetch('/video', {method: 'POST', headers: {'Content-Type': b.type}, body: b}))
     .then(() => document.title = 'recorded', e => fetch('/error', {method: 'POST', body: String(e)}));
 }
 </script>
@@ -1037,7 +1094,7 @@ def write(x: dict, out: Path) -> dict:
             f'height="960"><div class="row"><button type="button" class="save">Save PNG</button>'
             f'<button type="button" class="copy">Copy</button></div></figure>')
     title = f"Your {x['period']['tag']} in AI"
-    share = json.dumps({"text": share_text(x)}).replace("</", "<\\/")
+    share = json.dumps({"text": share_text(x), "repo": REPO}).replace("</", "<\\/")
     page = (PAGE.replace("__TITLE__", html.escape(title)).replace("__RANGE__", html.escape(x["period"]["range"]))
             .replace("__SHARE__", share).replace("__FIGURES__", "\n".join(figures)))
     (out / "index.html").write_text(page, encoding="utf-8")
@@ -1081,12 +1138,19 @@ def to_png(svgs: list[str]) -> list[str]:
     return done
 
 
-def to_video(out: Path, timeout: float = 240) -> str | None:
+def to_video(out: Path, fmt: str = "story", timeout: float = 240) -> str | None:
     """Record the animated story with the page's own recorder in a headless browser, then, if ffmpeg is
     installed, re-encode it as H.264 MP4 at a steady 30 fps (what Instagram, TikTok and X accept).
+    Returns the video's path, or None without a browser."""
+    final = out / ("vibewrapped.mp4" if fmt == "story" else f"vibewrapped-{fmt}.mp4")
+    return record_page(out, f"index.html#record={fmt}", final, timeout)
 
-    The page is served from 127.0.0.1 only, for the few seconds this takes: the browser needs http:// to hand
-    the file back. Returns the video's path, or None without a browser."""
+
+def record_page(folder: Path, page: str, final: Path, timeout: float = 240) -> str | None:
+    """Open `page` from `folder` in a headless browser and wait for it to POST a recorded video to /video.
+
+    The folder is served from 127.0.0.1 only, for the seconds this takes: the browser needs http:// to hand
+    the file back. Saves to `final` (H.264 MP4 if ffmpeg is installed) and returns its path, or None."""
     chrome = find_chrome()
     if not chrome:
         return None
@@ -1095,7 +1159,7 @@ def to_video(out: Path, timeout: float = 240) -> str | None:
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
-            super().__init__(*a, directory=str(out), **k)
+            super().__init__(*a, directory=str(folder), **k)
 
         def log_message(self, format, *args):  # noqa: A002 - the base class's name
             pass
@@ -1109,7 +1173,7 @@ def to_video(out: Path, timeout: float = 240) -> str | None:
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_address[1]}/index.html#record"
+    url = f"http://127.0.0.1:{server.server_address[1]}/{page}"
     try:
         with tempfile.TemporaryDirectory() as profile:
             cmd = [chrome, "--headless=new", "--no-first-run", "--hide-scrollbars", f"--user-data-dir={profile}",
@@ -1130,9 +1194,8 @@ def to_video(out: Path, timeout: float = 240) -> str | None:
     if "/video" not in got:
         return None
     ctype, body = got["/video"]
-    raw = out / ("story-raw.mp4" if "mp4" in ctype else "story-raw.webm")
+    raw = final.with_name(final.stem + ("-raw.mp4" if "mp4" in ctype else "-raw.webm"))
     raw.write_bytes(body)
-    final = out / "vibewrapped.mp4"
     if ffmpeg := shutil.which("ffmpeg"):
         cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", str(raw), "-r", "30",
                "-vf", "scale=out_range=tv,format=yuv420p", "-c:v", "libx264", "-color_range", "tv",

@@ -5,3 +5,7 @@ dist/
 *.db
 *.db.building
 .ruff_cache/
+site/demo/
+site/media/
+site/shots/
+site/.vercel/

@@ -1,0 +1,24 @@
+name: pull-requests
+
+# This repo doesn't take pull requests (see CONTRIBUTING.md): close any from someone other than the owner.
+# Runs on pull_request_target without checking out the pull request's code.
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    if: github.event.pull_request.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh pr close "$NUMBER" --repo "$REPO" --comment "$NOTE"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          NOTE: >-
+            Thanks for taking the time! vibewrapped is a personal project and doesn't take pull requests.
+            It's MIT licensed, so please keep this in your fork and make it yours. See CONTRIBUTING.md.

@@ -21,7 +21,7 @@ hour old; pass `--refresh` when the user is asking about something from the last
 | `vibewrapped friction --json` | pushback rate, correction themes with examples, failing commands |
 | `vibewrapped projects --json` | hours and sessions per project |
 | `vibewrapped profile --json` | working-style signals and suggested adaptations |
-| `vibewrapped wrapped [--today \| --week \| --month \| --year] --no-open --png [--video] --json` | story slides as SVG/PNG, an animated MP4 with `--video`, and a page to play, save and share them; JSON gives the file paths and the numbers on each slide |
+| `vibewrapped wrapped [--today \| --week \| --month \| --year] --no-open --png [--video [square\|wide]] --json` | story slides as SVG/PNG, an animated MP4 with `--video`, and a page to play, save and share them; JSON gives the file paths and the numbers on each slide |
 | `vibewrapped card [--style wrapped\|character\|receipt\|tiles\|heatmap\|compact\|all]` | a shareable card with no project names or message text; show it as is (no `--json`) |
 | `vibewrapped sql "<SELECT …>" --json` | anything else (read-only); tables below |
 
@@ -34,7 +34,9 @@ When the user asks for their wrapped, their stats as an image, or "how was my we
 
 1. Pick the period from their words (today, week, month, year; default year) and run
    `vibewrapped wrapped --<period> --no-open --png --json`. If they want a video, add `--video`
-   (about 30 seconds; it records the animated story to `video`, an MP4 ready for any app).
+   (about 30 seconds; it records the animated story to `video`, an MP4 ready for any app). Use
+   `--video square` or `--video wide` for X, LinkedIn or a README; plain `--video` is 9:16 for
+   Instagram, TikTok and Stories.
 2. Tell them the two or three most striking numbers from `story` in one or two lines, then give
    the path of `page` (every slide, with Play, Save video and Share buttons), the PNG folder if
    `pngs` is not empty, and `video` if there is one. Share on the page prefills a caption for X,
