@@ -6,7 +6,7 @@
   vibewrapped projects            where your hours go
   vibewrapped profile [--write]   how you work, and how an AI could adapt to you
   vibewrapped card                a shareable summary with no project names or text
-  vibewrapped wrapped             story slides to share as images (--today, --week, --month, --year)
+  vibewrapped wrapped             your story as slides and video to share (--today, --week, --month, --year)
   vibewrapped search QUERY        find anything you or an AI said
   vibewrapped show SESSION [SEQ]  read part of a past conversation
   vibewrapped sources             which tools were found, and where
@@ -80,6 +80,8 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("wrapped", parents=[common], help="story slides for any period, as images")
     p.add_argument("--out", type=Path, help="folder to write to (default ~/.local/share/vibewrapped/wrapped/…)")
     p.add_argument("--png", action="store_true", help="also save PNGs (uses Chrome, Edge or Chromium if installed)")
+    p.add_argument("--video", action="store_true",
+                   help="also save the animated story as MP4 (uses Chrome, Edge or Chromium; ffmpeg if installed)")
     p.add_argument("--no-open", action="store_true", help="don't open the slides in your browser")
     p = sub.add_parser("profile", parents=[common], help="working-style profile")
     p.add_argument("--write", nargs="?", const="", metavar="PATH",
@@ -291,14 +293,20 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         out = args.out or data_dir() / "wrapped" / f"{tag}-{x['period']['end']}"
         paths = story.write(x, out)
         pngs = story.to_png(paths["slides"]) if args.png else []
+        if args.video and not args.json:
+            print(f"\n  {st.dim('Recording the story video (about 30 seconds)…')}")
+        video = story.to_video(out) if args.video else None
         if args.json:
-            _print_json({**paths, "pngs": pngs, "story": x})
+            _print_json({**paths, "pngs": pngs, "video": video, "story": x})
             return
         print(f"\n  {st.accent('✦')} {st.bold(x['period']['big'])} wrapped: {len(paths['slides'])} slides")
         print(f"  {st.dim(paths['page'])}")
         if args.png:
             print(f"  {len(pngs)} PNGs saved next to it" if pngs else
                   "  No Chrome, Edge or Chromium found for PNGs; use “Save all as PNG” on the page instead.")
+        if args.video:
+            print(f"  Video: {st.dim(video)}" if video else
+                  "  Couldn't record the video here (needs Chrome, Edge or Chromium); use “Save video” on the page.")
         print()
         if not args.no_open:
             webbrowser.open(Path(paths["page"]).as_uri())

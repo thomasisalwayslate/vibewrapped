@@ -88,10 +88,19 @@ Not a once-a-year thing: `--today`, `--week`, `--month`, `--year`, `--days 90` o
 adapt to the period (hours of the day, days of the week, months of the year), and slides that need
 more data are skipped when there isn't enough.
 
-It writes one SVG per slide plus a page that opens in your browser, with **Save PNG**, **Copy**,
-**Save all** and **Save video** buttons (1080×1920, the story format). Save video plays the slides
-as a ~20-second story clip with transitions and saves it as MP4 (WebM in browsers without MP4
-recording), made in your browser with no extra tools. Add `--png` to save PNGs straight away if
+It writes one SVG per slide plus a page that opens in your browser (1080×1920, the story format):
+
+- **▶ Play** runs the story as a ~25-second animation: numbers count up, headlines rise into place,
+  bars grow and tiles spring in, and each slide hands over to the next with a panel or circle wipe.
+- **Save video** records that animation as MP4 (WebM in browsers that can't record MP4), in your
+  browser, with no extra tools.
+- **Share** prefills a caption for X, Threads, Bluesky and LinkedIn and copies the share card for you
+  to paste. Instagram and TikTok take the video: on a phone it opens the share sheet, on a computer
+  it saves the file for you to upload.
+- **Save PNG**, **Copy** and **Save all** for single slides.
+
+Add `--video` to record the MP4 from the terminal instead (uses Chrome, Edge or Chromium headless, and
+ffmpeg if installed to make an H.264 file every app accepts). Add `--png` to save PNGs straight away if
 Chrome, Edge or Chromium is installed. Nothing on a slide names a project or quotes a prompt.
 
 Or just ask your agent: "make my vibewrapped for this week".

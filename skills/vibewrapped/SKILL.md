@@ -21,7 +21,7 @@ hour old; pass `--refresh` when the user is asking about something from the last
 | `vibewrapped friction --json` | pushback rate, correction themes with examples, failing commands |
 | `vibewrapped projects --json` | hours and sessions per project |
 | `vibewrapped profile --json` | working-style signals and suggested adaptations |
-| `vibewrapped wrapped [--today \| --week \| --month \| --year] --no-open --png --json` | story slides as SVG/PNG plus a page to save them; JSON gives the file paths and the numbers on each slide |
+| `vibewrapped wrapped [--today \| --week \| --month \| --year] --no-open --png [--video] --json` | story slides as SVG/PNG, an animated MP4 with `--video`, and a page to play, save and share them; JSON gives the file paths and the numbers on each slide |
 | `vibewrapped card [--style wrapped\|character\|receipt\|tiles\|heatmap\|compact\|all]` | a shareable card with no project names or message text; show it as is (no `--json`) |
 | `vibewrapped sql "<SELECT …>" --json` | anything else (read-only); tables below |
 
@@ -33,11 +33,13 @@ days), `--days N`, `--all`, `--source codex`, `--project NAME`.
 When the user asks for their wrapped, their stats as an image, or "how was my week with AI":
 
 1. Pick the period from their words (today, week, month, year; default year) and run
-   `vibewrapped wrapped --<period> --no-open --png --json`.
+   `vibewrapped wrapped --<period> --no-open --png --json`. If they want a video, add `--video`
+   (about 30 seconds; it records the animated story to `video`, an MP4 ready for any app).
 2. Tell them the two or three most striking numbers from `story` in one or two lines, then give
-   the path of `page` (an HTML page with every slide, Save/Copy buttons and a Save video button for an MP4 story clip) and, if `pngs` is not
-   empty, the PNG folder. For a video, open the page and tell them to press Save video. Open the
-   page only if they ask for a video or you can show files.
+   the path of `page` (every slide, with Play, Save video and Share buttons), the PNG folder if
+   `pngs` is not empty, and `video` if there is one. Share on the page prefills a caption for X,
+   Threads, Bluesky and LinkedIn and hands the video to Instagram or TikTok. Open the page only if
+   they ask or you can show files. Never post anything for them.
 3. The slides never name a project or quote a prompt, so they are safe to post. If the period has
    too little data, slides about prompting style are skipped; say so and suggest a longer period.
 

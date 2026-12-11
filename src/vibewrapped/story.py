@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import base64
 import html
+import http.server
 import json
 import re
 import shutil
 import subprocess
 import tempfile
+import threading
+from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -209,8 +212,20 @@ class Slide:
         self.bg, self.fg, self.title = bg, fg, title
         self.parts: list[str] = []
         self.y = 0.0
-        self.text(PAD, 78, "✦ vibewrapped", 15, fg=fg, mono=True)
-        self.text(W - PAD, 78, f"{n} / {total}", 15, fg=fg, mono=True, anchor="end", opacity=0.7)
+        with self.anim("base"):
+            self.text(PAD, 78, "✦ vibewrapped", 15, fg=fg, mono=True)
+            self.text(W - PAD, 78, f"{n} / {total}", 15, fg=fg, mono=True, anchor="end", opacity=0.7)
+
+    @contextmanager
+    def anim(self, kind: str, each: bool = False):
+        """Group what is drawn inside and say how it enters in the video: base (static), count (number counts
+        up), reveal (line slides up from behind a mask), type, pop, grow-y, grow-x or fade (the default for
+        anything outside a group). With each=True every element enters on its own, staggered."""
+        self.parts.append(f'<g data-a="{kind}"' + (' data-each="1"' if each else "") + ">")
+        try:
+            yield
+        finally:
+            self.parts.append("</g>")
 
     def text(self, x, y, s, size, weight=400, fg=None, mono=False, anchor="start", ls=0.0, opacity=1.0):
         fam = MONO if mono else SANS
@@ -253,9 +268,11 @@ def _bars(s: Slide, x: float, y: float, w: float, h: float, values: list[float],
     gap = gap if gap is not None else (8 if n <= 12 else 5 if n <= 31 else 3)
     bw = (w - gap * (n - 1)) / n
     top = max(values) if values and max(values) > 0 else 1
-    for i, v in enumerate(values):
-        bh = max(min_h, v / top * h) if v else min_h
-        s.rect(x + i * (bw + gap), y + h - bh, bw, bh, hi if hi and v == top and v > 0 else fill, r=min(r, bw / 2))
+    with s.anim("grow-y", each=True):
+        for i, v in enumerate(values):
+            bh = max(min_h, v / top * h) if v else min_h
+            s.rect(x + i * (bw + gap), y + h - bh, bw, bh, hi if hi and v == top and v > 0 else fill,
+                   r=min(r, bw / 2))
 
 
 def _ticks(s: Slide, x: float, y: float, w: float, labels: list[str], fg: str):
@@ -283,18 +300,22 @@ def _pct(x: float | None) -> str:
 def intro(x: dict, n: int, total: int) -> Slide:
     p = x["period"]
     s = Slide(INK, PAPER, n, total, f"Your {p['tag']} in AI")
-    s.parts[0] = s.parts[0].replace(f'fill="{PAPER}"', f'fill="{LAV}"', 1)
-    s.text(PAD, 300, f"$ vibewrapped wrapped --{_flag(p['days'])}", 17, fg=LIME, mono=True)
+    s.parts[1] = s.parts[1].replace(f'fill="{PAPER}"', f'fill="{LAV}"', 1)
+    with s.anim("type"):
+        s.text(PAD, 300, f"$ vibewrapped wrapped --{_flag(p['days'])}", 17, fg=LIME, mono=True)
     size = fit_size(p["big"], 184, W - 2 * PAD)
-    s.text(PAD - 4, 310 + size * 0.82, p["big"], size, 800, fg=LAV, ls=-size * 0.035)
+    with s.anim("reveal"):
+        s.text(PAD - 4, 310 + size * 0.82, p["big"], size, 800, fg=LAV, ls=-size * 0.035)
     y = 330 + size * 0.82
     for i, line in enumerate([f"Your {p['tag']}", "in AI,", "wrapped."]):
-        s.text(PAD, y + 50 + i * 54, line, 52, 800, ls=-1.5)
+        with s.anim("reveal"):
+            s.text(PAD, y + 50 + i * 54, line, 52, 800, ls=-1.5)
     by = 660
     bw = (W - 2 * PAD - 20) / 3
-    s.rect(PAD, by, bw, 120, LAV, r=16)
-    s.path(_pill_top(PAD + bw + 10, by, bw, 120), LIME)
-    s.path(_round_tr(PAD + 2 * (bw + 10), by, bw, 120), CORAL)
+    with s.anim("pop", each=True):
+        s.rect(PAD, by, bw, 120, LAV, r=16)
+        s.path(_pill_top(PAD + bw + 10, by, bw, 120), LIME)
+        s.path(_round_tr(PAD + 2 * (bw + 10), by, bw, 120), CORAL)
     s.text(PAD, 850, f"{_hours(x['hours'])} hours. {num(x['sessions'])} sessions.", 21)
     s.text(PAD, 880, p["range"], 15, mono=True, opacity=0.6)
     return s
@@ -323,11 +344,14 @@ def time_slide(x: dict, n: int, total: int) -> Slide:
     s.text(PAD, 170, "You spent", 28, 500)
     big = _hours(x["hours"])
     size = fit_size(big, 180, W - 2 * PAD)
-    s.text(PAD - 6, 170 + size * 0.86, big, size, 800, ls=-size * 0.04)
+    with s.anim("count"):
+        s.text(PAD - 6, 170 + size * 0.86, big, size, 800, ls=-size * 0.04)
     y = 190 + size * 0.86
     unit = "hour" if x["hours"] == 1 else "hours"
-    s.text(PAD, y + 44, f"{unit} at the keys", 42, 800, ls=-1)
-    s.text(PAD, y + 90, f"with AI {p['phrase']}.", 42, 800, ls=-1)
+    with s.anim("reveal"):
+        s.text(PAD, y + 44, f"{unit} at the keys", 42, 800, ls=-1)
+    with s.anim("reveal"):
+        s.text(PAD, y + 90, f"with AI {p['phrase']}.", 42, 800, ls=-1)
     cy = 560
     _bars(s, PAD, cy, W - 2 * PAD, 200, [v for _, v in c["bars"]], "#6B7F1E", hi=INK)
     _ticks(s, PAD, cy + 222, W - 2 * PAD, [lab for lab, _ in c["bars"]], INK)
@@ -345,9 +369,10 @@ def time_slide(x: dict, n: int, total: int) -> Slide:
     tw = (W - 2 * PAD - 12) / 2
     for i, (k, v) in enumerate(tiles):
         tx = PAD + i * (tw + 12)
-        s.rect(tx, 846, tw, 72, INK, r=16)
-        s.text(tx + 20, 872, k, 12, fg=LIME, mono=True, ls=0.5)
-        s.text(tx + 20, 904, v, 24, 800, fg=PAPER)
+        with s.anim("pop"):
+            s.rect(tx, 846, tw, 72, INK, r=16)
+            s.text(tx + 20, 872, k, 12, fg=LIME, mono=True, ls=0.5)
+            s.text(tx + 20, 904, v, 24, 800, fg=PAPER)
     return s
 
 
@@ -359,7 +384,8 @@ def tools_slide(x: dict, n: int, total: int) -> Slide:
     words = top["name"].split()
     size = fit_size(max(words, key=len), 84, W - 2 * PAD)
     for i, word in enumerate(words):
-        s.text(PAD - 3, 180 + size * 0.85 + i * size * 0.95, word, size, 800, ls=-size * 0.035)
+        with s.anim("reveal"):
+            s.text(PAD - 3, 180 + size * 0.85 + i * size * 0.95, word, size, 800, ls=-size * 0.035)
     y = 190 + size * 0.85 + (len(words) - 1) * size * 0.95
     sentence = f"{_pct(top['share'])} of your hours ran here."
     if len(tools) > 1:
@@ -373,7 +399,8 @@ def tools_slide(x: dict, n: int, total: int) -> Slide:
         s.text(PAD, by + i * 58, t["source"], 16, fg=INK, mono=True)
         s.text(W - PAD, by + i * 58, _pct(t["share"]), 16, 700, fg=INK, mono=True, anchor="end")
         s.rect(PAD, by + i * 58 + 10, W - 2 * PAD, 20, INK, r=10, opacity=0.14)
-        s.rect(PAD, by + i * 58 + 10, (W - 2 * PAD) * t["share"] / tools[0]["share"], 20, shades[i], r=10)
+        with s.anim("grow-x"):
+            s.rect(PAD, by + i * 58 + 10, (W - 2 * PAD) * t["share"] / tools[0]["share"], 20, shades[i], r=10)
     my = by + len(tools) * 58 + 30
     if x["models"] and my < 690:
         s.text(PAD, my, "TOP MODELS · SHARE OF CALLS", 12, mono=True, ls=0.5)
@@ -383,11 +410,12 @@ def tools_slide(x: dict, n: int, total: int) -> Slide:
             s.text(PAD, my + 30 + i * 30, m["model"], 19, 800)
             s.text(W - PAD, my + 30 + i * 30, _pct(m["share"]), 15, mono=True, anchor="end")
     cy = 770
-    s.rect(PAD, cy, W - 2 * PAD, 150, INK, r=20)
     label = f"{num(x['tokens'])} TOKENS" + (f" · TOP MODEL {x['top_model']}" if x["top_model"] else "")
-    s.para(PAD + 24, cy + 14, label, 12, W - 2 * PAD - 48, fg=LAV, mono=True, max_lines=2)
     fact = x["fun_fact"] or f"{num(x['prompts'])} prompts and {num(x['words_typed'])} words typed."
-    s.para(PAD + 24, cy + 58, fact, 22, W - 2 * PAD - 48, 800, fg=PAPER, lh=1.25, max_lines=3)
+    with s.anim("pop"):
+        s.rect(PAD, cy, W - 2 * PAD, 150, INK, r=20)
+        s.para(PAD + 24, cy + 14, label, 12, W - 2 * PAD - 48, fg=LAV, mono=True, max_lines=2)
+        s.para(PAD + 24, cy + 58, fact, 22, W - 2 * PAD - 48, 800, fg=PAPER, lh=1.25, max_lines=3)
     return s
 
 
@@ -397,7 +425,8 @@ def limits_slide(x: dict, n: int, total: int) -> Slide:
     hits = lim["hits"]
     s.text(PAD, 170, "You hit the wall" if hits else "Walls hit", 28, 500)
     big = f"{hits}×"
-    s.text(PAD - 6, 170 + 160, big, 180, 800, ls=-7)
+    with s.anim("count"):
+        s.text(PAD - 6, 170 + 160, big, 180, 800, ls=-7)
     if hits:
         wait = lim["median_wait_minutes"]
         each = " each time" if hits > 1 else ""
@@ -416,9 +445,10 @@ def limits_slide(x: dict, n: int, total: int) -> Slide:
     cw = (W - 2 * PAD - 10 * (len(cells) - 1)) / len(cells)
     for i, (v, k) in enumerate(cells):
         cx = PAD + i * (cw + 10)
-        s.rect(cx, ty, cw, 84, INK, r=16)
-        s.text(cx + 16, ty + 40, v, 30, 800, fg=PAPER)
-        s.para(cx + 16, ty + 50, k, 12, cw - 24, fg="#FFB199", mono=True, max_lines=2, lh=1.2)
+        with s.anim("pop"):
+            s.rect(cx, ty, cw, 84, INK, r=16)
+            s.text(cx + 16, ty + 40, v, 30, 800, fg=PAPER)
+            s.para(cx + 16, ty + 50, k, 12, cw - 24, fg="#FFB199", mono=True, max_lines=2, lh=1.2)
     cy = ty + 130
     if hits:
         s.text(PAD, cy, "WHEN THE LIMITS HIT YOU", 12, mono=True, ls=0.5)
@@ -455,7 +485,8 @@ def _windows(s: Slide, windows: list[dict], y: float):
         s.text(PAD, ry + 17, label, 15, mono=True)
         bx, bw = PAD + 170, W - 2 * PAD - 230
         s.rect(bx, ry + 6, bw, 14, INK, r=7, opacity=0.15)
-        s.rect(bx, ry + 6, bw * min(1.0, (w.get("typical_peak") or w["peak"]) / 100), 14, INK, r=7)
+        with s.anim("grow-x"):
+            s.rect(bx, ry + 6, bw * min(1.0, (w.get("typical_peak") or w["peak"]) / 100), 14, INK, r=7)
         s.text(W - PAD, ry + 17, f"{(w.get('typical_peak') or w['peak']):.0f}%", 15, 700, mono=True, anchor="end")
 
 
@@ -467,7 +498,8 @@ def style_slide(x: dict, n: int, total: int) -> Slide:
     words = st["median_words"] or 0
     big = f"{words:.0f} words." if words != 1 else "1 word."
     size = fit_size(big, 112, W - 2 * PAD)
-    s.text(PAD - 4, 165 + size * 0.85, big, size, 800, ls=-size * 0.045)
+    with s.anim("count"):
+        s.text(PAD - 4, 165 + size * 0.85, big, size, 800, ls=-size * 0.045)
     y = 175 + size * 0.85
     short = st["short_share"] or 0
     line = ("Half your prompts are five words or fewer. You think out loud and let the AI fill the gaps."
@@ -480,9 +512,10 @@ def style_slide(x: dict, n: int, total: int) -> Slide:
              (_pct(st["multi_ask_share"]), "SEVERAL ASKS IN ONE"), (num(x["words_typed"]), "WORDS TYPED")]
     for i, (v, k) in enumerate(cells):
         cx, cy = PAD + (i % 2) * (tw + 10), ty + (i // 2) * 84
-        s.rect(cx + 1, cy + 1, tw - 2, 74, None, r=16, stroke=INK)
-        s.text(cx + 16, cy + 38, v, 30, 800)
-        s.text(cx + 16, cy + 60, k, 12, mono=True, ls=0.5)
+        with s.anim("pop"):
+            s.rect(cx + 1, cy + 1, tw - 2, 74, None, r=16, stroke=INK)
+            s.text(cx + 16, cy + 38, v, 30, 800)
+            s.text(cx + 16, cy + 60, k, 12, mono=True, ls=0.5)
     ay = ty + 186
     if st["asks"]:
         s.text(PAD, ay, "WHAT YOU ASK FOR MOST", 12, mono=True, ls=0.5)
@@ -491,19 +524,21 @@ def style_slide(x: dict, n: int, total: int) -> Slide:
             ry = ay + 20 + i * 38
             s.text(PAD, ry + 17, a["verb"], 20, 800)
             s.rect(PAD + 96, ry + 4, W - 2 * PAD - 150, 16, INK, r=8, opacity=0.12)
-            s.rect(PAD + 96, ry + 4, (W - 2 * PAD - 150) * a["count"] / top, 16, INK, r=8)
+            with s.anim("grow-x"):
+                s.rect(PAD + 96, ry + 4, (W - 2 * PAD - 150) * a["count"] / top, 16, INK, r=8)
             s.text(W - PAD, ry + 17, num(a["count"]), 14, mono=True, anchor="end")
     cy = 790
-    s.rect(PAD, cy, W - 2 * PAD, 130, INK, r=18)
     half = (W - 2 * PAD - 40) / 2
-    s.text(PAD + 20, cy + 44, _pct(st["pushback_rate"]), 30, 800, fg=SKY)
-    s.text(PAD + 20, cy + 66, f"PUSHBACK · {num(st['pushbacks'])}×", 12, fg=SKY, mono=True, ls=0.5)
-    s.text(PAD + 20 + half, cy + 44, f"{num(st['interrupts'])}×", 30, 800, fg=SKY)
-    s.text(PAD + 20 + half, cy + 66, "YOU HIT STOP", 12, fg=SKY, mono=True, ls=0.5)
     theme = st["top_theme"]
     theme = theme.replace(" ui", " UI") if theme else theme
-    s.para(PAD + 20, cy + 80, f"Most of it was about {theme}." if theme else "You mostly let the AI run.", 16,
-           W - 2 * PAD - 40, fg=SKY, max_lines=1)
+    with s.anim("pop"):
+        s.rect(PAD, cy, W - 2 * PAD, 130, INK, r=18)
+        s.text(PAD + 20, cy + 44, _pct(st["pushback_rate"]), 30, 800, fg=SKY)
+        s.text(PAD + 20, cy + 66, f"PUSHBACK · {num(st['pushbacks'])}×", 12, fg=SKY, mono=True, ls=0.5)
+        s.text(PAD + 20 + half, cy + 44, f"{num(st['interrupts'])}×", 30, 800, fg=SKY)
+        s.text(PAD + 20 + half, cy + 66, "YOU HIT STOP", 12, fg=SKY, mono=True, ls=0.5)
+        s.para(PAD + 20, cy + 80, f"Most of it was about {theme}." if theme else "You mostly let the AI run.", 16,
+               W - 2 * PAD - 40, fg=SKY, max_lines=1)
     return s
 
 
@@ -516,7 +551,8 @@ def archetype_slide(x: dict, n: int, total: int) -> Slide:
     lines = [" ".join(words[:2]), " ".join(words[2:])] if len(words) > 2 else words
     size = min(fit_size(line, 62, W - 2 * PAD) for line in lines)
     for i, line in enumerate(lines):
-        s.text(PAD - 3, 168 + size * 0.88 + i * size * 0.95, line, size, 800, ls=-size * 0.04)
+        with s.anim("reveal"):
+            s.text(PAD - 3, 168 + size * 0.88 + i * size * 0.95, line, size, 800, ls=-size * 0.04)
     y = 178 + size * 0.88 + (len(lines) - 1) * size * 0.95
     y = s.para(PAD, y + 8, " · ".join(a["facts"]).capitalize() + ".", 18, W - 2 * PAD, fg=dim, lh=1.4, max_lines=2)
     by = y + 22
@@ -524,16 +560,18 @@ def archetype_slide(x: dict, n: int, total: int) -> Slide:
         ry = by + i * 27
         s.text(PAD, ry + 13, k, 14, fg=dim, mono=True)
         s.rect(PAD + 100, ry + 2, 178, 12, LAV, r=6, opacity=0.16)
-        s.rect(PAD + 100, ry + 2, 178 * max(0.04, min(1.0, v)), 12, LAV, r=6)
+        with s.anim("grow-x"):
+            s.rect(PAD + 100, ry + 2, 178 * max(0.04, min(1.0, v)), 12, LAV, r=6)
         s.text(PAD + 292, ry + 13, note, 14, mono=True)
     ty = by + 27 * len(a["stats"]) + 14
     tw = (W - 2 * PAD - 10) / 2
     for i, (k, v) in enumerate([("SIGNATURE MOVE", f"“{a['signature_move']}”" if a["signature_move"] else "—"),
                                 ("NEMESIS", a["nemesis"] or "none yet")]):
         cx = PAD + i * (tw + 10)
-        s.rect(cx + 0.75, ty + 0.75, tw - 1.5, 70, None, r=14, stroke=LAV, sw=1.5)
-        s.text(cx + 14, ty + 24, k, 12, fg=dim, mono=True, ls=0.5)
-        s.text(cx + 14, ty + 54, v, 24, 800)
+        with s.anim("pop"):
+            s.rect(cx + 0.75, ty + 0.75, tw - 1.5, 70, None, r=14, stroke=LAV, sw=1.5)
+            s.text(cx + 14, ty + 24, k, 12, fg=dim, mono=True, ls=0.5)
+            s.text(cx + 14, ty + 54, v, 24, 800)
     ry = ty + 108
     if a["rules"]:
         s.text(PAD, ry, "HOW YOUR AI SHOULD WORK WITH YOU", 12, fg=dim, mono=True, ls=0.5)
@@ -551,7 +589,8 @@ def share_slide(x: dict, n: int, total: int) -> Slide:
     p, st = x["period"], x["style"]
     grey = "#57525F"
     s = Slide(PAPER, INK, n, total, "Share card")
-    s.rect(PAD + 1.25, 108, W - 2 * PAD - 2.5, H - 108 - 40, None, r=26, stroke=INK, sw=2.5)
+    with s.anim("base"):
+        s.rect(PAD + 1.25, 108, W - 2 * PAD - 2.5, H - 108 - 40, None, r=26, stroke=INK, sw=2.5)
     ix, iw = PAD + 26, W - 2 * PAD - 52
     s.text(ix, 150, f"MY {p['tag'].upper()} IN AI" if p["days"] != 365 else f"MY {p['big']} IN AI", 12, fg=grey,
            mono=True, ls=0.5)
@@ -573,7 +612,8 @@ def share_slide(x: dict, n: int, total: int) -> Slide:
     cw = iw / 3
     for i, (k, v) in enumerate(cells):
         cx, cy = ix + (i % 3) * cw, gy + (i // 3) * 62
-        s.text(cx, cy, v, 30, 800, ls=-0.5)
+        with s.anim("count"):
+            s.text(cx, cy, v, 30, 800, ls=-0.5)
         s.text(cx, cy + 20, k, 11, fg=grey, mono=True, ls=0.5)
     ly = gy + 3 * 62 + 8
     s.rect(ix, ly, iw, 2, INK)
@@ -629,22 +669,57 @@ background:#1b1921;color:#f6f3ee;cursor:pointer} button:hover{border-color:#b69c
 button:disabled{opacity:.5;cursor:wait}
 button.primary{background:#b69cff;color:#121016;border-color:#b69cff;font-weight:600}
 #status{min-height:20px;color:#d4f25a;margin:0 20px 24px;text-align:center}
+dialog{background:#141218;color:#f6f3ee;border:1px solid #3a3545;border-radius:18px;padding:0}
+dialog::backdrop{background:rgba(5,4,8,.82)}
+#player{max-width:none;max-height:none;width:100vw;height:100vh;border:0;border-radius:0;background:transparent;
+display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+#player[open]{display:flex}
+#player canvas{height:min(84vh,calc((100vw - 32px) * 16 / 9));aspect-ratio:9/16;border-radius:16px;
+background:#0b0a0e}
+#share{width:min(440px,calc(100vw - 32px));padding:22px}
+#share h2{margin:0 0 4px;font-size:19px} #share p{font-size:14px;margin:0 0 16px}
+#share .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#share .grid button{width:100%}
+#share textarea{width:100%;box-sizing:border-box;margin:14px 0 10px;min-height:92px;font:inherit;font-size:14px;
+color:#f6f3ee;background:#0b0a0e;border:1px solid #3a3545;border-radius:10px;padding:10px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <header>
 <div><h1><span>✦</span> __TITLE__</h1><p>__RANGE__ · nothing here names a project or quotes a prompt</p></div>
-<div class="row"><button class="primary" type="button" id="video">Save video</button>
+<div class="row"><button class="primary" type="button" id="play">▶ Play</button>
+<button type="button" id="video">Save video</button>
+<button type="button" id="shareBtn">Share</button>
 <button type="button" id="all">Save all as PNG</button></div>
 </header>
 <p id="status" role="status"></p>
 <main>
 __FIGURES__
 </main>
+<dialog id="player" aria-label="Story preview">
+<canvas width="1080" height="1920"></canvas>
+<div class="row"><button type="button" id="replay">Replay</button><button type="button" id="close">Close</button></div>
+</dialog>
+<dialog id="share" aria-labelledby="shareTitle">
+<h2 id="shareTitle">Share your wrapped</h2>
+<p>Text posts open with this caption and the share card copied, so you can paste it in. Instagram and
+TikTok take the video: on a phone it opens the share sheet, on a computer it saves the file to upload.</p>
+<div class="grid">
+<button type="button" data-to="x">X</button><button type="button" data-to="instagram">Instagram</button>
+<button type="button" data-to="tiktok">TikTok</button><button type="button" data-to="threads">Threads</button>
+<button type="button" data-to="bluesky">Bluesky</button><button type="button" data-to="linkedin">LinkedIn</button>
+<button type="button" data-to="native" id="native" hidden>More…</button><button type="button" data-to="copy">Copy caption</button>
+</div>
+<textarea id="caption" aria-label="Caption"></textarea>
+<div class="row"><button type="button" id="shareClose">Done</button></div>
+</dialog>
 <script>
-const W = 1080, H = 1920;
+const W = 1080, H = 1920, DW = 540, DH = 960, S = W / DW;
+const SHARE = __SHARE__;
 const status = t => document.getElementById('status').textContent = t;
 const load = src => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
+const figures = [...document.querySelectorAll('figure')];
 async function png(img) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   c.getContext('2d').drawImage(await load(img.src), 0, 0, W, H);
@@ -654,7 +729,7 @@ function save(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-document.querySelectorAll('figure').forEach(f => {
+figures.forEach(f => {
   const img = f.querySelector('img'), name = f.dataset.name;
   f.querySelector('.save').onclick = async () => { save(await png(img), name); status('Saved ' + name); };
   f.querySelector('.copy').onclick = async () => {
@@ -663,75 +738,287 @@ document.querySelectorAll('figure').forEach(f => {
   };
 });
 document.getElementById('all').onclick = async () => {
-  for (const f of document.querySelectorAll('figure')) { save(await png(f.querySelector('img')), f.dataset.name); await new Promise(r => setTimeout(r, 300)); }
+  for (const f of figures) { save(await png(f.querySelector('img')), f.dataset.name); await new Promise(r => setTimeout(r, 300)); }
   status('Saved every slide');
 };
 
-// A story video: each slide holds with a slow zoom, then the next one slides up over it.
-const ease = t => 1 - Math.pow(1 - t, 3);
-function frame(ctx, slides, t, hold, move) {
-  const per = hold + move, n = slides.length, i = Math.min(n - 1, Math.floor(t / per)), local = t - i * per;
-  const zoom = k => 1 + 0.035 * Math.min(1, k);
-  const draw = (img, y, scale, alpha) => {
-    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(W / 2, H / 2 + y); ctx.scale(scale, scale);
-    ctx.drawImage(img, -W / 2, -H / 2, W, H); ctx.restore();
+// --- The story video -------------------------------------------------------------------------------------------
+// Each slide is split into layers from its SVG groups (data-a says how a group enters). The background panel
+// slides or wipes in, then the elements arrive top to bottom: big numbers count up, headlines rise from behind a
+// mask, tiles pop with a spring, bars grow. Before the next slide, everything lifts away.
+const clamp = t => Math.max(0, Math.min(1, t));
+const E = {
+  out: t => 1 - Math.pow(1 - t, 3),
+  expo: t => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t),
+  back: t => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
+  inout: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+};
+const DUR = {fade: .5, reveal: .7, type: .8, pop: .6, 'grow-y': .75, 'grow-x': .9, count: 1.4};
+const TR = 0.6;  // slide transition, seconds
+const PAD = 5;
+const ser = new XMLSerializer();
+const svgOf = (els, x, y, w, h) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w * S}" height="${h * S}">` +
+  els.map(e => ser.serializeToString(e)).join('') + '</svg>');
+const decode = src => { const b = atob(src.split(',')[1]); return new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))); };
+
+async function scene(src) {
+  const svg = new DOMParser().parseFromString(decode(src), 'image/svg+xml').documentElement;
+  const box = document.createElement('div');
+  box.style.cssText = 'position:absolute;left:-10000px;top:0;width:540px;height:960px;visibility:hidden';
+  const live = document.importNode(svg, true);
+  live.setAttribute('width', DW); live.setAttribute('height', DH);
+  box.appendChild(live); document.body.appendChild(box);
+  const sc = {bg: '#000', base: [], items: []};
+  const add = (els, kind, k = 0, n = 1, groupY = null) => {
+    const b = els.map(e => e.getBBox()).reduce((a, r) => ({
+      x: Math.min(a.x, r.x), y: Math.min(a.y, r.y), r: Math.max(a.r, r.x + r.width), b: Math.max(a.b, r.y + r.height)
+    }), {x: 1e9, y: 1e9, r: -1e9, b: -1e9});
+    const it = {kind, x: b.x - PAD, y: b.y - PAD, w: b.r - b.x + 2 * PAD, h: b.b - b.y + 2 * PAD, els};
+    const top = groupY ?? b.y;
+    it.delay = 0.3 + 0.85 * clamp((top - 110) / 780) + 0.12 * clamp(b.x / DW) + k * Math.min(0.045, 0.6 / n);
+    it.order = clamp(b.y / DH);
+    const t = els.length === 1 && els[0].tagName === 'text' ? els[0] : els[0].querySelector?.('text');
+    if (kind === 'type') it.chars = (t?.textContent || 'x').length;
+    if (kind === 'count') {
+      if (!t || (els[0].querySelectorAll && els[0].querySelectorAll('text').length > 1)) it.kind = 'fade';
+      else {
+        const a = n => t.getAttribute(n);
+        const m = /(\\d[\\d,]*(?:\\.\\d+)?)/.exec(t.textContent);
+        it.text = {x: +a('x'), y: +a('y'), size: +a('font-size'), weight: a('font-weight') || 400, family: a('font-family'),
+          fill: a('fill'), anchor: a('text-anchor') || 'start', ls: +(a('letter-spacing') || 0), alpha: +(a('opacity') || 1),
+          full: t.textContent, m};
+      }
+    }
+    sc.items.push(it);
   };
-  ctx.fillStyle = '#0b0a0e'; ctx.fillRect(0, 0, W, H);
-  if (local > hold && i < n - 1) {
-    const k = ease((local - hold) / move);
-    draw(slides[i], -H * 0.25 * k, zoom(1) - 0.06 * k, 1 - 0.6 * k);
-    draw(slides[i + 1], H * (1 - k), 1, 1);
-  } else {
-    draw(slides[i], 0, zoom(local / hold), 1);
+  for (const el of [...live.children]) {
+    const kind = el.getAttribute('data-a');
+    if (el.tagName === 'title') continue;
+    if (el.tagName === 'rect' && !sc.items.length && sc.bg === '#000') { sc.bg = el.getAttribute('fill'); continue; }
+    if (kind === 'base') { sc.base.push(el); continue; }
+    if (kind && el.getAttribute('data-each')) {
+      const kids = [...el.children], gy = el.getBBox().y;
+      kids.forEach((c, k) => add([c], kind, k, kids.length, gy));
+    } else add([el], kind || 'fade');
   }
+  if (sc.base.length) sc.baseImg = await load(svgOf(sc.base, 0, 0, DW, DH));
+  await Promise.all(sc.items.map(async it => { if (it.kind !== 'count') it.img = await load(svgOf(it.els, it.x, it.y, it.w, it.h)); }));
+  sc.items.forEach(it => delete it.els);
+  box.remove();
+  sc.dur = Math.max(3.4, Math.max(...sc.items.map(it => it.delay + DUR[it.kind]), 0) + 1.9);
+  return sc;
+}
+
+function countText(t, e) {
+  if (e >= 1 || !t.m) return t.full;
+  const s = t.m[1], dec = (s.split('.')[1] || '').length, v = parseFloat(s.replace(/,/g, '')) * e;
+  const out = s.includes(',') ? v.toLocaleString('en-US', {minimumFractionDigits: dec, maximumFractionDigits: dec}) : v.toFixed(dec);
+  return t.full.slice(0, t.m.index) + out + t.full.slice(t.m.index + s.length);
+}
+
+function drawItem(ctx, it, u, exit) {
+  const p = clamp((u - it.delay) / DUR[it.kind]);
+  if (p <= 0) return;
+  const ex = exit ? E.inout(clamp(exit * 1.6 - it.order * 0.6)) : 0;
+  if (ex >= 1) return;
+  const {x, y, w, h} = it;
+  ctx.save();
+  ctx.globalAlpha = 1 - ex; ctx.translate(0, -70 * ex);
+  switch (it.kind) {
+    case 'reveal': {
+      ctx.beginPath(); ctx.rect(x - 40, y - 20, w + 80, h + 20); ctx.clip();
+      ctx.drawImage(it.img, x, y + h * 1.1 * (1 - E.expo(p)), w, h); break;
+    }
+    case 'type': {
+      const k = Math.ceil(p * it.chars) / it.chars;
+      ctx.beginPath(); ctx.rect(x, y, w * k, h); ctx.clip(); ctx.drawImage(it.img, x, y, w, h); break;
+    }
+    case 'pop': {
+      const k = 0.55 + 0.45 * E.back(p);
+      ctx.globalAlpha *= clamp(p * 3); ctx.translate(x + w / 2, y + h / 2); ctx.scale(k, k);
+      ctx.drawImage(it.img, -w / 2, -h / 2, w, h); break;
+    }
+    case 'grow-y': {
+      ctx.translate(x, y + h); ctx.scale(1, Math.max(0.001, E.back(p))); ctx.drawImage(it.img, 0, -h, w, h); break;
+    }
+    case 'grow-x': {
+      ctx.beginPath(); ctx.rect(x, y, w * E.expo(p), h); ctx.clip(); ctx.drawImage(it.img, x, y, w, h); break;
+    }
+    case 'count': {
+      const t = it.text;
+      ctx.globalAlpha *= clamp(p * 4) * t.alpha; ctx.translate(0, 24 * (1 - E.out(p)));
+      ctx.font = `${t.weight} ${t.size}px ${t.family}`; ctx.fillStyle = t.fill; ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = t.anchor === 'end' ? 'right' : t.anchor === 'middle' ? 'center' : 'left';
+      if ('letterSpacing' in ctx) ctx.letterSpacing = t.ls + 'px';
+      ctx.fillText(countText(t, E.expo(p)), t.x, t.y);
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+      break;
+    }
+    default: {
+      const k = E.out(p); ctx.globalAlpha *= k; ctx.drawImage(it.img, x, y + 18 * (1 - k), w, h);
+    }
+  }
+  ctx.restore();
+}
+
+function drawScene(ctx, sc, u, exit) {
+  ctx.fillStyle = sc.bg; ctx.fillRect(0, 0, DW, DH);
+  if (sc.baseImg) ctx.drawImage(sc.baseImg, 0, 0, DW, DH);
+  for (const it of sc.items) drawItem(ctx, it, u, exit);
+}
+
+function timeline(scenes) {
+  const starts = []; let t = 0;
+  scenes.forEach((sc, i) => { starts.push(t); t += sc.dur + (i === scenes.length - 1 ? 1.2 : 0); });
+  return {starts, total: t};
+}
+
+function frame(ctx, scenes, tl, t) {
+  const {starts} = tl, n = scenes.length;
+  let i = n - 1; while (i > 0 && t < starts[i]) i--;
+  const u = t - starts[i], next = starts[i + 1];
+  const exitOf = j => starts[j + 1] === undefined ? 0 : clamp((t - (starts[j + 1] - 0.35)) / 0.7);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0a0e'; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  if (i > 0 && u < TR) {
+    drawScene(ctx, scenes[i - 1], t - starts[i - 1], exitOf(i - 1));
+    const k = E.inout(clamp(u / TR));
+    ctx.save();
+    if (i % 2) ctx.translate(0, DH * (1 - k));  // panel rises from the bottom
+    else { ctx.beginPath(); ctx.arc(DW / 2, DH * 0.9, k * Math.hypot(DW, DH), 0, Math.PI * 2); ctx.clip(); }  // circle wipe
+    drawScene(ctx, scenes[i], u, 0);
+    ctx.restore();
+  } else drawScene(ctx, scenes[i], u, next === undefined ? 0 : exitOf(i));
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   const gap = 8, bw = (W - 64 - gap * (n - 1)) / n;  // story progress bars
   for (let j = 0; j < n; j++) {
-    const done = j < i ? 1 : j > i ? 0 : Math.min(1, local / per);
+    const done = j < i ? 1 : j > i ? 0 : clamp(u / scenes[i].dur);
     ctx.fillStyle = 'rgba(128,128,128,0.35)'; ctx.fillRect(32 + j * (bw + gap), 28, bw, 6);
-    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(32 + j * (bw + gap), 28, bw * done, 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(32 + j * (bw + gap), 28, bw * done, 6);
   }
 }
+
+let scenesP;
+const scenes = () => scenesP ??= Promise.all(figures.map(f => scene(f.querySelector('img').src)));
+
+// Plays the story on a canvas in real time; resolves when it ends or `stop()` returns true.
+async function play(canvas, {onProgress, stop} = {}) {
+  const sc = await scenes(), tl = timeline(sc), ctx = canvas.getContext('2d');
+  const t0 = performance.now();
+  await new Promise(done => {
+    const tick = () => {
+      const t = (performance.now() - t0) / 1000;
+      frame(ctx, sc, tl, Math.min(t, tl.total - 0.001));
+      if (onProgress) onProgress(Math.min(1, t / tl.total));
+      if (t >= tl.total || (stop && stop())) return done();
+      setTimeout(tick, 1000 / 30);  // timers keep running when the tab is in the background; rAF would not
+    };
+    tick();
+  });
+}
+
 function pickType() {
   const types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   return types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
 }
 async function recordVideo(opts = {}) {
-  const hold = opts.hold ?? 2.4, move = opts.move ?? 0.55, fps = 30;
-  const slides = await Promise.all([...document.querySelectorAll('figure img')].map(i => load(i.src)));
+  await scenes();
   const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const ctx = c.getContext('2d'), type = pickType();
+  const type = pickType();
   if (!type) throw new Error('This browser cannot record video');
-  const rec = new MediaRecorder(c.captureStream(fps), {mimeType: type, videoBitsPerSecond: 10_000_000});
+  const rec = new MediaRecorder(c.captureStream(30), {mimeType: type, videoBitsPerSecond: 12_000_000});
   const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const stopped = new Promise(r => rec.onstop = r);
-  const total = slides.length * (hold + move) - move + 0.6;
-  frame(ctx, slides, 0, hold, move); rec.start(250);
-  const t0 = performance.now();
-  await new Promise(done => {
-    const tick = () => {
-      const t = (performance.now() - t0) / 1000;
-      frame(ctx, slides, Math.min(t, total - 0.01), hold, move);
-      if (opts.onProgress) opts.onProgress(t / total);
-      t < total ? setTimeout(tick, 1000 / fps) : done();
-    };
-    tick();
-  });
+  rec.start(250);
+  await play(c, opts);
+  await new Promise(r => setTimeout(r, 200));
   rec.stop(); await stopped;
   return new Blob(chunks, {type: type.split(';')[0]});
 }
+let videoP;
+const video = () => videoP ??= recordVideo({onProgress: p => status(`Making the video… ${Math.round(p * 100)}% (keep this tab open)`)})
+  .catch(e => { videoP = null; throw e; });
+const videoName = b => 'vibewrapped.' + (b.type.includes('mp4') ? 'mp4' : 'webm');
+
 document.getElementById('video').onclick = async e => {
   const b = e.currentTarget; b.disabled = true;
-  try {
-    const blob = await recordVideo({onProgress: p => status(`Recording the video… ${Math.round(p * 100)}% (keep this tab open)`)});
-    save(blob, 'vibewrapped.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'));
-    status('Saved your video');
-  } catch (err) { status(err.message); }
+  try { const blob = await video(); save(blob, videoName(blob)); status('Saved your video'); }
+  catch (err) { status(err.message); }
   b.disabled = false;
 };
+
+const player = document.getElementById('player'), pc = player.querySelector('canvas');
+let run = 0;
+const startPlay = () => { const me = ++run; play(pc, {stop: () => me !== run || !player.open}); };
+document.getElementById('play').onclick = () => { player.showModal(); startPlay(); };
+document.getElementById('replay').onclick = startPlay;
+document.getElementById('close').onclick = () => player.close();
+player.onclick = e => { if (e.target === player) player.close(); };
+
+// --- Sharing ---------------------------------------------------------------------------------------------------
+const share = document.getElementById('share'), caption = document.getElementById('caption');
+caption.value = SHARE.text;
+const cardImg = () => figures[figures.length - 1].querySelector('img');
+const INTENT = {
+  x: t => 'https://x.com/intent/tweet?text=' + encodeURIComponent(t),
+  threads: t => 'https://www.threads.net/intent/post?text=' + encodeURIComponent(t),
+  bluesky: t => 'https://bsky.app/intent/compose?text=' + encodeURIComponent(t),
+  linkedin: t => 'https://www.linkedin.com/feed/?shareActive=true&text=' + encodeURIComponent(t),
+};
+const UPLOAD = {instagram: 'https://www.instagram.com/', tiktok: 'https://www.tiktok.com/upload'};
+const canShareFiles = f => navigator.canShare && navigator.canShare({files: [f]});
+if (navigator.share) document.getElementById('native').hidden = false;
+document.getElementById('shareBtn').onclick = () => share.showModal();
+document.getElementById('shareClose').onclick = () => share.close();
+share.querySelectorAll('[data-to]').forEach(b => b.onclick = async () => {
+  const to = b.dataset.to, text = caption.value;
+  try {
+    if (to === 'copy') { await navigator.clipboard.writeText(text); status('Caption copied'); return; }
+    if (INTENT[to]) {
+      const win = window.open(INTENT[to](text), '_blank', 'noopener');
+      try { await navigator.clipboard.write([new ClipboardItem({'image/png': png(cardImg())})]); status('Share card copied: paste it into the post'); }
+      catch (e) { status('Opened the post. Attach a slide you saved with Save PNG'); }
+      if (!win) status('Your browser blocked the new tab; allow pop-ups for this page');
+      return;
+    }
+    share.close();
+    const blob = await video(), file = new File([blob], videoName(blob), {type: blob.type});
+    if (canShareFiles(file)) { await navigator.share({files: [file], text}); status('Shared'); return; }
+    if (to === 'native') {
+      const card = new File([await png(cardImg())], 'vibewrapped.png', {type: 'image/png'});
+      if (canShareFiles(card)) await navigator.share({files: [card], text}); else await navigator.share({text});
+      status('Shared'); return;
+    }
+    save(blob, videoName(blob));
+    await navigator.clipboard.writeText(text).catch(() => {});
+    window.open(UPLOAD[to], '_blank', 'noopener');
+    status(`Video saved and caption copied. Upload it on ${to === 'tiktok' ? 'TikTok' : 'Instagram'} as a Story or Reel (it is already 9:16).`);
+  } catch (err) { if (err.name !== 'AbortError') status(err.message); }
+});
+
+// `vibewrapped wrapped --video` serves this page locally and opens it in a headless browser with #record:
+// record once, hand the file back to the command, done.
+if (location.hash === '#record' && location.protocol.startsWith('http')) {
+  recordVideo().then(b => fetch('/video', {method: 'POST', headers: {'Content-Type': b.type}, body: b}))
+    .then(() => document.title = 'recorded', e => fetch('/error', {method: 'POST', body: String(e)}));
+}
 </script>
 </body>
 </html>
 """
+
+
+def share_text(x: dict) -> str:
+    """The caption the page prefills for posts: numbers only, never a project or a prompt."""
+    p = x["period"]
+    what = p["big"] if p["days"] == 365 else p["tag"]
+    line = f"My {what} in AI: {_hours(x['hours'])} hours, {num(x['prompts'])} prompts"
+    hits = x["limits"]["hits"]
+    line += f", and I hit the usage limit {hits}×." if hits else "."
+    if x["style"]["enough_data"]:
+        line += f" Apparently I'm {x['archetype']['title']}."
+    return f"{line}\n\nMade with vibewrapped: https://{REPO} #vibewrapped"
 
 
 def write(x: dict, out: Path) -> dict:
@@ -750,8 +1037,9 @@ def write(x: dict, out: Path) -> dict:
             f'height="960"><div class="row"><button type="button" class="save">Save PNG</button>'
             f'<button type="button" class="copy">Copy</button></div></figure>')
     title = f"Your {x['period']['tag']} in AI"
+    share = json.dumps({"text": share_text(x)}).replace("</", "<\\/")
     page = (PAGE.replace("__TITLE__", html.escape(title)).replace("__RANGE__", html.escape(x["period"]["range"]))
-            .replace("__FIGURES__", "\n".join(figures)))
+            .replace("__SHARE__", share).replace("__FIGURES__", "\n".join(figures)))
     (out / "index.html").write_text(page, encoding="utf-8")
     (out / "story.json").write_text(json.dumps(x, indent=2, default=str), encoding="utf-8")
     return {"page": str(out / "index.html"), "slides": files}
@@ -791,3 +1079,68 @@ def to_png(svgs: list[str]) -> list[str]:
             if Path(target).exists():
                 done.append(target)
     return done
+
+
+def to_video(out: Path, timeout: float = 240) -> str | None:
+    """Record the animated story with the page's own recorder in a headless browser, then, if ffmpeg is
+    installed, re-encode it as H.264 MP4 at a steady 30 fps (what Instagram, TikTok and X accept).
+
+    The page is served from 127.0.0.1 only, for the few seconds this takes: the browser needs http:// to hand
+    the file back. Returns the video's path, or None without a browser."""
+    chrome = find_chrome()
+    if not chrome:
+        return None
+    got: dict[str, tuple[str, bytes]] = {}
+    done = threading.Event()
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **k):
+            super().__init__(*a, directory=str(out), **k)
+
+        def log_message(self, format, *args):  # noqa: A002 - the base class's name
+            pass
+
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            got[self.path] = (self.headers.get("Content-Type") or "", body)
+            self.send_response(204)
+            self.end_headers()
+            done.set()
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_address[1]}/index.html#record"
+    try:
+        with tempfile.TemporaryDirectory() as profile:
+            cmd = [chrome, "--headless=new", "--no-first-run", "--hide-scrollbars", f"--user-data-dir={profile}",
+                   "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+                   "--disable-backgrounding-occluded-windows", "--window-size=540,960", url]
+            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                done.wait(timeout)
+            finally:
+                proc.terminate()
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+    finally:
+        server.shutdown()
+        server.server_close()
+    if "/video" not in got:
+        return None
+    ctype, body = got["/video"]
+    raw = out / ("story-raw.mp4" if "mp4" in ctype else "story-raw.webm")
+    raw.write_bytes(body)
+    final = out / "vibewrapped.mp4"
+    if ffmpeg := shutil.which("ffmpeg"):
+        cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", str(raw), "-r", "30",
+               "-vf", "scale=out_range=tv,format=yuv420p", "-c:v", "libx264", "-color_range", "tv",
+               "-crf", "18", "-preset", "medium", "-movflags", "+faststart", "-an", str(final)]
+        if subprocess.run(cmd, capture_output=True, check=False).returncode == 0:
+            raw.unlink()
+            return str(final)
+    if raw.suffix == ".mp4":
+        raw.replace(final)
+        return str(final)
+    return str(raw)

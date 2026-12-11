@@ -135,12 +135,17 @@ class Reports(unittest.TestCase):
                 ET.fromstring(f.read_text())  # well-formed
             page = (Path(out) / "index.html").read_text()
             self.assertEqual(page.count("data:image/svg+xml;base64,"), 7)
-            self.assertIn("Save video", page)
-            self.assertIn("MediaRecorder", page)
+            for part in ("Save video", "MediaRecorder", "id=\"play\"", "data-to=\"instagram\"", "#record"):
+                self.assertIn(part, page)
+            # each slide marks how its parts enter the video, and the header stays put
+            slide2 = svgs[1].read_text()
+            self.assertIn('<g data-a="base">', slide2)
+            self.assertIn('<g data-a="count">', slide2)
+            self.assertIn('<g data-a="grow-y" data-each="1">', slide2)
 
     def test_wrapped_never_shows_projects_or_prompts(self):
         x = self._story(365)
-        text = "\n".join(s.svg() for s in story.slides(x))
+        text = "\n".join(s.svg() for s in story.slides(x)) + story.share_text(x)
         for (project,) in self.con.execute("SELECT DISTINCT project FROM sessions WHERE project IS NOT NULL"):
             self.assertNotIn(project, text)
         for (msg,) in self.con.execute("SELECT text FROM messages WHERE author = 'human' AND length(text) > 25 "

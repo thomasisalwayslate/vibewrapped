@@ -1,0 +1,23 @@
+name: publish
+
+# Publishes to PyPI when a version tag (v0.1.0, …) is pushed. No token: PyPI trusts this workflow
+# through Trusted Publishing (pypi.org → your account → Publishing).
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Check the tag matches the version
+        run: test "v$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)" = "$GITHUB_REF_NAME"
+      - run: uv run python -m unittest discover tests
+      - run: uv build
+      - run: uv publish --trusted-publishing always
