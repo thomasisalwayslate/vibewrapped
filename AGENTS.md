@@ -10,8 +10,9 @@ Local CLI and agent skill that indexes AI coding-tool logs into SQLite and repor
 - Site: `site/index.html` is hand-written; `uv run scripts/site.py` builds its demo, videos and images
   (git-ignored), then deploy `site/` to Vercel project `vibewrapped` (team always late technologies),
   served at vibewrapped.alt8.app. README images load from it.
-- Release: bump `__version__` in `src/vibewrapped/__init__.py` and `version` in `.claude-plugin/plugin.json`
-  (a test checks they match), then push tag `vX.Y.Z`; `.github/workflows/publish.yml` publishes to PyPI.
+- Release (semver): bump `__version__` in `src/vibewrapped/__init__.py` and `version` in `.claude-plugin/plugin.json`,
+  move `CHANGELOG.md`'s Unreleased notes under the new version (tests check all three), then push tag `vX.Y.Z`;
+  `.github/workflows/publish.yml` publishes to PyPI.
 - Plugin: `.claude-plugin/` (Claude Code) and `.agents/plugins/` (Codex) make this repo a marketplace;
   check with `claude plugin validate . --strict`.
 - Code: adapters in `src/vibewrapped/sources/`, schema in `index.py`, analysis in `insights.py` and

@@ -1,4 +1,5 @@
-"""The plugin and marketplace files that let Claude Code and Codex install the skill from this repository."""
+"""Release metadata: the plugin and marketplace files that let Claude Code and Codex install the skill
+from this repository, and the changelog."""
 
 import json
 import unittest
@@ -16,6 +17,10 @@ def _json(path: str) -> dict:
 class PluginTest(unittest.TestCase):
     def test_versions_match_the_package(self):
         self.assertEqual(_json(".claude-plugin/plugin.json")["version"], __version__)
+
+    def test_changelog_lists_this_version(self):
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn(f"\n## [{__version__}] - ", changelog)
 
     def test_names_match_everywhere(self):
         self.assertEqual(_json(".claude-plugin/plugin.json")["name"], NAME)
