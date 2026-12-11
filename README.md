@@ -87,6 +87,22 @@ For Codex, OpenCode and others, paste the **Adapt to me** list into your global 
 > question skippable, to add your own words. It describes behaviour, never labels: what you share
 > about yourself is up to you, and it stays on your machine.
 
+### `vibewrapped voice`: so an AI writes like you
+
+`vibewrapped voice --write` saves `voice.md` next to your profile: how you write, so an agent
+drafting an email, a post, a README or a commit message in your name sounds like you. It has:
+
+- do and don't lines from what you keep correcting in AI writing ("too formal", "no em dashes",
+  "shorter"), each with how many times you asked;
+- your habits, measured: sentence length, capitals, contractions, em dashes, exclamation marks,
+  emoji, languages, greetings and sign-offs, the words you reach for, British or American spelling;
+- the AI favourites you never use ("delve", "leverage", "I hope this finds you well").
+
+Prompts show how you chat with a tool, not how you write to people, so add
+`--samples ~/Documents/writing`: plain-text or Markdown files you wrote yourself, only read and
+never stored. It never quotes your prompts; `--examples` adds a few short sentences from your
+samples. Your profile already tells agents to follow `voice.md` for anything written in your name.
+
 ### `vibewrapped friction`: what you keep correcting
 
 <img src="https://vibewrapped.alt8.app/shots/friction.svg" alt="vibewrapped friction: pushback rate, themes with examples, failing commands" width="820">

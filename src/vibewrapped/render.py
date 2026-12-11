@@ -453,3 +453,57 @@ def profile(st: Style, sig: dict, rules: list[dict]) -> str:
             out.append("      " + st.dim("because " + x["why"]))
     out.append("")
     return fit("\n".join(out))
+
+
+def voice(st: Style, v: dict) -> str:
+    out = header(st, "voice", period_label(v.get("period") or {"days": None}))
+    if not v.get("enough_data"):
+        return "\n".join(out + ["  " + st.dim("Not enough writing yet (needs ~20 prompts, or --samples with a few "
+                                               "hundred words)."), ""])
+    cols = [(name, t) for name, t in (("with AI", v["chat"]), ("to people", v["written"])) if t]
+    lw = 24 if width() >= 80 else 20
+    cw = max(12, min(24 if len(cols) == 2 else 40, (width() - 2 - lw) // len(cols)))
+
+    def cut(s: str, n: int) -> str:
+        return s if len(s) <= n - 1 else s[:n - 2] + "…"
+
+    def row(label: str, cells: list[str]):
+        out.append("  " + st.dim(cut(label, lw).ljust(lw)) + "".join(pad(st.bold(cut(c, cw)), cw) for c in cells).rstrip())
+
+    out.append("  " + st.bold("How you write".ljust(lw)) + "".join(st.dim(n.ljust(cw)) for n, _ in cols).rstrip())
+
+    def rate(x: float) -> str:
+        return "never" if x == 0 else f"{x:.1f} / 1k words"
+
+    row("Sentence (median)", [f"{t['median_sentence_words']:.0f} words" for _, t in cols])
+    row("Message (median)", [f"{t['median_words']:.0f} words" for _, t in cols])
+    row("All lowercase", [f"{t['lowercase_share']:.0%}" for _, t in cols])
+    row("Contractions", ["–" if t["contractions_share"] is None else f"{t['contractions_share']:.0%}" for _, t in cols])
+    row("Em dashes", [rate(t["em_dash_per_1k"]) for _, t in cols])
+    row("Exclamation marks", [rate(t["exclamation_per_1k"]) for _, t in cols])
+    row("Emoji", [rate(t["emoji_per_1k"]) for _, t in cols])
+    row("Languages", [", ".join(f"{x['language']} {x['share']:.0%}" for x in t["languages"]) or "–" for _, t in cols])
+    row("Opens · signs off", [" · ".join(next(iter(t[k]), "–") for k in ("greetings", "signoffs")) for _, t in cols])
+    row("Words you reach for", [", ".join(m["word"] for m in t["markers"][:4]) or "–" for _, t in cols])
+    row("Phrases you repeat", [", ".join(t["phrases"][:3]) or "–" for _, t in cols])
+    out.append("")
+    out.append(f"  {st.bold('How an AI should write as you')}  {st.dim('(from your corrections and habits)')}")
+    for x in v["rules"] or [{"rule": "No strong patterns yet.", "why": ""}]:
+        lines = wrap(x["rule"], width() - 10, "      ")
+        lines[0] = "    " + st.accent("•") + " " + lines[0].lstrip()
+        out += lines
+        if x["why"]:
+            out += [st.dim(ln) for ln in wrap("because " + x["why"], width() - 10, "      ")]
+    if v["never"]:
+        shown = ", ".join(v["never"][:8]) + (f" (+{len(v['never']) - 8} more)" if len(v["never"]) > 8 else "")
+        out += ["", f"  {st.bold('Words you never use')}  {st.dim('(so an AI shouldn’t either)')}"]
+        out += [st.dim(ln) for ln in wrap(shown, width() - 10, "    ")]
+    if v["examples"]:
+        out += ["", f"  {st.bold('Examples from your samples')}"] + ["    " + st.dim("“" + e + "”") for e in v["examples"]]
+    s = v["sources"]
+    made = " and ".join(x for x in (f"{s['prompts']:,} prompts" if v["chat"] else "",
+                                    f"{s['samples']:,} writing samples" if v["written"] else "") if x)
+    note = ("Prompts alone show your chat register; add --samples FOLDER for how you write to people."
+            if not v["written"] else "Where the columns differ, voice.md tells agents to follow your samples.")
+    out += [""] + [st.dim(ln) for ln in wrap(f"From {made}. {note}", width() - 4, "  ")] + [""]
+    return fit("\n".join(out))

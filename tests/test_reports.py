@@ -11,8 +11,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
-from vibewrapped import cli, insights, profile, render, story
-from vibewrapped.demo import DEMO_END, demo_results
+from vibewrapped import cli, insights, profile, render, story, voice
+from vibewrapped.demo import DEMO_END, demo_results, demo_samples
 from vibewrapped.index import build
 
 
@@ -77,6 +77,48 @@ class Reports(unittest.TestCase):
         md = profile.markdown(sig, rules)
         self.assertIn("## Adapt to me", md)
         self.assertIn(profile.OWN_WORDS_START, md)
+        self.assertIn("will go out in my name, follow voice.md", md)
+
+    def test_voice(self):
+        v = voice.collect(self.sc, demo_samples(), "demo", examples=True)
+        self.assertTrue(v["enough_data"])
+        rules = {r["key"]: r for r in v["rules"]}
+        for key in ("casual", "em-dash", "greeting", "signoff", "capitals", "never-words"):
+            self.assertIn(key, rules)
+        self.assertIn("I corrected this", rules["em-dash"]["why"])  # from the writing feedback in the demo sessions
+        self.assertIn("I used 0 in", rules["em-dash"]["why"])  # and measured
+        self.assertIn("delve", v["never"])
+        self.assertTrue(v["examples"])
+        md = voice.markdown(v)
+        for part in ("## Do and don't", "## My habits, measured", "## Words I never use", "## Examples from my writing",
+                     "chat register", voice.OWN_WORDS_TEMPLATE.splitlines()[0]):
+            self.assertIn(part, md)
+        for (msg,) in self.con.execute("SELECT text FROM messages WHERE author = 'human' AND length(text) > 30"):
+            self.assertNotIn(msg[:30], md)  # never quotes a prompt
+
+    def test_voice_from_prompts_alone(self):
+        v = voice.collect(self.sc, examples=True)
+        self.assertIsNone(v["written"])
+        self.assertEqual(v["examples"], [])  # examples only ever come from samples
+        md = voice.markdown(v)
+        self.assertIn("Prompts alone describe my chat register", md)
+        self.assertIn("--samples", md)
+
+    def test_cli_voice(self):
+        path = Path(self.tmp.name) / "voice.md"
+        self.run_cli("voice", "--write", str(path), "--all")
+        path.write_text(path.read_text().replace("- Never write:", "- Never write: synergy"))
+        out = self.run_cli("voice", "--write", str(path), "--all")
+        self.assertIn("synergy", path.read_text())
+        self.assertIn("How an AI should write as you", out)
+        with self.assertRaises(SystemExit):
+            self.run_cli("voice", "--examples")
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in demo_samples():
+                (Path(folder) / name).write_text(text)
+            d = json.loads(self.run_cli("voice", "--samples", folder, "--examples", "--json", "--all"))
+        self.assertEqual(d["sources"]["samples"], len(demo_samples()))
+        self.assertTrue(d["examples"])
 
     def test_profile_keeps_own_words(self):
         path = Path(self.tmp.name) / "profile.md"
@@ -87,7 +129,7 @@ class Reports(unittest.TestCase):
         self.assertIn("surprise refactors", path.read_text())
 
     def test_cli_views(self):
-        for view in ("stats", "limits", "friction", "projects", "profile", "card"):
+        for view in ("stats", "limits", "friction", "projects", "profile", "voice", "card"):
             out = self.run_cli(view, "--all")
             self.assertIn("vibewrapped", out, view)
             self.assertNotIn("\x1b[", out, view)  # --no-color

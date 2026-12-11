@@ -346,11 +346,25 @@ def projects(sc: Scope, limit: int = 15) -> list[dict]:
 # ---------------------------------------------------------------- friction
 
 
-def friction(sc: Scope) -> dict:
+def corrections(sc: Scope) -> list[sqlite3.Row]:
+    """Pushback, interrupts and rejected tool calls in sessions you drove, oldest first."""
     w, a = sc.where("c.timestamp")
-    rows = sc.q(f"""SELECT c.kind, c.theme, c.trigger, c.text, c.timestamp, s.source, s.project
+    return sc.q(f"""SELECT c.kind, c.theme, c.trigger, c.text, c.timestamp, c.message_id, s.source, s.project
                     FROM corrections c JOIN sessions s ON s.id = c.session_id
                     WHERE s.kind = 'main' AND {w} ORDER BY c.timestamp""", *a)
+
+
+def replies_to_ai(sc: Scope) -> list[sqlite3.Row]:
+    """What you typed after an AI had replied in the same session: where edits to its text show up."""
+    w, a = sc.where("m.timestamp")
+    return sc.q(f"""SELECT m.id, m.text FROM messages m JOIN sessions s ON s.id = m.session_id
+                    WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL AND {w}
+                    AND EXISTS (SELECT 1 FROM messages p WHERE p.session_id = m.session_id AND p.seq < m.seq
+                                AND p.role = 'assistant')""", *a)
+
+
+def friction(sc: Scope) -> dict:
+    rows = corrections(sc)
     prompts = len(_human_messages(sc))
     pushback = [r for r in rows if r["kind"] == "pushback"]
     themes: dict[str, dict] = {}

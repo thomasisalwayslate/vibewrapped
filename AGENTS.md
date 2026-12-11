@@ -3,7 +3,7 @@
 Local CLI and agent skill that indexes AI coding-tool logs into SQLite and reports on how you work.
 
 - Install: `uv sync` (Python 3.12+, no runtime dependencies).
-- Run: `uv run vibewrapped [limits|friction|projects|profile|card|search …]`; add `--demo` for generated data.
+- Run: `uv run vibewrapped [limits|friction|projects|profile|voice|card|search …]`; add `--demo` for generated data.
 - Test: `uv run python -m unittest discover tests`
 - Lint and types: `uvx ruff check src tests` and `uvx pyright src`
 - Screenshots: `uv run scripts/screenshots.py` (demo data only).
@@ -15,8 +15,8 @@ Local CLI and agent skill that indexes AI coding-tool logs into SQLite and repor
   `.github/workflows/publish.yml` publishes to PyPI.
 - Plugin: `.claude-plugin/` (Claude Code) and `.agents/plugins/` (Codex) make this repo a marketplace;
   check with `claude plugin validate . --strict`.
-- Code: adapters in `src/vibewrapped/sources/`, schema in `index.py`, analysis in `insights.py` and
-  `profile.py`, terminal output in `render.py`, cards in `cards.py`, story slides in `story.py`, CLI in `cli.py`, skill in `skills/vibewrapped/SKILL.md`.
+- Code: adapters in `src/vibewrapped/sources/`, schema in `index.py`, analysis in `insights.py`,
+  `profile.py` and `voice.py`, terminal output in `render.py`, cards in `cards.py`, story slides in `story.py`, CLI in `cli.py`, skill in `skills/vibewrapped/SKILL.md`.
 
 Hard limits:
 - Source logs are read-only. Never write, move or compress them; open SQLite sources with `mode=ro`.

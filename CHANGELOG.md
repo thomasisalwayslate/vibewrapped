@@ -6,6 +6,13 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+### Added
+
+- `vibewrapped voice --write`: a `voice.md` that tells any AI how you write, so what it drafts in
+  your name sounds like you: your habits, what you keep correcting in AI writing, and the AI
+  favourites you never use. Add `--samples FOLDER` with things you wrote yourself, and
+  `--examples` for a few sentences from them. The profile points agents at it.
+
 ### Changed
 
 - The website and README lead with what vibewrapped is for: teaching every AI how you work.

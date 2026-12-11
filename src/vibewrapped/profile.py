@@ -222,7 +222,7 @@ def _pct(x: float) -> str:
     return f"{x:.0%}"
 
 
-def markdown(sig: dict, rules: list[dict], own_words: str | None = None) -> str:
+def markdown(sig: dict, rules: list[dict], own_words: str | None = None, voice_path: str = "voice.md") -> str:
     if not sig.get("enough_data"):
         return "# How I work with AI\n\nNot enough history yet (needs ~20 prompts).\n"
     w, r, j, st = sig["writing"], sig["rhythm"], sig["juggling"], sig["steering"]
@@ -240,6 +240,7 @@ def markdown(sig: dict, rules: list[dict], own_words: str | None = None) -> str:
         "",
         *[f"- {x['rule']}" for x in rules],
         *([] if rules else ["- (No strong patterns yet.)"]),
+        f"- When you write something that will go out in my name, follow {voice_path}.",
         "",
         "## How I write",
         "",

@@ -1,6 +1,6 @@
 ---
 name: vibewrapped
-description: Search and analyse the user's own past AI coding sessions (Claude Code, Codex, OpenCode, Ollama and more) with the local `vibewrapped` CLI. Use it when the user asks "what did we decide about X", "did we already try Y", "when did I last work on Z", how much they use AI (today, this week, this month, this year), why they keep hitting usage limits, what they keep correcting, wants their "wrapped" story or a shareable image of their stats, or wants a profile of how they work so you can adapt to them. Also use it before asking the user something an earlier session may already have settled.
+description: Search and analyse the user's own past AI coding sessions (Claude Code, Codex, OpenCode, Ollama and more) with the local `vibewrapped` CLI. Use it when the user asks "what did we decide about X", "did we already try Y", "when did I last work on Z", how much they use AI (today, this week, this month, this year), why they keep hitting usage limits, what they keep correcting, wants their "wrapped" story or a shareable image of their stats, wants a profile of how they work so you can adapt to them, or wants you to write in their voice (emails, posts, READMEs, commit messages that sound like them). Also use it before asking the user something an earlier session may already have settled.
 ---
 
 # vibewrapped
@@ -21,6 +21,7 @@ hour old; pass `--refresh` when the user is asking about something from the last
 | `vibewrapped friction --json` | pushback rate, correction themes with examples, failing commands |
 | `vibewrapped projects --json` | hours and sessions per project |
 | `vibewrapped profile --json` | working-style signals and suggested adaptations |
+| `vibewrapped voice --json [--samples <folder>] [--examples]` | how the user writes: habits, writing corrections, words they never use, do/don't rules |
 | `vibewrapped wrapped [--today \| --week \| --month \| --year] --no-open --png [--video [square\|wide]] --json` | story slides as SVG/PNG, an animated MP4 with `--video`, and a page to play, save and share them; JSON gives the file paths and the numbers on each slide |
 | `vibewrapped card [--style wrapped\|character\|receipt\|tiles\|heatmap\|compact\|all]` | a shareable card with no project names or message text; show it as is (no `--json`) |
 | `vibewrapped sql "<SELECT …>" --json` | anything else (read-only); tables below |
@@ -89,6 +90,23 @@ and to adapt to them. Many people who ask for this are neurodivergent. Follow th
    - Codex, OpenCode and others: paste the "Adapt to me" bullets and their own words into
      `~/.codex/AGENTS.md` or the global `AGENTS.md` (keep it under 15 lines).
 5. Suggest regenerating it every month or two; habits change.
+
+## Write in the user's voice
+
+`voice.md` tells you how the user writes, so drafts in their name sound like them. The profile
+already says to follow it for anything that goes out in their name.
+
+1. Run `vibewrapped voice --json` and tell them the two or three strongest rules in plain words.
+2. Prompts are their chat register (short, quick, often lowercase), not how they write to people.
+   Ask whether they have a folder of things they wrote themselves (emails, posts, notes as `.txt`
+   or `.md`); never pick one for them. If they do, add `--samples <folder>`. Files are only read.
+3. Run `vibewrapped voice --write [--samples <folder>]` (saves `~/.local/share/vibewrapped/voice.md`).
+   Add `--examples` only if they want a few sentences from their samples in the file; examples
+   never come from prompts. Offer to fill "In my own words" (who they write to, words they like,
+   what never to write, how they sign off); it is kept when the file is regenerated.
+4. When you draft something in their name, read `voice.md` first: follow the do/don't lines,
+   match the "To people" column when there is one, and never use a word from "Words I never use".
+   Show the draft; never send or post it for them.
 
 ## Other uses
 

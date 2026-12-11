@@ -33,6 +33,16 @@ WORDS = {"f": ["auth.ts", "router.py", "main.swift", "Inventory.cs", "db.go", "s
          "thing2": ["preferences", "cart", "welcome", "finder", "bag"],
          "term": ["a webhook", "CORS", "a migration", "an ORM", "SSR", "a mutex", "git lfs"],
          "term2": ["polling", "a proxy", "a seed", "raw SQL", "CSR", "a channel", "a submodule"]}
+# Asking an AI to write something in your name, then correcting how it sounds (for `vibewrapped voice`).
+DRAFTS = ["draft an email to the {who} about the {thing} delay", "write the release notes for the {thing} update",
+          "write a short post about the {thing} launch", "write a commit message for the {thing} fix",
+          "reply to the {who}, say yes but next week", "write the intro for the {thing} readme"]
+WHO = ["client", "landlord", "team", "supervisor", "designer"]
+EDITS = [("too formal, write it like i talk", 5), ("shorter, nobody reads all that", 4),
+         ("no em dashes, i never use them", 4), ("less corporate, it sounds like an ai wrote it", 3),
+         ("no bullet points, it's an email", 2), ("drop the emoji", 2), ("too many exclamation marks", 2),
+         ("plain words please, no jargon", 1)]
+DONE = ["perfect, thanks", "good, send me the final version", "ok that works", "nice"]
 COMMANDS = [("npm test", 0.15), ("npm run build", 0.08), ("pytest -q", 0.12), ("git status", 0.0), ("git push", 0.04),
             ("cargo build", 0.2), ("rg TODO src", 0.0), ("ls -la", 0.0), ("docker compose up -d", 0.1)]
 
@@ -112,4 +122,100 @@ def demo_results(seed: int = 7, days: int = 330) -> list[dict]:
             if prompts > 30:
                 s.row["compacted"], s.row["n_compactions"] = 1, prompts // 30
             results.append(s.finish())
+    results += _writing_sessions(random.Random(seed + 101), projects, days)
     return results
+
+
+def _writing_sessions(rng: random.Random, projects: Projects, days: int, n: int = 32) -> list[dict]:
+    """Sessions where the demo person has an AI draft something for them and corrects how it sounds."""
+    out = []
+    for i in range(n):
+        day = DEMO_END - timedelta(days=rng.randrange(days))
+        t = datetime(day.year, day.month, day.day, rng.choice([9, 10, 11, 14, 16, 19, 21]), rng.randrange(60), tzinfo=UTC)
+        src, provider, model = rng.choice([("claude-code", "anthropic", "claude-sonnet-5-5"),
+                                           ("codex", "openai", "gpt-6.1")])
+        s = Session(f"demo-w{i:03d}", src, f"demo://{src}/w{i}", projects)
+        s.row.update(cwd=str(HOME / "code" / rng.choice(PROJECTS[:4])), client=src, provider=provider)
+        ask = rng.choice(DRAFTS).replace("{who}", rng.choice(WHO))
+        edits = rng.choices([e for e, _ in EDITS], weights=[w for _, w in EDITS], k=rng.choice([1, 1, 2, 2, 3]))
+        for text in [_fill(rng, ask), *dict.fromkeys(edits), rng.choice(DONE)]:
+            s.tick(t.timestamp())
+            s.add_message("user", "human", t.timestamp(), text)
+            t += timedelta(seconds=rng.randint(15, 90))
+            s.add_model(model, provider)
+            s.add_message("assistant", "model", t.timestamp(), "Here's a draft.", model=model)
+            s.add_usage(t.timestamp(), model=model, provider=provider, input=rng.randint(800, 3000),
+                        output=rng.randint(200, 900), cache_read=rng.randint(5_000, 40_000))
+            t += timedelta(seconds=rng.randint(30, 300))
+        out.append(s.finish())
+    return out
+
+
+# Things the demo person wrote themselves, for `vibewrapped voice --demo` (in place of --samples).
+SAMPLES = {
+    "email-landlord.txt": """Hi Sam,
+
+Just a quick note about the boiler. It's making that clicking noise again, mostly in the mornings.
+Could someone have a look this week? I'm in most days after four (or I can leave a key with the neighbour).
+
+Thanks for sorting it so fast last time.
+
+Cheers,
+Alex
+""",
+    "email-client.md": """Hi Priya,
+
+Quick update on the checkout work. The new flow is live on staging and it's pretty fast now. I've organised
+the remaining bits into three small tasks, so you can pick what matters most.
+
+One thing I'd like your view on: should guests be able to save a basket? It's a small change, but it
+affects the privacy page.
+
+Happy to jump on a call if that's easier.
+
+Cheers,
+Alex
+""",
+    "post-garden-app.md": """# The garden app is out
+
+I've been building this on and off for a year, mostly on train rides. It tells you when to water, based on
+the weather where you are. That's it. No account, no ads.
+
+It's free and the code is open. If something breaks, just tell me and I'll fix it. I realised early on that
+the old behaviour (a reminder every morning) was just noise, so now it only speaks up when it matters.
+
+Thanks to everyone who tested the early versions (you know who you are).
+""",
+    "note-supervisor.txt": """Hi Jo,
+
+I've finished the second chapter draft. It's a bit long, so I'd prioritise the method section if you're
+short on time. The analysis is pretty rough still, but the structure should make sense.
+
+Can we meet on Thursday or Friday? Either works for me.
+
+Cheers,
+Alex
+""",
+    "readme-recipe-bot.md": """# recipe-bot
+
+A small bot that turns a photo of your fridge into three dinner ideas. It runs on your own computer, so
+nothing leaves your kitchen.
+
+I made it because I kept buying the same five things. It's not clever, but it's honest about what it
+doesn't know. My favourite part is that it just says so when it can't tell a leek from an onion.
+""",
+    "email-team.txt": """Hey all,
+
+Short one from me. The release moved to Monday, because the payment provider changed their test cards and
+two checks failed. Nothing's broken for users, and I've apologised to the two people who asked.
+
+I'll post again once it's out. Shout if you spot anything odd before then!
+
+Cheers,
+Alex
+""",
+}
+
+
+def demo_samples() -> list[tuple[str, str]]:
+    return list(SAMPLES.items())

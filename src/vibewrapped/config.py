@@ -3,6 +3,7 @@
     ~/.local/share/vibewrapped/vibewrapped.db   the index (rebuilt from your logs, safe to delete)
     ~/.local/share/vibewrapped/imports/*.jsonl  extra conversations in the generic format
     ~/.local/share/vibewrapped/profile.md       your working-style profile, once you write one
+    ~/.local/share/vibewrapped/voice.md         how you write, once you write it
     ~/.config/vibewrapped/config.toml           optional settings (see README)
 
 XDG_DATA_HOME / XDG_CONFIG_HOME and VIBEWRAPPED_DB are respected.

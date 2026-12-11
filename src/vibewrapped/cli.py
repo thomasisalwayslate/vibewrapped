@@ -5,6 +5,7 @@
   vibewrapped friction            what you correct, interrupt and reject, failing commands
   vibewrapped projects            where your hours go
   vibewrapped profile [--write]   how you work, and how an AI could adapt to you
+  vibewrapped voice [--write]     how you write, so an AI can write in your name (--samples FOLDER)
   vibewrapped card                a shareable summary with no project names or text
   vibewrapped wrapped             your story as slides and video to share (--today, --week, --month, --year)
   vibewrapped search QUERY        find anything you or an AI said
@@ -32,13 +33,14 @@ from datetime import date
 from importlib import resources
 from pathlib import Path
 
-from . import __version__, cards, insights, profile, render, story
+from . import __version__, cards, insights, profile, render, story, voice
 from .config import Config, config_path, data_dir, default_db
 from .index import build, is_stale, make_ctx
 from .sources import all_sources
 
 PERIODS = {"today": 1, "week": 7, "month": 30, "year": 365}
-DEFAULT_DAYS = {"overview": 365, "card": 365, "wrapped": 365, "limits": 30, "friction": 90, "projects": 30, "profile": 180}
+DEFAULT_DAYS = {"overview": 365, "card": 365, "wrapped": 365, "limits": 30, "friction": 90, "projects": 30, "profile": 180,
+                "voice": 365}
 
 
 def _common(default=None) -> argparse.ArgumentParser:
@@ -87,6 +89,13 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("profile", parents=[common], help="working-style profile")
     p.add_argument("--write", nargs="?", const="", metavar="PATH",
                    help="save it as markdown (default ~/.local/share/vibewrapped/profile.md)")
+    p = sub.add_parser("voice", parents=[common], help="how you write, so an AI can write in your name")
+    p.add_argument("--write", nargs="?", const="", metavar="PATH",
+                   help="save it as markdown (default ~/.local/share/vibewrapped/voice.md)")
+    p.add_argument("--samples", type=Path, metavar="FOLDER",
+                   help="also read .txt and .md files you wrote yourself (only read, never stored)")
+    p.add_argument("--examples", action="store_true",
+                   help="add a few short sentences from --samples as examples (never from your prompts)")
     p = sub.add_parser("search", parents=[common], help="full-text search")
     p.add_argument("query", nargs="+")
     p.add_argument("--me", action="store_true", help="only what you typed")
@@ -141,6 +150,18 @@ def _scope(args, con, view: str) -> insights.Scope:
         row = con.execute("SELECT max(timestamp) FROM messages").fetchone()
         today = date.fromisoformat(row[0][:10]) if row and row[0] else None
     return insights.Scope(con, days=days, source=args.source, project=args.project, today=today)
+
+
+def _short(path: Path) -> str:
+    """A path as people write it: ~ for the home folder."""
+    try:
+        return "~/" + str(path.relative_to(Path.home()))
+    except ValueError:
+        return str(path)
+
+
+def _default_voice(args) -> Path:
+    return data_dir() / ("demo-voice.md" if args.demo else "voice.md")
 
 
 def _print_json(obj):
@@ -262,16 +283,51 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             path = Path(args.write).expanduser() if args.write else data_dir() / "profile.md"
             if args.demo and not args.write:
                 path = data_dir() / "demo-profile.md"
-            text = profile.markdown(sig, rules, profile.read_own_words(path))
+            voice_md = _default_voice(args)
+            text = profile.markdown(sig, rules, profile.read_own_words(path), _short(voice_md))
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
             if args.json:
                 _print_json({"path": str(path), "signals": sig, "adaptations": rules})
             else:
                 print(render.profile(st, sig, rules))
-                print(f"  Saved to {path}. Fill in “In my own words”; it is kept when you run this again.\n")
+                print(f"  Saved to {path}. Fill in “In my own words”; it is kept when you run this again.")
+                if not voice_md.exists():
+                    print(st.dim("  It points agents at voice.md for anything written in your name: "
+                                 "make it with `vibewrapped voice --write`."))
+                print()
             return
         _print_json({"signals": sig, "adaptations": rules}) if args.json else print(render.profile(st, sig, rules))
+    elif cmd == "voice":
+        if args.examples and not (args.samples or args.demo):
+            raise SystemExit("--examples needs --samples: examples only ever come from files you choose, "
+                             "never from your prompts.")
+        sc = _scope(args, con, "voice")
+        if args.samples:
+            try:
+                samples = voice.read_samples(args.samples)
+            except FileNotFoundError as e:
+                raise SystemExit(str(e)) from None
+            where = _short(args.samples.expanduser().resolve())
+        elif args.demo:
+            from .demo import demo_samples
+
+            samples, where = demo_samples(), "generated demo writing"
+        else:
+            samples, where = None, None
+        v = voice.collect(sc, samples, where, examples=args.examples)
+        if args.write is not None:
+            path = Path(args.write).expanduser() if args.write else _default_voice(args)
+            text = voice.markdown(v, profile.read_own_words(path))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+            if args.json:
+                _print_json({"path": str(path), "voice": v})
+            else:
+                print(render.voice(st, v))
+                print(f"  Saved to {path}. Fill in “In my own words”; it is kept when you run this again.\n")
+            return
+        _print_json(v) if args.json else print(render.voice(st, v))
     elif cmd == "card":
         sc = _scope(args, con, "card")
         d, lim, fr = insights.overview(sc), insights.limits(sc), insights.friction(sc)
