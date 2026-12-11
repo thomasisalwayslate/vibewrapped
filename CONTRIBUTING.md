@@ -1,8 +1,8 @@
 # Contributing
 
 vibewrapped is a personal project, so I don't take pull requests or feature work. It's MIT
-licensed, though: fork it, copy it, change it and make it yours. Pull requests are closed
-automatically with a note pointing back here.
+licensed, though: fork it, copy it, change it and make it yours. Only collaborators can open
+pull requests here.
 
 Found a bug? [Open an issue](https://github.com/thomasisalwayslate/vibewrapped/issues/new?template=bug.yml).
 Privacy problems go through [SECURITY.md](SECURITY.md).
