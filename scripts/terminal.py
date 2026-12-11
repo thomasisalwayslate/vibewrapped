@@ -2,7 +2,8 @@
 # requires-python = ">=3.12"
 # dependencies = ["rich>=13"]
 # ///
-"""Record the terminal demo: each command is typed, then its output prints line by line (demo data only).
+"""Record the terminal demo (demo data only): `vibewrapped` opens the menu, the arrow keys pick Profile,
+it prints, then back to the menu for Limits. Made frame by frame, as a fixed-size terminal would show it.
 
     uv run scripts/terminal.py [OUT_DIR]      # default site/media
 
@@ -23,50 +24,35 @@ from rich.text import Text
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+from vibewrapped import console as menu  # noqa: E402
+from vibewrapped.render import Style  # noqa: E402
 from vibewrapped.story import record_page  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "scripts"))
-from calm import BG, CHAR_W, LINE_H, X0, Y0, window  # noqa: E402
+from calm import BG, window  # noqa: E402
 
-VIEWS = [[], ["limits"], ["friction"], ["profile"]]
-COLS = 100
+COLS, ROWS = 100, 28
+PROMPT = "\x1b[38;5;149m$\x1b[0m "
+CURSOR = "\x1b[38;5;255m█\x1b[0m"
 
 PAGE = """<!doctype html><meta charset="utf-8"><body style="margin:0;background:__BG__">
 <canvas></canvas><script>
-const SHOTS = __SHOTS__;
-const G = {x: __X0__, y: __Y0__ + 1.5, line: __LINE__, col: __COL__, w: __CW__, h: __BODY__, prompt: 2};  // the window's text grid
-const BG = '__BG__';
-const load = s => { const i = new Image(); i.src = s.svg; return i.decode().then(() => (s.img = i, s)); };
-// Per command: a moment with the cursor, the command typed, a beat, the output printing, then a pause.
-const plan = SHOTS.map(s => ({...s, wait: 0.5, type: s.typed * 0.055, beat: 0.35, print: s.lines * 0.028, hold: 3.6}));
-plan.forEach(p => p.dur = p.wait + p.type + p.beat + p.print + p.hold);
-const total = plan.reduce((a, p) => a + p.dur, 0);
-function draw(ctx, t) {
-  let i = 0; while (i < plan.length - 1 && t >= plan[i].dur) { t -= plan[i].dur; i++; }
-  const p = plan[i], c = G.col;
-  ctx.drawImage(p.img, 0, 0, p.w, p.h);
-  const typed = Math.max(0, Math.min(p.typed, Math.floor((t - p.wait) / 0.055)));
-  const shown = t < p.wait + p.type + p.beat ? 0 : Math.min(p.lines, Math.ceil((t - p.wait - p.type - p.beat) / 0.028));
-  ctx.fillStyle = BG;
-  const px = G.x + (G.prompt + typed) * c;  // hide the untyped part of the command
-  ctx.fillRect(px, G.y, G.w - px + G.x, G.line);
-  ctx.fillRect(G.x, G.y + (1 + shown) * G.line, G.w, G.h);  // and the lines not printed yet
-  if (shown === 0 && (t < p.wait || Math.floor(t * 2.4) % 2 === 0 || typed < p.typed)) {
-    ctx.fillStyle = '#F6F3EE'; ctx.fillRect(px + 1, G.y + 3, c - 2, G.line - 5);  // the cursor
-  }
-}
+const FRAMES = __FRAMES__;  // [{svg, dur}], in order
+const total = FRAMES.reduce((a, f) => a + f.dur, 0);
 (async () => {
-  const shots = await Promise.all(plan.map(load));
-  const cv = document.querySelector('canvas'); cv.width = shots[0].w; cv.height = shots[0].h;
+  const imgs = await Promise.all(FRAMES.map(f => { const i = new Image(); i.src = f.svg; return i.decode().then(() => i); }));
+  const cv = document.querySelector('canvas'); cv.width = imgs[0].naturalWidth; cv.height = imgs[0].naturalHeight;
   const ctx = cv.getContext('2d');
+  const draw = t => { let i = 0; while (i < FRAMES.length - 1 && t >= FRAMES[i].dur) { t -= FRAMES[i].dur; i++; }
+    ctx.drawImage(imgs[i], 0, 0); };
   const type = ['video/mp4;codecs=avc1.42E01E', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
   const rec = new MediaRecorder(cv.captureStream(30), {mimeType: type, videoBitsPerSecond: 8_000_000});
   const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const stopped = new Promise(r => rec.onstop = r);
-  draw(ctx, 0); rec.start(250);
+  draw(0); rec.start(250);
   const t0 = performance.now();
   await new Promise(done => { const tick = () => {
-    const t = (performance.now() - t0) / 1000; draw(ctx, Math.min(t, total - 0.001));
+    const t = (performance.now() - t0) / 1000; draw(Math.min(t, total - 0.001));
     t < total ? setTimeout(tick, 1000 / 30) : done(); }; tick(); });
   await new Promise(r => setTimeout(r, 200)); rec.stop(); await stopped;
   await fetch('/video', {method: 'POST', headers: {'Content-Type': type}, body: new Blob(chunks, {type: type.split(';')[0]})});
@@ -74,41 +60,76 @@ function draw(ctx, t) {
 </script>"""
 
 
+def report(args: list[str], env: dict) -> list[str]:
+    cmd = [sys.executable, "-m", "vibewrapped", *args, "--demo", "--no-refresh"]
+    return subprocess.run(cmd, env=env, capture_output=True, text=True, check=True).stdout.rstrip("\n").split("\n")
+
+
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "site" / "media"
     out.mkdir(parents=True, exist_ok=True)
-    runs = []
+    st = Style(True)
+    info = f"teach every AI how you work · {menu.__version__} · demo data"
+    frames: list[tuple[list[str], float]] = []  # (the lines on screen, seconds)
+
+    def show(lines: list[str], dur: float):
+        frames.append((lines[-ROWS:], dur))
+
+    def screen(sel: int) -> list[str]:
+        return menu.screen(st, menu.State(sel=sel), info, COLS).split("\n")
+
     with tempfile.TemporaryDirectory() as tmp:
         env = {**os.environ, "FORCE_COLOR": "1", "COLUMNS": str(COLS), "XDG_DATA_HOME": tmp, "XDG_CONFIG_HOME": tmp,
                "PYTHONPATH": str(ROOT / "src")}
         env.pop("NO_COLOR", None)
-        for args in VIEWS:
-            cmd = [sys.executable, "-m", "vibewrapped", *args, "--demo"]
-            text = subprocess.run(cmd, env=env, capture_output=True, text=True, check=True).stdout.rstrip("\n")
-            runs.append((" ".join(["vibewrapped", *args]), text.split("\n")))
-    rows = 1 + max(len(lines) for _, lines in runs)  # same window height for every command
+        subprocess.run([sys.executable, "-m", "vibewrapped", "index", "--demo"], env=env, capture_output=True, check=True)
+        outputs = {"Profile": report(["profile"], env), "Limits": report(["limits"], env)}
+
+    # The shell: a blinking cursor, then `vibewrapped` typed.
+    for blink in range(3):
+        show([PROMPT + (CURSOR if blink % 2 == 0 else "")], 0.4)
+    word = "vibewrapped"
+    for i in range(1, len(word) + 1):
+        show([PROMPT + word[:i] + CURSOR], 0.07)
+    show([PROMPT + word], 0.35)
+    shell = [PROMPT + word]
+    sel = 0
+    show(screen(sel), 1.4)
+    for label in ("Profile", "Limits"):
+        target = next(i for i, m in enumerate(menu.MENU) if m[0] == label)
+        while sel != target:  # the selection moves down, one key press at a time
+            sel += 1
+            show(screen(sel), 0.32)
+        show(screen(sel), 0.7)
+        # Enter: the report prints on the normal screen, a few lines at a time, scrolling like a terminal.
+        argv = menu.argv_for(menu.State(sel=sel), [])
+        printed = shell + ["", "  " + st.dim("$ vibewrapped " + " ".join(argv))]
+        body = outputs[label]
+        for n in range(0, len(body), 3):
+            show(printed + body[: n + 3], 0.05)
+        printed += body + ["", "  " + st.dim("enter: back to the menu · q: quit") + " "]
+        show(printed, 5.2 if label == "Profile" else 4.4)
+        shell = printed
+        if label == "Profile":
+            show(screen(sel), 0.6)
+
     shots = []
-    for command, lines in runs:
-        prompt = f"\x1b[38;5;149m$\x1b[0m {command}"
-        body = "\n".join([prompt, *lines] + [""] * (rows - 1 - len(lines)))
-        console = Console(record=True, width=COLS, force_terminal=True, color_system="256", file=io.StringIO())
-        console.print(Text.from_ansi(body))
-        svg = window(console, "vibewrapped", rounded=False)  # a video frame can't have see-through corners
-        w, h = (round(float(v)) for v in svg.split('viewBox="0 0 ', 1)[1].split('"', 1)[0].split())
-        shots.append({"svg": "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode(),
-                      "typed": len(command), "lines": len(lines), "w": w, "h": h})
+    for lines, dur in frames:
+        body = "\n".join(lines + [""] * (ROWS - len(lines)))
+        con = Console(record=True, width=COLS, force_terminal=True, color_system="256", file=io.StringIO())
+        con.print(Text.from_ansi(body), crop=True, overflow="crop", no_wrap=True)
+        svg = window(con, "vibewrapped", rounded=False)  # a video frame can't have see-through corners
+        shots.append({"svg": "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode(), "dur": dur})
     with tempfile.TemporaryDirectory() as tmp:
-        page = PAGE.replace("__SHOTS__", json.dumps(shots)).replace("__BODY__", str(rows * LINE_H)).replace("__BG__", BG)
-        for key, value in {"X0": X0, "Y0": Y0, "LINE": LINE_H, "COL": CHAR_W, "CW": COLS * CHAR_W}.items():
-            page = page.replace(f"__{key}__", str(value))
+        page = PAGE.replace("__FRAMES__", json.dumps(shots)).replace("__BG__", BG)
         (Path(tmp) / "index.html").write_text(page, encoding="utf-8")
-        video = record_page(Path(tmp), "index.html", out / "terminal.mp4", timeout=180)
+        video = record_page(Path(tmp), "index.html", out / "terminal.mp4", timeout=240)
     if not video:
         raise SystemExit("Couldn't record: needs Chrome, Edge or Chromium")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", video, "-vf",
                     "fps=12,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];"
                     "[b][p]paletteuse=dither=none:diff_mode=rectangle", str(out / "terminal.gif")], check=True)
-    print("wrote", video, "and", out / "terminal.gif")
+    print(f"wrote {video} and {out / 'terminal.gif'} ({len(frames)} frames, {sum(d for _, d in frames):.0f}s)")
 
 
 if __name__ == "__main__":

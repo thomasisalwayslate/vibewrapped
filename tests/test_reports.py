@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
-from vibewrapped import cli, insights, profile, render, story, voice
+from vibewrapped import cli, console, doctor, insights, profile, render, story, voice
 from vibewrapped.demo import DEMO_END, demo_results, demo_samples
 from vibewrapped.index import build
 
@@ -218,6 +218,78 @@ class Reports(unittest.TestCase):
         self.assertTrue((home / ".codex" / "skills" / "vibewrapped" / "SKILL.md").exists())
         self.assertIn("installed", out)
         self.assertIn("unchanged", again)
+
+    def test_profile_changes(self):
+        moved = profile.changes(self.sc)
+        self.assertTrue(moved["enough_data"])
+        self.assertTrue(moved["items"])
+        self.assertLessEqual(len(moved["items"]), 5)
+        for item in moved["items"]:
+            self.assertIn(item["direction"], ("up", "down"))
+            self.assertNotEqual(item["before"], item["now"])
+        sizes = [i["size"] for i in moved["items"]]
+        self.assertEqual(sizes, sorted(sizes, reverse=True))
+        text = render.profile(render.Style(False), profile.signals(self.sc), [], moved)
+        self.assertIn("Since last month", text)
+        d = json.loads(self.run_cli("profile", "--json", "--all"))
+        self.assertIn("changes", d)
+
+    def test_doctor(self):
+        home = Path(self.tmp.name) / "doctorhome"
+        (home / ".claude" / "projects" / "-Users-me-projects-orbit").mkdir(parents=True)
+        with mock.patch("pathlib.Path.home", return_value=home):
+            d = json.loads(self.run_cli("doctor", "--json"))
+            text = self.run_cli("doctor")
+        self.assertEqual(len(d["sources"]), 8)
+        claude = next(s for s in d["sources"] if s["source"] == "claude-code")
+        self.assertTrue(claude["found"])
+        self.assertTrue(d["index"]["exists"])
+        self.assertTrue(all(s["looks_in"] for s in d["sources"]))
+        # Claude Code was found, but this index holds only demo sessions under other names: doctor says so.
+        self.assertTrue(any("Claude Code was found" in i for i in d["issues"]) or claude["sessions"] > 0)
+        self.assertIn("Your AI tools", text)
+        self.assertIn("not found", text)
+        self.assertEqual(doctor.squeeze("~/a/very/long/path/to/state.vscdb", 24)[-11:], "state.vscdb")
+        self.assertEqual(doctor.squeeze("~/short", 24), "~/short")
+
+    def test_help_lists_every_command(self):
+        text = self.run_cli("help")
+        sub = next(a for a in cli._parser()._actions if isinstance(a, cli.argparse._SubParsersAction))
+        for name in sub.choices:
+            self.assertIn(f"vibewrapped {name}", text, name)
+        with self.assertRaises(SystemExit) as e, contextlib.redirect_stdout(io.StringIO()) as buf:
+            cli.main(["help", "limits"])
+        self.assertEqual(e.exception.code, 0)
+        self.assertIn("usage: vibewrapped limits", buf.getvalue())
+
+    def test_menu_keys_and_commands(self):
+        s, action = console.step(console.State(), "up")
+        self.assertEqual((s.sel, action), (len(console.MENU) - 1, None))  # wraps around
+        self.assertEqual(console.step(s, "enter")[1], "quit")  # the last item is Quit
+        s, _ = console.step(console.State(), "down")
+        s, _ = console.step(s, "right")
+        s, _ = console.step(s, "right")
+        self.assertEqual(console.argv_for(s, ["--demo"]), ["profile", "--week", "--demo"])
+        s, action = console.step(console.State(period=2), "3")  # number keys run that item
+        self.assertEqual((console.MENU[s.sel][0], action), ("Save my profile", "run"))
+        self.assertEqual(console.argv_for(console.State(sel=9), []), ["doctor"])  # not a report: no period
+        search = next(i for i, m in enumerate(console.MENU) if m[0] == "Search")
+        self.assertEqual(console.argv_for(console.State(sel=search), [], "auth bug"), ["search", "auth", "bug"])
+        self.assertEqual(console.step(console.State(), "q")[1], "quit")
+        for i, (_, _, cmd) in enumerate(console.MENU):
+            if cmd:
+                cli._parser().parse_args(console.argv_for(console.State(sel=i), [], "x"))  # every item is a real command
+
+    def test_menu_screen_fits(self):
+        st = render.Style(False)
+        rows = console.banner(st)
+        self.assertEqual(len({len(r) for r in rows}), 1)
+        for cols in (100, 60, 40):
+            screen = console.screen(st, console.State(), "info", cols)
+            self.assertTrue(all(render.vlen(line) <= cols for line in screen.split("\n")), cols)
+        self.assertIn("▄", console.screen(st, console.State(), "info", 100))
+        self.assertNotIn("▄", console.screen(st, console.State(), "info", 40))  # plain name when narrow
+        self.assertFalse(cli._wants_menu(cli._parser().parse_args([])))  # tests don't run in a terminal
 
 
 if __name__ == "__main__":

@@ -421,7 +421,7 @@ def search(st: Style, rows: list[dict], query: str) -> str:
     return fit("\n".join(out))
 
 
-def profile(st: Style, sig: dict, rules: list[dict]) -> str:
+def profile(st: Style, sig: dict, rules: list[dict], changes: dict | None = None) -> str:
     out = header(st, "profile", period_label(sig.get("period") or {"days": None}))
     if not sig.get("enough_data"):
         return "\n".join(out + ["  " + st.dim(f"Not enough history yet ({sig.get('prompts', 0)} prompts; needs ~20)."), ""])
@@ -444,6 +444,14 @@ def profile(st: Style, sig: dict, rules: list[dict]) -> str:
     out += grid(st, [("Quick go-aheads", f"{s['confirm_share']:.0%}"), ("Ask to explain", f"{s['explain_share']:.0%}"),
                      ("Pushback", f"{s['pushback_rate']:.1%}"), ("Stops / session", f"{s['interrupts_per_session']:.1f}")])
     out.append("")
+    if changes and changes.get("items"):
+        n = changes["days"]
+        out.append(f"  {st.bold('Since last month')}  {st.dim(f'(the last {n} days against the {n} before)')}")
+        for x in changes["items"]:
+            lines = wrap(x["text"], width() - 10, "      ")
+            lines[0] = "    " + st.accent("↑" if x["direction"] == "up" else "↓") + " " + lines[0].lstrip()
+            out += lines
+        out.append("")
     out.append(f"  {st.bold('How an AI could adapt to you')}  {st.dim('(suggestions from your patterns)')}")
     for x in rules or [{"rule": "No strong patterns yet.", "why": ""}]:
         lines = wrap(x["rule"], width() - 10, "      ")

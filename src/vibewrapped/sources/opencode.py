@@ -16,6 +16,7 @@ from . import Ctx
 
 NAME = "opencode"
 LABEL = "OpenCode"
+WHERE = "~/.local/share/opencode/opencode.db"  # where it looks, for `vibewrapped doctor`
 CONTEXT_RX = re.compile(r"context (length|window|size)|greater than the context|maximum context|too many tokens", re.I)
 
 

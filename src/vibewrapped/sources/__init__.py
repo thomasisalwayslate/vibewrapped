@@ -41,6 +41,6 @@ class Ctx:
 
 
 def all_sources():
-    from . import claude_code, codex, jsonl, lmstudio, ollama, opencode
+    from . import claude_code, codex, cursor, gemini, jsonl, lmstudio, ollama, opencode
 
-    return [claude_code, codex, opencode, ollama, lmstudio, jsonl]
+    return [claude_code, codex, opencode, cursor, gemini, ollama, lmstudio, jsonl]

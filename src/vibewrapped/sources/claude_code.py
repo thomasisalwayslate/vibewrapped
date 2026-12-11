@@ -12,6 +12,7 @@ from . import Ctx
 
 NAME = "claude-code"
 LABEL = "Claude Code"
+WHERE = "~/.claude/projects"  # where it looks, for `vibewrapped doctor`
 
 SLASH_RX = re.compile(r"<command-name>(.*?)</command-name>.*?(?:<command-args>(.*?)</command-args>)?", re.S)
 AGENT_PREFIXES = (

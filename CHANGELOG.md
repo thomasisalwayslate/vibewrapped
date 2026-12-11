@@ -12,6 +12,17 @@ last number, a new feature the middle one, and a change that breaks how you use 
   your name sounds like you: your habits, what you keep correcting in AI writing, and the AI
   favourites you never use. Add `--samples FOLDER` with things you wrote yourself, and
   `--examples` for a few sentences from them. The profile points agents at it.
+- Cursor and Gemini CLI: vibewrapped now reads their conversations too (Cursor's `state.vscdb`,
+  Gemini CLI's `~/.gemini/tmp/*/chats`), with models, tokens, tool calls and corrections.
+- A menu: `vibewrapped` on its own, in a terminal, opens one with the vibewrapped wordmark. Pick a
+  report with the arrow keys, change the period with left and right, press enter to run it.
+  Piped or run by an agent, it prints the overview as before (`vibewrapped stats`).
+- `vibewrapped doctor`: which tools were found, how much of each is indexed, whether the profile,
+  voice and agent skill are there, and what to fix.
+- `vibewrapped help`: every command, grouped, and `vibewrapped help COMMAND` for every option of one.
+- The profile shows what changed: the last 30 days against the 30 before ("You push back less on
+  scope: 4 times this month, 8 the month before"), and `profile --json` includes it as `changes`.
+- `vibewrapped --version`, `help` and the menu say who made it.
 
 ### Changed
 
@@ -27,6 +38,14 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - The website has a How it works section, and its header takes the colour of the section under it.
 - Screenshots and the terminal demo sit in a plain Mac terminal window, and the link previews are
   drawn sharp and centred instead of cut from the video.
+- The website is simpler at the top: the command with a copy icon, then the menu running in a
+  terminal. It also has a What is vibewrapped paragraph, Get started steps, questions and answers, a
+  whole sample profile to read, and a link to this changelog.
+- The terminal demo shows the menu: Profile, then Limits.
+
+### Fixed
+
+- The profile no longer says the same thing twice about short prompts.
 
 ## [0.2.0] - 2026-12-11
 

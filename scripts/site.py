@@ -2,7 +2,8 @@
 
     uv run scripts/site.py
 
-Writes site/demo/, site/media/ and site/shots/ (all git-ignored; deploy `site/` as it is afterwards).
+Writes site/demo/ (with a sample profile.md), site/media/ and site/shots/ (all git-ignored; deploy
+`site/` as it is afterwards).
 Needs Chrome, Edge or Chromium for the videos, and ffmpeg for the GIFs and stills.
 """
 
@@ -46,7 +47,11 @@ def main() -> None:
     for name, size in (("og.png", "1200,630"), ("social.png", "1280,640")):
         run(chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
             f"--window-size={size}", f"--screenshot={media / name}", (ROOT / "scripts" / "og.html").as_uri())
-    run("uv", "run", "scripts/terminal.py", str(media))  # the typed-and-printed terminal demo
+    run("uv", "run", "scripts/terminal.py", str(media))  # the menu, Profile and Limits, in a terminal
+    run(*ff, "-ss", "2.6", "-i", str(media / "terminal.mp4"), "-frames:v", "1", "-q:v", "3",
+        str(media / "terminal-poster.jpg"))  # the menu, while the video loads
+    # A whole profile to read, as an agent sees it (served as plain text, see vercel.json)
+    run(sys.executable, "-m", "vibewrapped", "--demo", "profile", "--write", str(demo / "profile.md"), "--no-color")
     shutil.copytree(ROOT / "design" / "screenshots", shots)
     print(f"built {demo.relative_to(ROOT)}, {media.relative_to(ROOT)} and {shots.relative_to(ROOT)}")
 

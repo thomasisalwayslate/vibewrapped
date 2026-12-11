@@ -14,6 +14,7 @@ from . import Ctx
 
 NAME = "ollama"
 LABEL = "Ollama app"
+WHERE = "~/Library/Application Support/Ollama/db.sqlite"  # where it looks, for `vibewrapped doctor`
 
 
 def _db(ctx: Ctx) -> Path:

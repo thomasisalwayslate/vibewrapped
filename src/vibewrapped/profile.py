@@ -11,7 +11,8 @@ from __future__ import annotations
 import re
 import statistics
 from collections import Counter
-from datetime import date, datetime
+from dataclasses import replace
+from datetime import date, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
 
@@ -218,8 +219,73 @@ def adaptations(sig: dict) -> list[dict]:
     return out
 
 
+# What moved since the month before: (where in signals, how to say it, kind). Shares compare in points,
+# counts and minutes in their own unit; only clear changes are reported.
+TRENDS = [
+    (("steering", "pushback_rate"), "You push back on {} of replies", "share"),
+    (("steering", "confirm_share"), "{} of your prompts are a quick go-ahead", "share"),
+    (("steering", "explain_share"), "{} of your prompts ask for an explanation", "share"),
+    (("writing", "median_words"), "Your typical prompt is {} words", "words"),
+    (("writing", "multi_ask_share"), "{} of your prompts bundle several asks", "share"),
+    (("rhythm", "night_share"), "{} of your work is late at night", "share"),
+    (("rhythm", "median_focus_block_min"), "Your focus blocks last about {} minutes", "minutes"),
+    (("juggling", "switch_rate"), "You switch session in {} of back-to-back prompts", "share"),
+    (("steering", "interrupts_per_session"), "You stop the AI {} times a session", "rate"),
+]
+THEME_WORDS = {"scope & overbuilding": "on scope", "asking vs doing": "on when to ask and when to act",
+               "testing & verifying": "on unchecked work", "wording & tone": "on wording", "design & ui": "on design",
+               "files & cleanup": "on files", "git & releases": "on git", "deploys & infra": "on deploys",
+               "secrets": "on secrets", "facts & research": "on facts"}
+
+
+def changes(sc: insights.Scope, days: int = 30) -> dict:
+    """The last `days` against the `days` before them: which patterns moved, in plain words."""
+    now = signals(replace(sc, days=days))
+    before = signals(replace(sc, days=days, today=sc.end - timedelta(days=days), bounded=True))
+    if not (now.get("enough_data") and before.get("enough_data")):
+        return {"enough_data": False, "days": days, "items": []}
+    items = []
+    for (group, key), said, kind in TRENDS:
+        a, b = before[group][key], now[group][key]
+        if kind == "share":
+            moved, fmt = abs(b - a) >= 0.03 and abs(b - a) >= 0.2 * max(a, b), "{:.0%}"
+        elif kind == "rate":
+            moved, fmt = abs(b - a) >= 0.2 and abs(b - a) >= 0.25 * max(a, b), "{:.1f}"
+        else:
+            moved, fmt = abs(b - a) >= (2 if kind == "words" else 10) and abs(b - a) >= 0.2 * max(a, b), "{:.0f}"
+        if moved:
+            items.append({"what": key, "before": a, "now": b, "direction": "up" if b > a else "down",
+                          "size": abs(b - a) / (max(a, b) or 1),
+                          "text": f"{said.format(fmt.format(b))}, {'up' if b > a else 'down'} from {fmt.format(a)}."})
+    # Pushback themes, per 100 prompts so a busier month doesn't look worse
+    t_now = {t["theme"]: t["count"] for t in insights.friction(replace(sc, days=days))["themes"]}
+    t_before = {t["theme"]: t["count"] for t in
+                insights.friction(replace(sc, days=days, today=sc.end - timedelta(days=days), bounded=True))["themes"]}
+    for theme in set(t_now) | set(t_before):
+        a, b = t_before.get(theme, 0), t_now.get(theme, 0)
+        ra, rb = a / before["prompts"] * 100, b / now["prompts"] * 100
+        if abs(a - b) >= 3 and abs(rb - ra) >= 0.3 * max(ra, rb):
+            where = THEME_WORDS.get(theme, f"on {theme}")
+            more = "more" if rb > ra else "less"
+            items.append({"what": f"pushback: {theme}", "before": a, "now": b, "direction": "up" if rb > ra else "down",
+                          "size": abs(rb - ra) / (max(ra, rb) or 1),
+                          "text": f"No pushback {where} this month, against {a} the month before." if b == 0 else
+                                  f"You push back {more} {where}: {b} times this month, {a} the month before."})
+    items.sort(key=lambda x: -x["size"])
+    return {"enough_data": True, "days": days, "items": items[:5]}
+
+
 def _pct(x: float) -> str:
     return f"{x:.0%}"
+
+
+def _lengths(w: dict) -> str:
+    """How long my prompts are, without saying the same thing twice when half are 5 words or fewer anyway."""
+    line = f"- Half my prompts are {w['median_words']:.0f} words or fewer"
+    if round(w["median_words"]) != 5:
+        line += f"; {_pct(w['short_share'])} are 5 words or less"
+    long = w["long_share"]
+    return line + (f", and {_pct(long)} are 100+ words." if long >= 0.005 else ", and almost none run past 100 words.")
 
 
 def markdown(sig: dict, rules: list[dict], own_words: str | None = None, voice_path: str = "voice.md") -> str:
@@ -244,8 +310,7 @@ def markdown(sig: dict, rules: list[dict], own_words: str | None = None, voice_p
         "",
         "## How I write",
         "",
-        f"- Half my prompts are {w['median_words']:.0f} words or fewer; {_pct(w['short_share'])} are 5 words or less, "
-        f"{_pct(w['long_share'])} are 100+.",
+        _lengths(w),
         f"- {_pct(w['question_share'])} are questions; {_pct(w['multi_ask_share'])} bundle several asks; "
         f"{_pct(w['lowercase_share'])} are all lowercase.",
         f"- Languages: {langs}.",

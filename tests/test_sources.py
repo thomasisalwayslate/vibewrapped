@@ -155,6 +155,68 @@ def lmstudio_fixture(home: Path):
                                   "currentlySelected": 0}]}))
 
 
+def cursor_fixture(home: Path):
+    user = home / "Library" / "Application Support" / "Cursor" / "User"
+    ws = user / "workspaceStorage" / "w1" / "workspace.json"
+    ws.parent.mkdir(parents=True)
+    ws.write_text(json.dumps({"folder": (home / "projects" / "orbit").as_uri()}))
+    db = user / "globalStorage" / "state.vscdb"
+    db.parent.mkdir(parents=True)
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE cursorDiskKV (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB)")
+    t = "2026-12-05T14:00:{:02d}.000Z"
+    composer = {"composerId": "cur-1", "name": "Sticky navbar", "createdAt": 1796479200000,
+                "workspaceIdentifier": {"id": "w1"}, "modelConfig": {"modelName": "default"},
+                "fullConversationHeadersOnly": [{"bubbleId": b, "type": 1 if b in ("b1", "b4") else 2}
+                                                for b in ("b1", "b2", "b3", "b4")]}
+    bubbles = {
+        "b1": {"type": 1, "text": "make the navbar sticky", "createdAt": t.format(0)},
+        "b2": {"type": 2, "text": "", "createdAt": t.format(4), "modelInfo": {"modelName": "claude-5-sonnet"},
+               "tokenCount": {"inputTokens": 1200, "outputTokens": 300},
+               "toolFormerData": {"name": "run_terminal_command_v2", "status": "completed",
+                                  "params": json.dumps({"command": "npm run build"}),
+                                  "result": json.dumps({"output": "error", "rejected": False, "exitCode": 1})}},
+        "b3": {"type": 2, "text": "Done, it sticks now.", "createdAt": t.format(9)},
+        "b4": {"type": 1, "text": "no, only on mobile", "createdAt": t.format(30)},
+    }
+    con.execute("INSERT INTO cursorDiskKV VALUES (?, ?)", ("composerData:cur-1", json.dumps(composer)))
+    for b, v in bubbles.items():
+        con.execute("INSERT INTO cursorDiskKV VALUES (?, ?)", (f"bubbleId:cur-1:{b}", json.dumps(v)))
+    con.commit()
+    con.close()
+
+
+def gemini_fixture(home: Path):
+    import hashlib
+
+    t = "2026-12-06T08:00:{:02d}.000Z"
+    proj = home / ".gemini" / "tmp" / "atlas"
+    (proj / "chats").mkdir(parents=True)
+    (proj / ".project_root").write_text(str(home / "projects" / "atlas"))
+    write_jsonl(proj / "chats" / "session-2026-12-06T08-00-gem00001.jsonl", [
+        {"sessionId": "gem-1", "projectHash": "x", "startTime": t.format(0), "kind": "main"},
+        {"id": "m1", "timestamp": t.format(1), "type": "user", "content": [{"text": "why does the test fail?"}]},
+        {"id": "m2", "timestamp": t.format(5), "type": "gemini", "content": "", "model": "gemini-3-pro",
+         "tokens": {"input": 500, "output": 40, "cached": 200, "thoughts": 10, "total": 550},
+         "toolCalls": [{"id": "t1", "name": "run_shell_command", "args": {"command": "pytest -q"},
+                        "status": "success", "timestamp": t.format(6)}]},
+        {"$patch": {"id": "m2", "content": "A typo in the fixture.", "toolCalls": [
+            {"id": "t1", "result": [{"functionResponse": {"response": {"output": "Command: pytest -q\nExit Code: 1"}}}]}]}},
+        {"id": "m3", "timestamp": t.format(8), "type": "user", "content": "the wrong question"},
+        {"$rewindTo": "m3"},
+        {"id": "m4", "timestamp": t.format(9), "type": "error", "content": "[API Error: 429 RESOURCE_EXHAUSTED]"},
+        {"id": "m5", "timestamp": t.format(20), "type": "user", "content": "fix it then"},
+    ])
+    # an older version: the folder is the path's hash, and the session one JSON object
+    pixel = home / "projects" / "pixel"
+    pixel.mkdir(parents=True, exist_ok=True)
+    old = home / ".gemini" / "tmp" / hashlib.sha256(str(pixel).encode()).hexdigest() / "chats" / "session-old.json"
+    old.parent.mkdir(parents=True)
+    old.write_text(json.dumps({"sessionId": "gem-old", "projectHash": "y", "messages": [
+        {"id": "a", "timestamp": "2026-11-20T10:00:00Z", "type": "user", "content": "hello"},
+        {"id": "b", "timestamp": "2026-11-20T10:00:04Z", "type": "gemini", "content": "Hi.", "model": "gemini-2.5-pro"}]}))
+
+
 class Sources(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -166,6 +228,8 @@ class Sources(unittest.TestCase):
         opencode_fixture(cls.home)
         ollama_fixture(cls.home)
         lmstudio_fixture(cls.home)
+        cursor_fixture(cls.home)
+        gemini_fixture(cls.home)
         imports = Path(cls.tmp.name) / "data" / "vibewrapped" / "imports"
         write_jsonl(imports / "mine.jsonl", [
             {"session": "s1", "role": "user", "text": "summarize this paper", "timestamp": "2026-12-04T08:00:00Z",
@@ -211,7 +275,7 @@ class Sources(unittest.TestCase):
 
     def test_every_source_indexed(self):
         got = {r[0] for r in self.con.execute("SELECT DISTINCT source FROM sessions")}
-        self.assertEqual(got, {"claude-code", "codex", "opencode", "ollama", "lmstudio", "my-script"})
+        self.assertEqual(got, {"claude-code", "codex", "opencode", "cursor", "gemini", "ollama", "lmstudio", "my-script"})
 
     def test_claude(self):
         s = self.one("SELECT * FROM sessions WHERE id = 'c1'")
@@ -249,6 +313,26 @@ class Sources(unittest.TestCase):
         self.assertEqual(self.one("SELECT kind, window FROM limits WHERE session_id = 'ses_1'")[:], ("hit", "usage"))
         texts = [r[0] for r in self.con.execute("SELECT text FROM messages WHERE session_id = 'ses_1' AND role = 'user'")]
         self.assertNotIn("injected context", " ".join(texts))
+
+    def test_cursor(self):
+        s = self.one("SELECT * FROM sessions WHERE id = 'cur-1'")
+        self.assertEqual((s["project"], s["title"], s["model"], s["n_human"]), ("orbit", "Sticky navbar", "claude-5-sonnet", 2))
+        self.assertEqual((s["tokens_input"], s["tokens_output"]), (1200, 300))
+        self.assertEqual(self.one("SELECT status, exit_code, command_head FROM tool_calls WHERE session_id = 'cur-1'")[:],
+                         ("failed", 1, "npm run"))
+        self.assertEqual(self.one("SELECT kind FROM corrections WHERE session_id = 'cur-1'")[0], "pushback")
+
+    def test_gemini(self):
+        s = self.one("SELECT * FROM sessions WHERE id = 'gem-1'")
+        self.assertEqual((s["project"], s["model"], s["provider"], s["n_human"]), ("atlas", "gemini-3-pro", "google", 2))
+        self.assertEqual((s["tokens_input"], s["tokens_cache_read"], s["tokens_output"], s["tokens_reasoning"]),
+                         (300, 200, 40, 10))
+        self.assertEqual(self.one("SELECT status, exit_code FROM tool_calls WHERE session_id = 'gem-1'")[:], ("failed", 1))
+        self.assertEqual(self.one("SELECT kind FROM limits WHERE session_id = 'gem-1'")[0], "hit")
+        texts = [r[0] for r in self.con.execute("SELECT text FROM messages WHERE session_id = 'gem-1' ORDER BY seq")]
+        self.assertIn("A typo in the fixture.", texts)  # the patched reply
+        self.assertNotIn("the wrong question", texts)  # rewound away
+        self.assertEqual(self.one("SELECT project FROM sessions WHERE id = 'gem-old'")[0], "pixel")  # from the path hash
 
     def test_ollama_lmstudio_import(self):
         s = self.one("SELECT * FROM sessions WHERE source = 'ollama'")

@@ -3,3 +3,4 @@
 __version__ = "0.2.0"
 NAME = "vibewrapped"
 REPO = "github.com/thomasisalwayslate/vibewrapped"
+CREDIT = "made by thomasisalwayslate · © 2026 · MIT licence"

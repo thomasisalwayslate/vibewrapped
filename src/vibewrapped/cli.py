@@ -1,19 +1,22 @@
-"""vibewrapped: see how you work with AI.
+"""vibewrapped: teach every AI how you work.
 
-  vibewrapped                     your overview: activity, streaks, tools, models, tokens
+  vibewrapped                     in a terminal: a menu to pick a report with the arrow keys
+  vibewrapped stats               your overview: activity, streaks, tools, models, tokens
   vibewrapped limits              where usage limits, context and errors slow you down
   vibewrapped friction            what you correct, interrupt and reject, failing commands
   vibewrapped projects            where your hours go
-  vibewrapped profile [--write]   how you work, and how an AI could adapt to you
+  vibewrapped profile [--write]   how you work, what changed, and how an AI could adapt to you
   vibewrapped voice [--write]     how you write, so an AI can write in your name (--samples FOLDER)
   vibewrapped card                a shareable summary with no project names or text
   vibewrapped wrapped             your story as slides and video to share (--today, --week, --month, --year)
   vibewrapped search QUERY        find anything you or an AI said
   vibewrapped show SESSION [SEQ]  read part of a past conversation
+  vibewrapped doctor              which tools were found, how much is indexed, and what to fix
   vibewrapped sources             which tools were found, and where
   vibewrapped index               rebuild the index now
   vibewrapped skill install       install the agent skill for Claude Code, Codex and OpenCode
   vibewrapped sql "SELECT …"      query the index directly (read-only)
+  vibewrapped help [COMMAND]      every command, grouped, or every option of one
 
 Every report takes --today, --week, --month, --year, --days N or --all.
 
@@ -25,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sqlite3
 import sys
@@ -33,7 +37,7 @@ from datetime import date
 from importlib import resources
 from pathlib import Path
 
-from . import __version__, cards, insights, profile, render, story, voice
+from . import CREDIT, __version__, cards, console, doctor, insights, profile, render, story, voice
 from .config import Config, config_path, data_dir, default_db
 from .index import build, is_stale, make_ctx
 from .sources import all_sources
@@ -70,7 +74,7 @@ def _parser() -> argparse.ArgumentParser:
 
     ap = argparse.ArgumentParser(prog="vibewrapped", description=__doc__, parents=[top],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", action="version", version=f"vibewrapped {__version__}")
+    ap.add_argument("--version", action="version", version=f"vibewrapped {__version__}\n{CREDIT}")
     sub = ap.add_subparsers(dest="cmd", metavar="")
     for name, hlp in [("stats", "overview (same as no command)"), ("limits", "usage limits, context and errors"),
                       ("friction", "corrections, interrupts, failing commands"), ("projects", "time per project"),
@@ -105,6 +109,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("session")
     p.add_argument("seq", nargs="?", type=int, default=0)
     p.add_argument("--after", type=int, default=8)
+    sub.add_parser("doctor", parents=[common], help="which tools were found, and what to fix")
     sub.add_parser("sources", parents=[common], help="list detected tools")
     sub.add_parser("index", parents=[common], help="rebuild the index")
     p = sub.add_parser("skill", parents=[common], help="install the agent skill")
@@ -113,7 +118,16 @@ def _parser() -> argparse.ArgumentParser:
                    help="where to install (default: every tool found)")
     p = sub.add_parser("sql", parents=[common], help="run a read-only SQL query")
     p.add_argument("query")
+    p = sub.add_parser("help", parents=[common], help="every command, grouped")
+    p.add_argument("topic", nargs="?", metavar="COMMAND", help="show every option of one command")
     return ap
+
+
+def _wants_menu(args) -> bool:
+    """`vibewrapped` alone, typed by a person in a terminal: open the menu. Agents and pipes get the overview."""
+    scoped = args.period or args.days or args.all or args.source or args.project or args.json or args.refresh
+    return (args.cmd is None and not scoped and sys.stdin.isatty() and sys.stdout.isatty()
+            and os.environ.get("TERM") != "dumb")
 
 
 def _db_path(args) -> Path:
@@ -202,6 +216,23 @@ def main(argv: list[str] | None = None):
     st = render.Style(False if args.no_color or args.json else None)
     cfg = Config.load()
 
+    if _wants_menu(args):
+        flags = [f for f, on in (("--demo", args.demo), ("--no-color", args.no_color), ("--no-refresh", args.no_refresh))
+                 if on] + (["--db", str(args.db)] if args.db else [])
+        console.run(flags, st, _db_path(args), args.demo)
+        return
+    if cmd == "help":
+        if args.topic:
+            _parser().parse_args([args.topic, "--help"])
+        print(console.help_text(st))
+        return
+    if cmd == "doctor":
+        d = doctor.checks(cfg, _db_path(args), _skill_text(), args.demo)
+        if args.json:
+            _print_json(d)
+        else:
+            print(doctor.render_text(st, d))
+        return
     if cmd == "skill":
         if args.action == "print":
             print(_skill_text())
@@ -279,6 +310,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         sc = _scope(args, con, "profile")
         sig = profile.signals(sc)
         rules = profile.adaptations(sig)
+        moved = profile.changes(sc)
         if args.write is not None:
             path = Path(args.write).expanduser() if args.write else data_dir() / "profile.md"
             if args.demo and not args.write:
@@ -288,16 +320,19 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
             if args.json:
-                _print_json({"path": str(path), "signals": sig, "adaptations": rules})
+                _print_json({"path": str(path), "signals": sig, "adaptations": rules, "changes": moved})
             else:
-                print(render.profile(st, sig, rules))
+                print(render.profile(st, sig, rules, moved))
                 print(f"  Saved to {path}. Fill in “In my own words”; it is kept when you run this again.")
                 if not voice_md.exists():
                     print(st.dim("  It points agents at voice.md for anything written in your name: "
                                  "make it with `vibewrapped voice --write`."))
                 print()
             return
-        _print_json({"signals": sig, "adaptations": rules}) if args.json else print(render.profile(st, sig, rules))
+        if args.json:
+            _print_json({"signals": sig, "adaptations": rules, "changes": moved})
+        else:
+            print(render.profile(st, sig, rules, moved))
     elif cmd == "voice":
         if args.examples and not (args.samples or args.demo):
             raise SystemExit("--examples needs --samples: examples only ever come from files you choose, "

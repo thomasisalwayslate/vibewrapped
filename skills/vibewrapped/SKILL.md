@@ -1,6 +1,6 @@
 ---
 name: vibewrapped
-description: Search and analyse the user's own past AI coding sessions (Claude Code, Codex, OpenCode, Ollama and more) with the local `vibewrapped` CLI. Use it when the user asks "what did we decide about X", "did we already try Y", "when did I last work on Z", how much they use AI (today, this week, this month, this year), why they keep hitting usage limits, what they keep correcting, wants their "wrapped" story or a shareable image of their stats, wants a profile of how they work so you can adapt to them, or wants you to write in their voice (emails, posts, READMEs, commit messages that sound like them). Also use it before asking the user something an earlier session may already have settled.
+description: Search and analyse the user's own past AI coding sessions (Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Ollama and more) with the local `vibewrapped` CLI. Use it when the user asks "what did we decide about X", "did we already try Y", "when did I last work on Z", how much they use AI (today, this week, this month, this year), why they keep hitting usage limits, what they keep correcting, wants their "wrapped" story or a shareable image of their stats, wants a profile of how they work so you can adapt to them, or wants you to write in their voice (emails, posts, READMEs, commit messages that sound like them). Also use it before asking the user something an earlier session may already have settled.
 ---
 
 # vibewrapped
@@ -11,6 +11,7 @@ into one local SQLite file, and reports on them. Everything stays local.
 Run it as `vibewrapped`; if that is not installed, use `uvx vibewrapped` (or `pipx run vibewrapped`).
 Add `--json` whenever you read the output yourself. The index rebuilds itself when it is over an
 hour old; pass `--refresh` when the user is asking about something from the last few minutes.
+Always name a command: plain `vibewrapped` in a terminal opens an interactive menu meant for people.
 
 | Command | Gives |
 |---|---|
@@ -20,11 +21,13 @@ hour old; pass `--refresh` when the user is asking about something from the last
 | `vibewrapped limits --json` | usage-limit hits, time lost, window readings, compactions, API errors |
 | `vibewrapped friction --json` | pushback rate, correction themes with examples, failing commands |
 | `vibewrapped projects --json` | hours and sessions per project |
-| `vibewrapped profile --json` | working-style signals and suggested adaptations |
+| `vibewrapped profile --json` | working-style signals, suggested adaptations, and `changes`: what moved in the last 30 days against the 30 before |
 | `vibewrapped voice --json [--samples <folder>] [--examples]` | how the user writes: habits, writing corrections, words they never use, do/don't rules |
 | `vibewrapped wrapped [--today \| --week \| --month \| --year] --no-open --png [--video [square\|wide]] --json` | story slides as SVG/PNG, an animated MP4 with `--video`, and a page to play, save and share them; JSON gives the file paths and the numbers on each slide |
 | `vibewrapped card [--style wrapped\|character\|receipt\|tiles\|heatmap\|compact\|all]` | a shareable card with no project names or message text; show it as is (no `--json`) |
 | `vibewrapped sql "<SELECT …>" --json` | anything else (read-only); tables below |
+| `vibewrapped doctor --json` | which tools were found, sessions indexed per tool, profile and skill status, and what to fix; run it when results look empty or a tool seems missing |
+| `vibewrapped help [command]` | every command, grouped, or every option of one |
 
 Scope any report with `--today`, `--week`, `--month`, `--year` (rolling: the last 1, 7, 30 or 365
 days), `--days N`, `--all`, `--source codex`, `--project NAME`.
@@ -76,7 +79,7 @@ The goal is for you, and every later session, to understand how this person thin
 and to adapt to them. Many people who ask for this are neurodivergent. Follow their lead:
 
 1. Run `vibewrapped profile --json` and share the three or four most useful observations in
-   plain words.
+   plain words, plus anything notable in `changes` (what moved since last month).
 2. Offer a short interview to fill the "In my own words" part. Ask **one question at a time**,
    at most five, each skippable: what helps them focus, what derails them, how they like
    information (short bullets, step by step, big picture first, examples), what an AI should
@@ -89,6 +92,7 @@ and to adapt to them. Many people who ask for this are neurodivergent. Follow th
    - Claude Code: one line in `~/.claude/CLAUDE.md`: `@~/.local/share/vibewrapped/profile.md`
    - Codex, OpenCode and others: paste the "Adapt to me" bullets and their own words into
      `~/.codex/AGENTS.md` or the global `AGENTS.md` (keep it under 15 lines).
+   - Cursor: the same bullets in User Rules (Cursor Settings → Rules). Gemini CLI: `~/.gemini/GEMINI.md`.
 5. Suggest regenerating it every month or two; habits change.
 
 ## Write in the user's voice

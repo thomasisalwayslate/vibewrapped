@@ -6,8 +6,8 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-0-9db8c9)
 [![MIT](https://img.shields.io/badge/license-MIT-f0b27e)](LICENSE)
 
-**Teach every AI how you work.** vibewrapped reads the history Claude Code, Codex, OpenCode and
-local models already keep on your computer and writes down how you work: how you prompt, when you
+**Teach every AI how you work.** vibewrapped reads the history Claude Code, Codex, Cursor, OpenCode,
+Gemini CLI and local models already keep on your computer and writes down how you work: how you prompt, when you
 work, what you keep correcting. Every agent you use can read it, so it adapts to you instead of the
 other way round. And yes, it also makes you a wrapped to share.
 
@@ -15,11 +15,12 @@ Everything runs on your machine, from the logs your tools already keep. No accou
 telemetry, no network calls.
 
 ```bash
-uvx vibewrapped profile          # how you work, and how an AI should adapt to you
+uvx vibewrapped                  # a menu: pick a report with the arrow keys
+uvx vibewrapped profile          # how you work, what changed, and how an AI should adapt to you
 uvx vibewrapped wrapped --week   # your week as a story to share (or --today, --month, --year)
 ```
 
-<p align="center"><img src="https://vibewrapped.alt8.app/media/terminal.gif" alt="vibewrapped in a terminal: the overview, limits, friction and profile commands typed and printed one after another" width="820"></p>
+<p align="center"><img src="https://vibewrapped.alt8.app/media/terminal.gif" alt="vibewrapped in a terminal: the menu opens, Profile is picked with the arrow keys and prints, then Limits" width="820"></p>
 <p align="center"><a href="https://vibewrapped.alt8.app"><b>Website</b></a> · <a href="https://vibewrapped.alt8.app/demo/">Play the live demo</a></p>
 
 <sub>All screenshots use `--demo` data.</sub>
@@ -60,6 +61,9 @@ Python 3.12+, no dependencies. `uvx vibewrapped` runs it without installing.
 `uvx` reuses the version it downloaded first; `uvx vibewrapped@latest` gets the newest one, and
 `uv tool upgrade vibewrapped` updates an installed copy.
 
+Not sure what's there? `vibewrapped help` lists every command, and `vibewrapped doctor` shows which
+tools it found, how much of each is indexed and what to fix.
+
 It's a plain command-line tool: **no AI, account or API key needed** to run it. The agent skill is
 optional, for when you'd rather ask your agent about your own history.
 
@@ -73,6 +77,9 @@ optional, for when you'd rather ask your agent about your own history.
 **In my own words** section for what numbers can't see: what helps you focus, what derails you,
 how you like information. That section is kept every time the profile is regenerated.
 
+Run it again later and it shows what changed: the last 30 days against the 30 before, such as
+"You push back less on scope: 4 times this month, 8 the month before."
+
 Point your agents at it and they start from how you work instead of from scratch. For Claude
 Code, add one line to `~/.claude/CLAUDE.md`:
 
@@ -80,7 +87,8 @@ Code, add one line to `~/.claude/CLAUDE.md`:
 @~/.local/share/vibewrapped/profile.md
 ```
 
-For Codex, OpenCode and others, paste the **Adapt to me** list into your global `AGENTS.md`.
+For Codex, OpenCode and others, paste the **Adapt to me** list into your global `AGENTS.md`; for
+Cursor, into User Rules; for Gemini CLI, into `~/.gemini/GEMINI.md`.
 
 > **Tired of re-explaining yourself?** Most people who work with AI all day are, whether or not
 > they're ADHD, autistic or dyslexic. The profile turns your patterns into instructions ("answer
@@ -172,10 +180,12 @@ how many projects you juggle and how you prompt. It's a bit of fun, built from b
 
 | Command | |
 |---|---|
+| `vibewrapped` | in a terminal, a menu: pick a report with the arrow keys, change the period with ← → |
 | `vibewrapped projects` | hours, sessions and tools per project |
 | `vibewrapped search "rate limiting"` | full-text search over everything you and your AI ever said (`--me`, `--ai`) |
 | `vibewrapped show <session> <n>` | read a past conversation around one message |
-| `vibewrapped sources` | which tools were found, and where |
+| `vibewrapped doctor` | which tools were found, how much of each is indexed, and what to fix |
+| `vibewrapped help` | every command, grouped; `vibewrapped help limits` for every option of one |
 | `vibewrapped sql "SELECT …"` | query the index directly (read-only) |
 
 Every report takes `--today`, `--week`, `--month`, `--year`, `--days N`, `--all`, `--source codex`, `--project NAME` and `--json`.
@@ -212,7 +222,9 @@ codex plugin add vibewrapped@vibewrapped
 |---|---|---|
 | **Claude Code** | `~/.claude/projects`, `~/.claude/history.jsonl` | sessions, subagents, tokens, limit hits, compactions |
 | **Codex** (CLI, IDE, app) | `~/.codex/sessions`, `archived_sessions`, `state_*.sqlite` | tokens, 5-hour and weekly window readings |
+| **Cursor** | `Cursor/User/globalStorage/state.vscdb` in your app data folder | agent and chat conversations, models, tool calls; tokens when Cursor logs them |
 | **OpenCode** | `~/.local/share/opencode/opencode.db` | any provider, including **Ollama**, **LM Studio** and other local models; cost |
+| **Gemini CLI** | `~/.gemini/tmp/*/chats` | sessions, subagents, tokens (cached and thinking too), tool calls, quota errors |
 | **Ollama app** | `~/Library/Application Support/Ollama/db.sqlite` | desktop app chats (macOS) |
 | **LM Studio** | `~/.lmstudio/conversations` | experimental: the format is undocumented |
 | **Anything else** | `~/.local/share/vibewrapped/imports/*.jsonl` | a [simple JSONL format](src/vibewrapped/sources/jsonl.py) for your own scripts and tools |
@@ -220,7 +232,7 @@ codex plugin add vibewrapped@vibewrapped
 Using Ollama or LM Studio models through OpenCode, Codex (`--oss`) or another agent? They are
 counted through that tool, and the overview shows how much of your work ran on local models.
 
-**Wanted:** Gemini CLI, Aider, Cursor, Continue, Goose, Crush, Zed. An adapter is one small file;
+**Wanted:** Aider, Continue, Goose, Crush, Zed. An adapter is one small file;
 see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Keep your history
@@ -232,7 +244,7 @@ last month of Claude Code work. To keep more, set this in `~/.claude/settings.js
 { "cleanupPeriodDays": 3650 }
 ```
 
-`vibewrapped sources` tells you when this applies. Codex and OpenCode keep everything, including
+`vibewrapped doctor` tells you when this applies. Codex and OpenCode keep everything, including
 archived sessions.
 
 ## Privacy
@@ -294,4 +306,4 @@ privacy problems through [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT
+MIT © 2026 thomasisalwayslate

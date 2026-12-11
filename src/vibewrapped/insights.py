@@ -26,6 +26,7 @@ class Scope:
     source: str | None = None
     project: str | None = None
     today: date | None = None
+    bounded: bool = False  # also leave out what came after `today` (for comparing with an earlier period)
 
     @property
     def end(self) -> date:
@@ -41,6 +42,9 @@ class Scope:
         if self.start is not None:
             clauses.append(f"{ts_col} >= ?")
             args.append(_utc_iso(datetime.combine(self.start, datetime.min.time()).astimezone()))
+        if self.bounded:
+            clauses.append(f"{ts_col} < ?")
+            args.append(_utc_iso(datetime.combine(self.end + timedelta(days=1), datetime.min.time()).astimezone()))
         if self.source:
             clauses.append(f"{alias}.source = ?")
             args.append(self.source)
