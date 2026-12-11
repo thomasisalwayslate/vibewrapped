@@ -1,5 +1,11 @@
 # vibewrapped
 
+[![PyPI](https://img.shields.io/pypi/v/vibewrapped?color=b69cff)](https://pypi.org/project/vibewrapped/)
+[![Tests](https://github.com/thomasisalwayslate/vibewrapped/actions/workflows/test.yml/badge.svg)](https://github.com/thomasisalwayslate/vibewrapped/actions/workflows/test.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-d4f25a)
+![No dependencies](https://img.shields.io/badge/dependencies-0-8ed1fc)
+[![MIT](https://img.shields.io/badge/license-MIT-ff7a59)](LICENSE)
+
 **Your AI coding, wrapped.** One command shows how you actually work with Claude Code, Codex,
 OpenCode and local models: where your hours go, how usage limits and context windows slow you
 down, what you keep correcting. Then it teaches your AI how *you* think, so it adapts to you.
@@ -11,14 +17,14 @@ telemetry, no network calls.
 uvx vibewrapped wrapped --week     # or --today, --month, --year
 ```
 
-<p align="center"><img src="design/screenshots/wrapped/slide-1.svg" alt="intro slide: 2026, your year in AI, wrapped" width="200"> <img src="design/screenshots/wrapped/slide-2.svg" alt="hours slide: 829 hours with a monthly chart" width="200"> <img src="design/screenshots/wrapped/slide-3.svg" alt="tools slide: your most used tool and model" width="200"> <img src="design/screenshots/wrapped/slide-4.svg" alt="limits slide: you hit the wall 31 times" width="200"></p>
-<p align="center"><img src="design/screenshots/wrapped/slide-5.svg" alt="prompting slide: your typical prompt is 5 words" width="200"> <img src="design/screenshots/wrapped/slide-6.svg" alt="archetype slide: the Night-Shift Orchestrator and how your AI should work with you" width="200"> <img src="design/screenshots/wrapped/slide-7.svg" alt="share card with every key number" width="200"></p>
+<p align="center"><a href="https://vibewrapped-cli.vercel.app"><img src="https://vibewrapped-cli.vercel.app/media/wrapped-wide.gif" alt="A year of AI coding as a story: hours, tools, usage limits, prompting style and archetype, sliding by like a carousel" width="820"></a></p>
+<p align="center"><a href="https://vibewrapped-cli.vercel.app/demo/"><b>Play the live demo</b></a> · <a href="https://vibewrapped-cli.vercel.app">Website</a> · <a href="https://vibewrapped-cli.vercel.app/media/wrapped-story.mp4">Story video (9:16)</a></p>
 
 ```bash
 uvx vibewrapped
 ```
 
-<p align="center"><img src="design/screenshots/overview.svg" alt="vibewrapped overview: activity heatmap, hours, streaks, tools, models and tokens" width="820"></p>
+<p align="center"><img src="https://vibewrapped-cli.vercel.app/media/terminal.gif" alt="vibewrapped in a terminal: the overview, limits, friction and profile commands typed and printed one after another" width="820"></p>
 
 <sub>All screenshots use `--demo` data.</sub>
 
@@ -44,11 +50,14 @@ vibewrapped skill install       # lets Claude Code, Codex and OpenCode use it
 
 Python 3.12+, no dependencies. `uvx vibewrapped` runs it without installing.
 
+It's a plain command-line tool: **no AI, account or API key needed** to run it. The agent skill is
+optional, for when you'd rather ask your agent about your own history.
+
 ## What you get
 
 ### `vibewrapped limits`: what your usage limits cost you
 
-<img src="design/screenshots/limits.svg" alt="vibewrapped limits: hits, time blocked, window readings, context compactions and advice" width="820">
+<img src="https://vibewrapped-cli.vercel.app/shots/limits.svg" alt="vibewrapped limits: hits, time blocked, window readings, context compactions and advice" width="820">
 
 Limit hits per tool and window, the time until you got going again, whether you switched to
 another tool, the hours they usually land in, how full each window got on a typical day, how
@@ -56,11 +65,11 @@ often sessions ran out of context, and API errors. Ends with a few plain rules o
 
 ### `vibewrapped friction`: what you keep correcting
 
-<img src="design/screenshots/friction.svg" alt="vibewrapped friction: pushback rate, themes with examples, failing commands" width="820">
+<img src="https://vibewrapped-cli.vercel.app/shots/friction.svg" alt="vibewrapped friction: pushback rate, themes with examples, failing commands" width="820">
 
 ### `vibewrapped profile`: how you work, and how an AI should adapt
 
-<img src="design/screenshots/profile.svg" alt="vibewrapped profile: writing style, rhythm, steering and suggested adaptations" width="820">
+<img src="https://vibewrapped-cli.vercel.app/shots/profile.svg" alt="vibewrapped profile: writing style, rhythm, steering and suggested adaptations" width="820">
 
 `vibewrapped profile --write` saves it as Markdown (`~/.local/share/vibewrapped/profile.md`) with an
 **In my own words** section for what numbers can't see: what helps you focus, what derails you,
@@ -84,6 +93,9 @@ For Codex, OpenCode and others, paste the **Adapt to me** list into your global 
 
 ### `vibewrapped wrapped`: your story, any period
 
+<p align="center"><img src="https://vibewrapped-cli.vercel.app/shots/wrapped/slide-1.svg" alt="intro slide: 2026, your year in AI, wrapped" width="200"> <img src="https://vibewrapped-cli.vercel.app/shots/wrapped/slide-2.svg" alt="hours slide: 829 hours with a monthly chart" width="200"> <img src="https://vibewrapped-cli.vercel.app/shots/wrapped/slide-3.svg" alt="tools slide: your most used tool and model" width="200"> <img src="https://vibewrapped-cli.vercel.app/shots/wrapped/slide-4.svg" alt="limits slide: you hit the wall 31 times" width="200"></p>
+<p align="center"><img src="https://vibewrapped-cli.vercel.app/shots/wrapped/slide-5.svg" alt="prompting slide: your typical prompt is 5 words" width="200"> <img src="https://vibewrapped-cli.vercel.app/shots/wrapped/slide-6.svg" alt="archetype slide: the Night-Shift Orchestrator and how your AI should work with you" width="200"> <img src="https://vibewrapped-cli.vercel.app/shots/wrapped/slide-7.svg" alt="share card with every key number" width="200"></p>
+
 Not a once-a-year thing: `--today`, `--week`, `--month`, `--year`, `--days 90` or `--all`. Charts
 adapt to the period (hours of the day, days of the week, months of the year), and slides that need
 more data are skipped when there isn't enough.
@@ -99,8 +111,12 @@ It writes one SVG per slide plus a page that opens in your browser (1080×1920, 
   it saves the file for you to upload.
 - **Save PNG**, **Copy** and **Save all** for single slides.
 
-Add `--video` to record the MP4 from the terminal instead (uses Chrome, Edge or Chromium headless, and
-ffmpeg if installed to make an H.264 file every app accepts). Add `--png` to save PNGs straight away if
+Pick the shape before saving: **Story 9:16** for Instagram, TikTok and Stories, or **Square 1:1** and
+**Wide 16:9**, where the slides slide by like a carousel (better for X, LinkedIn and READMEs).
+
+`--video` records it from the terminal instead: `--video` (story), `--video square` or `--video wide`.
+It uses Chrome, Edge or Chromium headless, and ffmpeg if installed to make an H.264 file every app
+accepts. Add `--png` to save PNGs straight away if
 Chrome, Edge or Chromium is installed. Nothing on a slide names a project or quotes a prompt.
 
 Or just ask your agent: "make my vibewrapped for this week".
@@ -112,9 +128,9 @@ Six looks, all without project names or message text. Screenshot one, post it.
 
 | `character` | `receipt` |
 |---|---|
-| <img src="design/screenshots/card-character.svg" alt="character card: archetype, six stat bars, signature move and nemesis" width="400"> | <img src="design/screenshots/card-receipt.svg" alt="receipt card: itemised totals and a barcode of your year" width="400"> |
+| <img src="https://vibewrapped-cli.vercel.app/shots/card-character.svg" alt="character card: archetype, six stat bars, signature move and nemesis" width="400"> | <img src="https://vibewrapped-cli.vercel.app/shots/card-receipt.svg" alt="receipt card: itemised totals and a barcode of your year" width="400"> |
 | **`tiles`** | **`heatmap`** |
-| <img src="design/screenshots/card-tiles.svg" alt="tiles card: time, tools, limits and you" width="400"> | <img src="design/screenshots/card-heatmap.svg" alt="heatmap card: a year of activity" width="400"> |
+| <img src="https://vibewrapped-cli.vercel.app/shots/card-tiles.svg" alt="tiles card: time, tools, limits and you" width="400"> | <img src="https://vibewrapped-cli.vercel.app/shots/card-heatmap.svg" alt="heatmap card: a year of activity" width="400"> |
 
 Your archetype ("The Night-Shift Orchestrator", "The Daylight Deep Diver"…) comes from when you work,
 how many projects you juggle and how you prompt. It's a bit of fun, built from behaviour only.
@@ -230,6 +246,13 @@ uv run python -m unittest discover tests
 uv run vibewrapped --demo            # try every view on generated data
 uv run scripts/screenshots.py        # regenerate the README images
 ```
+
+## Forks welcome
+
+This is a personal project, so it doesn't take pull requests. It's MIT licensed: fork it, copy it and
+make it yours. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to add another tool in your fork (one
+file, no dependencies). Bugs go in [issues](https://github.com/thomasisalwayslate/vibewrapped/issues),
+privacy problems through [SECURITY.md](SECURITY.md).
 
 ## License
 
