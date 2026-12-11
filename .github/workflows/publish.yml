@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - name: Check the tag matches the version
-        run: test "v$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)" = "$GITHUB_REF_NAME"
+        run: test "v$(grep -m1 '^__version__' src/vibewrapped/__init__.py | cut -d'"' -f2)" = "$GITHUB_REF_NAME"
       - run: uv run python -m unittest discover tests
       - run: uv build
       - run: uv publish --trusted-publishing always
