@@ -1,0 +1,90 @@
+import tempfile
+import unittest
+from collections import Counter
+from pathlib import Path
+
+from vibewrapped.core import (
+    Projects,
+    Session,
+    command_head,
+    error_kind,
+    limit_window,
+    one_line,
+    pushback_trigger,
+    scrub,
+)
+
+
+class Helpers(unittest.TestCase):
+    def test_command_head(self):
+        self.assertEqual(command_head("cd /x && FOO=1 npm run build"), "npm run")
+        self.assertEqual(command_head("secret run -- npm test"), "npm test")
+        self.assertEqual(command_head("git push origin main"), "git push")
+        self.assertEqual(command_head("git -C repo status"), "git")
+        self.assertEqual(command_head("timeout 30 pytest -q"), "pytest")
+        self.assertEqual(command_head("python3 scripts/x.py"), "python3")
+        self.assertIsNone(command_head(""))
+
+    def test_projects(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / "code" / "atlas" / ".git").mkdir(parents=True)
+            p = Projects(home, roots=["~/clients"], aliases={"old-name": "new-name"})
+            self.assertEqual(p.from_cwd(str(home / "code" / "atlas" / "src")), "atlas")  # git root
+            self.assertEqual(p.from_cwd(str(home / "projects" / "gone" / "lib")), "gone")  # known root, folder deleted
+            self.assertEqual(p.from_cwd(str(home / "clients" / "acme")), "acme")  # configured root
+            self.assertEqual(p.from_cwd(str(home / "projects" / "old-name")), "new-name")
+            self.assertEqual(p.from_cwd(str(home / "scratch")), "scratch")  # a folder in home
+            self.assertIsNone(p.from_cwd(str(home)))
+            self.assertIsNone(p.from_cwd(str(home / "projects")))  # the root itself is not a project
+            self.assertIsNone(p.from_cwd(str(home / "Downloads")))
+            self.assertIsNone(p.from_path("/usr/local/src/linux/Makefile"))  # roots only count under home
+            self.assertIsNone(p.from_path(f"{home}/projects/README.md"))
+            self.assertEqual(p.from_path(f"cd {home}/projects/webshop && npm test"), "webshop")
+            self.assertEqual(p.from_path("~/projects/webshop/x"), "webshop")
+
+    def test_pushback(self):
+        yes = ["no that's not it", "why did you change the readme", "stop asking me", "dont add a gif",
+               "you forgot the tests", "revert that"]
+        no = ["looks great, ship it", "Stop before updating the registry.", "i dont understand this part",
+              "<pasted_content id=\"a\">don't do this, it's wrong</pasted_content>", "x" * 700 + " don't"]
+        for t in yes:
+            self.assertIsNotNone(pushback_trigger(t), t)
+        for t in no:
+            self.assertIsNone(pushback_trigger(t), t)
+
+    def test_limits_and_errors(self):
+        self.assertEqual(limit_window("You've hit your session limit · resets 6pm"), "5h")
+        self.assertEqual(limit_window("You've hit your 5-hour limit · resets 3pm · out of usage credits"), "5h")
+        self.assertEqual(limit_window("You've hit your weekly limit · resets Oct 3"), "weekly")
+        self.assertEqual(limit_window("You're out of usage credits."), "credits")
+        self.assertEqual(error_kind("Can't reach the API server (ENOTFOUND)"), "network")
+        self.assertEqual(error_kind("Overloaded"), "overloaded")
+        self.assertEqual(error_kind("This API key has expired", 401), "auth")
+
+    def test_text(self):
+        self.assertEqual(one_line("cat <<EOF\nline\nEOF"), "cat <<EOF ⏎ line ⏎ EOF")
+        s = Session("s", "x", "p", Projects(Path("/home/x")))
+        s.add_message("user", "human", None, "a" * 25_000)
+        s.add_message("user", "human", None, "see data:image/png;base64," + "A" * 400)
+        self.assertTrue(s.messages[0]["text"].endswith("…[truncated 5,000 chars]"))
+        self.assertEqual(s.messages[1]["text"], "see [base64 data removed]")
+
+    def test_scrub(self):
+        c = Counter()
+        fake = "sk-ant-" + "a1B2" * 10
+        out = scrub(f"key {fake} and ghp_{'x' * 36} and https://bob:hunter22@db.example.com", c)
+        self.assertNotIn(fake, out)
+        self.assertNotIn("hunter22", out)
+        self.assertEqual(c["secrets_redacted"], 3)
+
+    def test_usage_dedupe(self):
+        s = Session("s", "x", "p", Projects(Path("/home/x")))
+        s.add_usage(0, input=1, output=2, key="a")
+        s.add_usage(0, input=1, output=2, key="a")
+        s.add_usage(0, input=0, output=0)  # empty records are skipped
+        self.assertEqual(len(s.usage), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,250 @@
+"""Builds the SQLite index from every source adapter.
+
+Sources are only read. The database is written to a temporary file and renamed over the old one
+at the end, so a failed build leaves the previous index intact. Rebuilding from scratch keeps
+the code simple and the index always consistent with your logs.
+"""
+
+from __future__ import annotations
+
+import importlib
+import os
+import sqlite3
+import sys
+import time
+from collections import Counter
+from collections.abc import Callable, Iterable, Iterator
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+from .config import Config, data_dir
+from .core import iso
+from .sources import Ctx, all_sources
+
+SCHEMA_VERSION = "1"
+
+SCHEMA = """
+CREATE TABLE sessions (
+  id TEXT PRIMARY KEY,
+  source TEXT NOT NULL,            -- claude-code | codex | opencode | ollama | lmstudio | <import source>
+  kind TEXT NOT NULL,              -- main (you drove it) | subagent | review | delegated
+  parent_id TEXT,
+  project TEXT,                    -- folder / repository name, NULL if none
+  project_source TEXT,             -- cwd | inferred (from paths the tools touched) | import
+  cwd TEXT,
+  title TEXT,
+  model TEXT,                      -- most used model
+  provider TEXT,                   -- anthropic | openai | ollama | lmstudio | ...
+  client TEXT,                     -- app or entrypoint that ran it
+  started_at TEXT,                 -- ISO-8601 UTC
+  ended_at TEXT,
+  active_minutes REAL,             -- time the session was busy (gaps over 10 min not counted)
+  n_human INTEGER,                 -- messages you typed
+  n_assistant INTEGER,
+  n_messages INTEGER,
+  n_tool_calls INTEGER,
+  compacted INTEGER NOT NULL DEFAULT 0,
+  n_compactions INTEGER NOT NULL DEFAULT 0,
+  tokens_input INTEGER, tokens_output INTEGER, tokens_cache_read INTEGER,
+  tokens_cache_write INTEGER, tokens_reasoning INTEGER,
+  cost_usd REAL,                   -- only where the tool records it (OpenCode, imports)
+  source_path TEXT                 -- the log file, for reading a full transcript
+);
+CREATE TABLE messages (
+  id INTEGER PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  seq INTEGER NOT NULL,
+  role TEXT NOT NULL,              -- user | assistant | summary
+  author TEXT NOT NULL,            -- human (you typed it) | model | agent (another agent or app wrote it)
+  timestamp TEXT,
+  model TEXT,
+  text TEXT NOT NULL
+);
+CREATE TABLE tool_calls (
+  id INTEGER PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  timestamp TEXT,
+  tool TEXT NOT NULL,
+  command TEXT,                    -- shell command on one line (max 300 chars); output is never stored
+  command_head TEXT,               -- "git push", "npm run", "pytest"
+  target TEXT,                     -- file, url, pattern or query
+  status TEXT NOT NULL,            -- ok | failed | denied | interrupted | unknown
+  denial_kind TEXT,
+  exit_code INTEGER,
+  duration_s REAL
+);
+CREATE TABLE corrections (
+  id INTEGER PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  message_id INTEGER,              -- your message that pushed back
+  prev_assistant_id INTEGER,       -- the assistant message it reacted to
+  timestamp TEXT,
+  kind TEXT NOT NULL,              -- pushback | interrupt | tool_rejected
+  trigger TEXT,
+  theme TEXT,
+  text TEXT
+);
+CREATE TABLE usage (
+  id INTEGER PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  timestamp TEXT,
+  model TEXT,
+  provider TEXT,
+  input INTEGER, output INTEGER, cache_read INTEGER, cache_write INTEGER, reasoning INTEGER,
+  cost REAL
+);
+CREATE TABLE limits (
+  id INTEGER PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  timestamp TEXT,
+  kind TEXT NOT NULL,              -- hit (a limit stopped you) | sample (usage reading) | api_error
+  window TEXT,                     -- 5h | weekly | credits | context | model | ...
+  used_percent REAL,
+  resets_at TEXT,
+  message TEXT
+);
+CREATE TABLE build_info (key TEXT PRIMARY KEY, value TEXT);
+"""
+
+INDEXES = """
+CREATE INDEX messages_session ON messages(session_id, seq);
+CREATE INDEX messages_author ON messages(author, timestamp);
+CREATE INDEX tool_calls_session ON tool_calls(session_id);
+CREATE INDEX tool_calls_head ON tool_calls(command_head, status);
+CREATE INDEX corrections_session ON corrections(session_id);
+CREATE INDEX usage_time ON usage(timestamp);
+CREATE INDEX limits_kind ON limits(kind, timestamp);
+CREATE INDEX sessions_project ON sessions(project, started_at);
+CREATE VIRTUAL TABLE messages_fts USING fts5(
+  text, content='messages', content_rowid='id', tokenize='porter unicode61 remove_diacritics 2'
+);
+INSERT INTO messages_fts(rowid, text) SELECT id, text FROM messages;
+CREATE VIEW human_sessions AS SELECT * FROM sessions WHERE kind = 'main';
+-- Your own time: every message you typed, on one timeline across all tools (parallel sessions don't
+-- double count). Each message is credited with the gap since your previous one, capped at 15 minutes.
+CREATE VIEW human_time AS
+WITH h AS (
+  SELECT m.id AS message_id, m.timestamp, s.id AS session_id, s.source, s.project,
+         (julianday(m.timestamp) - julianday(LAG(m.timestamp) OVER (ORDER BY m.timestamp))) * 86400 AS gap
+  FROM messages m JOIN sessions s ON s.id = m.session_id
+  WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL
+)
+SELECT message_id, timestamp, session_id, source, project, MIN(COALESCE(gap, 0), 900) AS seconds FROM h;
+"""
+
+
+def make_ctx(cfg: Config, home: Path | None = None) -> Ctx:
+    return Ctx(home=str(home or Path.home()), roots=tuple(cfg.roots), aliases=tuple(cfg.aliases.items()),
+               paths=tuple(cfg.paths.items()), imports_dir=str(data_dir() / "imports"))
+
+
+def _run(item: tuple[str, object]) -> list[dict]:
+    modname, job = item
+    return importlib.import_module(modname).parse(job)
+
+
+def _pmap(fn: Callable, items: list, workers: int) -> Iterator:
+    if workers <= 1 or len(items) < 16:
+        yield from map(fn, items)
+        return
+    with ProcessPoolExecutor(workers) as pool:
+        yield from pool.map(fn, items, chunksize=8)
+
+
+def insert(con: sqlite3.Connection, result: dict, totals: Counter):
+    r = result["session"]
+    if con.execute("SELECT 1 FROM sessions WHERE id = ?", (r["id"],)).fetchone():
+        totals["duplicate_sessions"] += 1
+        return
+    cols = list(r)
+    con.execute(f"INSERT INTO sessions ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})", [r[c] for c in cols])
+    ids = {}
+    for m in result["messages"]:
+        cur = con.execute("INSERT INTO messages (session_id, seq, role, author, timestamp, model, text) VALUES (?,?,?,?,?,?,?)",
+                          (r["id"], m["seq"], m["role"], m["author"], m["timestamp"], m.get("model"), m["text"]))
+        ids[m["seq"]] = cur.lastrowid
+    con.executemany(
+        "INSERT INTO tool_calls (session_id, timestamp, tool, command, command_head, target, status, denial_kind,"
+        " exit_code, duration_s) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        [(r["id"], c.get("timestamp"), c["tool"], c.get("command"), c.get("command_head"), c.get("target"),
+          c["status"], c.get("denial_kind"), c.get("exit_code"), c.get("duration_s")) for c in result["tool_calls"]])
+    con.executemany(
+        "INSERT INTO corrections (session_id, message_id, prev_assistant_id, timestamp, kind, trigger, theme, text)"
+        " VALUES (?,?,?,?,?,?,?,?)",
+        [(r["id"], ids.get(c["message_seq"]), ids.get(c["prev_seq"]), c["timestamp"], c["kind"], c["trigger"],
+          c["theme"], c["text"]) for c in result["corrections"]])
+    con.executemany(
+        "INSERT INTO usage (session_id, timestamp, model, provider, input, output, cache_read, cache_write, reasoning, cost)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?)",
+        [(r["id"], u["timestamp"], u["model"], u["provider"], u["input"], u["output"], u["cache_read"],
+          u["cache_write"], u["reasoning"], u["cost"]) for u in result["usage"]])
+    con.executemany(
+        "INSERT INTO limits (session_id, timestamp, kind, window, used_percent, resets_at, message) VALUES (?,?,?,?,?,?,?)",
+        [(r["id"], x["timestamp"], x["kind"], x["window"], x["used_percent"], x["resets_at"], x["message"])
+         for x in result["limits"]])
+    totals.update(result["stats"])
+    totals[f"sessions:{r['source']}"] += 1
+
+
+def build(db: Path, cfg: Config | None = None, home: Path | None = None, workers: int | None = None,
+          quiet: bool = False, results: Iterable[dict] | None = None) -> dict:
+    """Rebuild `db` from all sources (or from `results`, for the demo). Returns build info."""
+    cfg = cfg or Config.load()
+    workers = workers if workers is not None else max(1, (os.cpu_count() or 4) - 1)
+    db.parent.mkdir(parents=True, exist_ok=True)
+    tmp = db.with_name(db.name + ".building")
+    for p in (tmp, Path(str(tmp) + "-journal")):
+        p.unlink(missing_ok=True)
+    con = sqlite3.connect(tmp)
+    con.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;" + SCHEMA)
+    totals: Counter = Counter()
+    t0 = time.time()
+    show = not quiet and sys.stderr.isatty()
+
+    if results is not None:
+        for res in results:
+            insert(con, res, totals)
+    else:
+        ctx = make_ctx(cfg, home)
+        for mod in all_sources():
+            if mod.NAME in cfg.disabled:
+                continue
+            job_list = mod.jobs(ctx)
+            seen: set[str] = set()
+            items = [(mod.__name__, j) for j in job_list]
+            for i, res_list in enumerate(_pmap(_run, items, workers), 1):
+                for res in res_list:
+                    insert(con, res, totals)
+                    seen.add(res["session"]["id"])
+                if show and (i == len(items) or i % max(1, len(items) // 20) == 0):
+                    sys.stderr.write(f"\r  reading {mod.LABEL}: {i}/{len(items)}   ")
+                    sys.stderr.flush()
+            if show and items:
+                sys.stderr.write("\n")
+            if hasattr(mod, "finalize"):
+                for res in mod.finalize(ctx, seen):
+                    insert(con, res, totals)
+
+    con.executescript(INDEXES)
+    info = {"built_at": iso(time.time()), "seconds": f"{time.time() - t0:.1f}", "schema": SCHEMA_VERSION,
+            **{k: str(v) for k, v in sorted(totals.items())}}
+    con.executemany("INSERT INTO build_info VALUES (?, ?)", list(info.items()))
+    con.commit()
+    con.execute("VACUUM")
+    con.close()
+    os.replace(tmp, db)
+    return info
+
+
+def is_stale(db: Path, max_age_minutes: int) -> bool:
+    if not db.exists():
+        return True
+    try:
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        row = con.execute("SELECT value FROM build_info WHERE key = 'schema'").fetchone()
+        con.close()
+    except sqlite3.Error:
+        return True
+    if not row or row[0] != SCHEMA_VERSION:
+        return True
+    return max_age_minutes >= 0 and (time.time() - db.stat().st_mtime) > max_age_minutes * 60

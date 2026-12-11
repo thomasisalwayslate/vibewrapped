@@ -1,0 +1,17 @@
+# vibewrapped
+
+Local CLI and agent skill that indexes AI coding-tool logs into SQLite and reports on how you work.
+
+- Install: `uv sync` (Python 3.12+, no runtime dependencies).
+- Run: `uv run vibewrapped [limits|friction|projects|profile|card|search …]`; add `--demo` for generated data.
+- Test: `uv run python -m unittest discover tests`
+- Lint and types: `uvx ruff check src tests` and `uvx pyright src`
+- Screenshots: `uv run scripts/screenshots.py` (demo data only).
+- Code: adapters in `src/vibewrapped/sources/`, schema in `index.py`, analysis in `insights.py` and
+  `profile.py`, terminal output in `render.py`, cards in `cards.py`, story slides in `story.py`, CLI in `cli.py`, skill in `skills/vibewrapped/SKILL.md`.
+
+Hard limits:
+- Source logs are read-only. Never write, move or compress them; open SQLite sources with `mode=ro`.
+- No runtime dependencies and no network calls.
+- Never commit real conversation data or a built index. Fixtures and screenshots use synthetic data.
+- Keep `skills/vibewrapped/SKILL.md` in step with the CLI's commands and flags.

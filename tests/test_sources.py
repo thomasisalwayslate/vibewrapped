@@ -1,0 +1,272 @@
+"""Each source adapter on a small synthetic log shaped like the real thing.
+
+Run: uv run python -m unittest discover tests
+"""
+
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from vibewrapped.config import Config
+from vibewrapped.index import build
+
+
+def write_jsonl(path: Path, rows: list[dict]):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+
+
+def claude_fixture(home: Path):
+    cwd = str(home / "projects" / "atlas")
+    t = "2026-12-01T10:00:{:02d}.000Z"
+    usage = {"input_tokens": 10, "output_tokens": 50, "cache_read_input_tokens": 1000, "cache_creation_input_tokens": 200}
+    rows = [
+        {"type": "user", "timestamp": t.format(0), "cwd": cwd, "message": {"role": "user", "content": "add a login page"}},
+        # one API response logged as two lines with the same message id: usage must count once
+        {"type": "assistant", "timestamp": t.format(5), "cwd": cwd, "message": {
+            "id": "msg_1", "model": "claude-opus-5-5", "usage": usage, "content": [{"type": "text", "text": "On it."}]}},
+        {"type": "assistant", "timestamp": t.format(6), "cwd": cwd, "message": {
+            "id": "msg_1", "model": "claude-opus-5-5", "usage": usage,
+            "content": [{"type": "tool_use", "id": "tu1", "name": "Bash", "input": {"command": "npm test"}}]}},
+        {"type": "user", "timestamp": t.format(9), "cwd": cwd, "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "tu1", "is_error": True, "content": "Exit code 1\nfailed"}]}},
+        {"type": "user", "timestamp": t.format(20), "cwd": cwd,
+         "message": {"role": "user", "content": "no, don't add a dependency for that"}},
+        {"type": "system", "subtype": "compact_boundary", "timestamp": t.format(30)},
+        {"type": "assistant", "timestamp": t.format(40), "isApiErrorMessage": True, "error": "rate_limit",
+         "message": {"model": "<synthetic>", "content": [{"type": "text", "text": "You've hit your session limit · resets 6pm"}]}},
+        {"type": "user", "timestamp": t.format(50), "message": {"role": "user", "content": "[Request interrupted by user]"}},
+        {"type": "user", "timestamp": t.format(55), "message": {"role": "user", "content": "wrong file, use the other one"}},
+        {"type": "custom-title", "customTitle": "Login page"},
+    ]
+    write_jsonl(home / ".claude" / "projects" / "-x-atlas" / "c1.jsonl", rows)
+    write_jsonl(home / ".claude" / "history.jsonl", [
+        {"sessionId": "c1", "display": "add a login page", "timestamp": 1764583200000, "project": cwd},
+        {"sessionId": "old", "display": "an old prompt", "timestamp": 1764000000000, "project": cwd},
+    ])
+
+
+def codex_fixture(home: Path):
+    t = "2026-12-02T09:00:{:02d}.000Z"
+
+    def tc(sec, total, cached, out, weekly):
+        return {"type": "event_msg", "timestamp": t.format(sec), "payload": {
+            "type": "token_count",
+            "info": {"total_token_usage": {"input_tokens": total - out, "cached_input_tokens": cached,
+                                           "output_tokens": out, "reasoning_output_tokens": 0, "total_tokens": total}},
+            "rate_limits": {"primary": {"used_percent": 40.0, "window_minutes": 300, "resets_at": 1796397610},
+                            "secondary": {"used_percent": weekly, "window_minutes": 10080, "resets_at": 1796912192},
+                            "rate_limit_reached_type": None}}}
+
+    rows = [
+        {"type": "session_meta", "timestamp": t.format(0), "payload": {
+            "id": "11111111-2222-3333-4444-555555555555", "cwd": str(home / "code" / "garden"),
+            "originator": "codex_cli_rs", "model_provider": "openai"}},
+        {"type": "turn_context", "timestamp": t.format(1), "payload": {"model": "gpt-6.1"}},
+        {"type": "event_msg", "timestamp": t.format(2), "payload": {"type": "item_completed", "item": {
+            "type": "UserMessage", "content": [{"type": "text", "text": "why is the build red?"}]}}},
+        {"type": "event_msg", "timestamp": t.format(3), "payload": {"type": "item_completed", "item": {
+            "type": "CommandExecution", "command": ["bash", "-lc", "cargo build"], "exit_code": 101,
+            "status": "failed", "duration": {"secs": 2, "nanos": 0}}}},
+        tc(4, 1000, 600, 100, 99.0),
+        {"type": "event_msg", "timestamp": t.format(5), "payload": {"type": "item_completed", "item": {
+            "type": "AgentMessage", "content": [{"type": "text", "text": "A missing feature flag."}]}}},
+        tc(6, 1500, 900, 150, 100.0),
+        tc(7, 1500, 900, 150, 100.0),  # repeated record: no extra tokens
+    ]
+    write_jsonl(home / ".codex" / "sessions" / "2026" / "12" / "02" /
+                "rollout-2026-12-02T09-00-00-11111111-2222-3333-4444-555555555555.jsonl", rows)
+
+
+def opencode_fixture(home: Path):
+    db = home / ".local" / "share" / "opencode" / "opencode.db"
+    db.parent.mkdir(parents=True)
+    con = sqlite3.connect(db)
+    con.executescript("""
+        CREATE TABLE session (id TEXT PRIMARY KEY, project_id TEXT, parent_id TEXT, directory TEXT, title TEXT,
+                              time_created INTEGER, time_updated INTEGER);
+        CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT, time_created INTEGER, time_updated INTEGER, data TEXT);
+        CREATE TABLE part (id TEXT PRIMARY KEY, message_id TEXT, session_id TEXT, time_created INTEGER,
+                           time_updated INTEGER, data TEXT);
+    """)
+    base = 1764666000000
+    con.execute("INSERT INTO session VALUES ('ses_1', 'p', NULL, ?, 'Local model test', ?, ?)",
+                (str(home / "code" / "pixel"), base, base))
+    msgs = [
+        ("m1", base, {"role": "user", "time": {"created": base}, "model": {"providerID": "ollama", "modelID": "qwen3:14b"}}),
+        ("m2", base + 5000, {"role": "assistant", "time": {"created": base + 5000, "completed": base + 9000},
+                             "providerID": "ollama", "modelID": "qwen3:14b", "cost": 0,
+                             "tokens": {"input": 300, "output": 80, "reasoning": 0, "cache": {"read": 0, "write": 0}}}),
+        ("m3", base + 60000, {"role": "user", "time": {"created": base + 60000}}),
+        ("m4", base + 61000, {"role": "assistant", "time": {"created": base + 61000}, "providerID": "openai",
+                              "modelID": "gpt-6.1", "tokens": {}, "error": {
+                                  "name": "APIError", "data": {"message": "The usage limit has been reached", "statusCode": 429}}}),
+    ]
+    for mid, ts, data in msgs:
+        con.execute("INSERT INTO message VALUES (?, 'ses_1', ?, ?, ?)", (mid, ts, ts, json.dumps(data)))
+    parts = [
+        ("p1", "m1", {"type": "text", "text": "explain what a mutex is"}),
+        ("p2", "m2", {"type": "text", "text": "A mutex is a lock."}),
+        ("p3", "m2", {"type": "tool", "tool": "bash", "state": {"status": "completed", "input": {"command": "go test ./..."},
+                                                                "metadata": {"exit": 1}, "time": {"start": base + 6000, "end": base + 8000}}}),
+        ("p4", "m3", {"type": "text", "text": "try again"}),
+        ("p5", "m3", {"type": "text", "text": "injected context", "synthetic": True}),
+    ]
+    for pid, mid, data in parts:
+        con.execute("INSERT INTO part VALUES (?, ?, 'ses_1', 0, 0, ?)", (pid, mid, json.dumps(data)))
+    con.commit()
+    con.close()
+
+
+def ollama_fixture(home: Path):
+    db = home / "Library" / "Application Support" / "Ollama" / "db.sqlite"
+    db.parent.mkdir(parents=True)
+    con = sqlite3.connect(db)
+    con.executescript("""
+        CREATE TABLE chats (id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', created_at TIMESTAMP);
+        CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT NOT NULL, role TEXT NOT NULL,
+            content TEXT NOT NULL DEFAULT '', thinking TEXT NOT NULL DEFAULT '', model_name TEXT, created_at TIMESTAMP);
+        CREATE TABLE tool_calls (id INTEGER PRIMARY KEY AUTOINCREMENT, message_id INTEGER NOT NULL, type TEXT NOT NULL,
+            function_name TEXT NOT NULL, function_arguments TEXT NOT NULL, function_result TEXT);
+        INSERT INTO chats VALUES ('chat-1', 'Recipe ideas', '2026-12-03 18:00:00');
+        INSERT INTO messages (chat_id, role, content, model_name, created_at) VALUES
+            ('chat-1', 'user', 'what can i cook with leeks?', NULL, '2026-12-03 18:00:01'),
+            ('chat-1', 'assistant', 'Leek soup.', 'llama4:16b', '2026-12-03 18:00:09');
+        INSERT INTO tool_calls (message_id, type, function_name, function_arguments, function_result)
+            VALUES (2, 'function', 'web_search', '{"query": "leek recipes"}', 'ok');
+    """)
+    con.commit()
+    con.close()
+
+
+def lmstudio_fixture(home: Path):
+    p = home / ".lmstudio" / "conversations" / "1764700000000.conversation.json"
+    p.parent.mkdir(parents=True)
+    p.write_text(json.dumps({"name": "Haiku", "createdAt": 1764700000000, "lastUsedModel": {"identifier": "gemma-4-12b"},
+                             "messages": [
+                                 {"versions": [{"type": "singleStep", "role": "user", "content": [{"type": "text", "text": "a haiku about rain"}]}],
+                                  "currentlySelected": 0},
+                                 {"versions": [{"type": "multiStep", "role": "assistant", "steps": [
+                                     {"type": "contentBlock", "content": [{"type": "text", "text": "Soft rain on the roof"}],
+                                      "genInfo": {"indexedModelIdentifier": "gemma-4-12b",
+                                                  "stats": {"promptTokensCount": 12, "predictedTokensCount": 9}}}]}],
+                                  "currentlySelected": 0}]}))
+
+
+class Sources(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.home = Path(cls.tmp.name) / "home"
+        (cls.home / "code" / "garden" / ".git").mkdir(parents=True)
+        claude_fixture(cls.home)
+        codex_fixture(cls.home)
+        opencode_fixture(cls.home)
+        ollama_fixture(cls.home)
+        lmstudio_fixture(cls.home)
+        imports = Path(cls.tmp.name) / "data" / "vibewrapped" / "imports"
+        write_jsonl(imports / "mine.jsonl", [
+            {"session": "s1", "role": "user", "text": "summarize this paper", "timestamp": "2026-12-04T08:00:00Z",
+             "source": "my-script", "project": "thesis"},
+            {"session": "s1", "role": "assistant", "text": "It argues…", "timestamp": "2026-12-04T08:00:05Z",
+             "model": "phi-5", "provider": "lmstudio", "tokens_in": 900, "tokens_out": 120},
+        ])
+        import os
+
+        cls._old_xdg = os.environ.get("XDG_DATA_HOME")
+        os.environ["XDG_DATA_HOME"] = str(Path(cls.tmp.name) / "data")
+        cls.db = Path(cls.tmp.name) / "index.db"
+        cls.info = build(cls.db, Config(), home=cls.home, workers=1, quiet=True)
+        cls.con = sqlite3.connect(cls.db)
+        cls.con.row_factory = sqlite3.Row
+
+    @classmethod
+    def tearDownClass(cls):
+        import os
+
+        cls.con.close()
+        if cls._old_xdg is None:
+            os.environ.pop("XDG_DATA_HOME", None)
+        else:
+            os.environ["XDG_DATA_HOME"] = cls._old_xdg
+        cls.tmp.cleanup()
+
+    def one(self, sql, *args):
+        return self.con.execute(sql, args).fetchone()
+
+    def test_claude_retention_note(self):
+        from vibewrapped.index import make_ctx
+        from vibewrapped.sources import claude_code
+
+        ctx = make_ctx(Config(), home=self.home)
+        settings = self.home / ".claude" / "settings.json"
+        self.assertIn("30 days", claude_code.retention_note(ctx) or "")
+        settings.write_text('{"cleanupPeriodDays": 3650}')
+        try:
+            self.assertIsNone(claude_code.retention_note(ctx))
+        finally:
+            settings.unlink()
+
+    def test_every_source_indexed(self):
+        got = {r[0] for r in self.con.execute("SELECT DISTINCT source FROM sessions")}
+        self.assertEqual(got, {"claude-code", "codex", "opencode", "ollama", "lmstudio", "my-script"})
+
+    def test_claude(self):
+        s = self.one("SELECT * FROM sessions WHERE id = 'c1'")
+        self.assertEqual((s["project"], s["title"], s["model"], s["provider"]), ("atlas", "Login page", "claude-opus-5-5", "anthropic"))
+        self.assertEqual((s["tokens_input"], s["tokens_output"], s["tokens_cache_read"]), (10, 50, 1000))  # counted once
+        self.assertEqual(s["n_compactions"], 1)
+        self.assertEqual(self.one("SELECT status, exit_code, command_head FROM tool_calls WHERE session_id = 'c1'")[:],
+                         ("failed", 1, "npm test"))
+        hit = self.one("SELECT kind, window FROM limits WHERE session_id = 'c1' AND kind = 'hit'")
+        self.assertEqual(tuple(hit), ("hit", "5h"))
+        kinds = [r[0] for r in self.con.execute("SELECT kind FROM corrections WHERE session_id = 'c1' ORDER BY id")]
+        self.assertEqual(kinds, ["pushback", "interrupt"])
+        interrupt = self.one("SELECT text FROM corrections WHERE kind = 'interrupt'")
+        self.assertEqual(interrupt[0], "wrong file, use the other one")  # the explanation typed after stopping
+        # history.jsonl adds sessions whose transcript is gone, not ones already indexed
+        self.assertEqual(self.one("SELECT count(*) FROM sessions WHERE id IN ('c1', 'old')")[0], 2)
+        self.assertEqual(self.one("SELECT client FROM sessions WHERE id = 'old'")[0], "history-only")
+
+    def test_codex(self):
+        s = self.one("SELECT * FROM sessions WHERE source = 'codex'")
+        self.assertEqual((s["project"], s["model"], s["kind"]), ("garden", "gpt-6.1", "main"))  # project from git root
+        self.assertEqual(s["tokens_input"] + s["tokens_cache_read"] + s["tokens_output"], 1500)
+        self.assertEqual(s["tokens_cache_read"], 900)
+        self.assertEqual(self.one("SELECT status, command_head FROM tool_calls WHERE session_id = ?", s["id"])[:],
+                         ("failed", "cargo build"))
+        weekly = self.con.execute("SELECT kind, used_percent FROM limits WHERE session_id = ? AND window = 'weekly'"
+                                  " ORDER BY id", (s["id"],)).fetchall()
+        self.assertEqual([tuple(r) for r in weekly], [("sample", 99.0), ("sample", 100.0), ("hit", None)])
+
+    def test_opencode(self):
+        s = self.one("SELECT * FROM sessions WHERE source = 'opencode'")
+        self.assertEqual((s["project"], s["title"], s["n_human"]), ("pixel", "Local model test", 2))
+        self.assertEqual(self.one("SELECT provider, input, output FROM usage WHERE session_id = 'ses_1'")[:], ("ollama", 300, 80))
+        self.assertEqual(self.one("SELECT status FROM tool_calls WHERE session_id = 'ses_1'")[0], "failed")  # exit 1
+        self.assertEqual(self.one("SELECT kind, window FROM limits WHERE session_id = 'ses_1'")[:], ("hit", "usage"))
+        texts = [r[0] for r in self.con.execute("SELECT text FROM messages WHERE session_id = 'ses_1' AND role = 'user'")]
+        self.assertNotIn("injected context", " ".join(texts))
+
+    def test_ollama_lmstudio_import(self):
+        s = self.one("SELECT * FROM sessions WHERE source = 'ollama'")
+        self.assertEqual((s["title"], s["model"], s["n_human"], s["n_tool_calls"]), ("Recipe ideas", "llama4:16b", 1, 1))
+        s = self.one("SELECT * FROM sessions WHERE source = 'lmstudio'")
+        self.assertEqual((s["title"], s["model"], s["tokens_input"], s["tokens_output"]), ("Haiku", "gemma-4-12b", 12, 9))
+        s = self.one("SELECT * FROM sessions WHERE source = 'my-script'")
+        self.assertEqual((s["project"], s["provider"], s["tokens_input"]), ("thesis", "lmstudio", 900))
+
+    def test_human_time_view(self):
+        n = self.one("SELECT count(*) FROM human_time")[0]
+        self.assertEqual(n, self.one("SELECT count(*) FROM messages m JOIN sessions s ON s.id = m.session_id "
+                                     "WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL")[0])
+
+    def test_search_index(self):
+        rows = self.con.execute("SELECT rowid FROM messages_fts WHERE messages_fts MATCH 'mutex'").fetchall()
+        self.assertTrue(rows)
+
+
+if __name__ == "__main__":
+    unittest.main()

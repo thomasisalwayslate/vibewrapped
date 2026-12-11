@@ -1,0 +1,21 @@
+{
+  "name": "vibewrapped",
+  "owner": {
+    "name": "thomasisalwayslate"
+  },
+  "metadata": {
+    "description": "vibewrapped: see how you work with AI, and let your agents learn it too.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "vibewrapped",
+      "description": "Search and analyse your own AI coding history: decisions, usage limits, friction and a working-style profile.",
+      "version": "0.1.0",
+      "author": {
+        "name": "thomasisalwayslate"
+      },
+      "source": "./"
+    }
+  ]
+}

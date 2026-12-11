@@ -1,0 +1,171 @@
+"""Reports, profile and CLI on the generated demo history."""
+
+import contextlib
+import io
+import json
+import os
+import sqlite3
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from unittest import mock
+
+from vibewrapped import cli, insights, profile, render, story
+from vibewrapped.demo import DEMO_END, demo_results
+from vibewrapped.index import build
+
+
+class Reports(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.env = mock.patch.dict(os.environ, {"XDG_DATA_HOME": str(Path(cls.tmp.name) / "data"),
+                                               "XDG_CONFIG_HOME": str(Path(cls.tmp.name) / "config"), "NO_COLOR": "1"})
+        cls.env.start()
+        cls.db = Path(cls.tmp.name) / "demo.db"
+        build(cls.db, results=demo_results(), quiet=True)
+        cls.con = insights.open_db(cls.db)
+        cls.sc = insights.Scope(cls.con, days=365, today=DEMO_END)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.con.close()
+        cls.env.stop()
+        cls.tmp.cleanup()
+
+    def run_cli(self, *argv) -> str:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            cli.main([*argv, "--db", str(self.db), "--no-refresh", "--no-color"])
+        return buf.getvalue()
+
+    def test_overview(self):
+        d = insights.overview(self.sc)
+        self.assertGreater(d["sessions"], 100)
+        self.assertGreater(d["hours"], 50)
+        self.assertLessEqual(d["active_days"], 365)
+        self.assertGreaterEqual(d["longest_streak"], d["current_streak"])
+        self.assertAlmostEqual(sum(s["share"] for s in d["sources"]), 1.0, places=3)
+        self.assertGreater(d["tokens"]["local"], 0)
+        text = render.overview(render.Style(False), d)
+        self.assertIn("Hours at the keys", text)
+        self.assertIn("Mon", text)
+
+    def test_period_filter(self):
+        short = insights.overview(insights.Scope(self.con, days=7, today=DEMO_END))
+        self.assertLess(short["prompts"], insights.overview(self.sc)["prompts"])
+        self.assertLessEqual(short["active_days"], 7)
+
+    def test_limits_friction_projects(self):
+        lim = insights.limits(self.sc)
+        self.assertGreater(lim["hits_total"], 0)
+        self.assertTrue(lim["notes"])
+        self.assertTrue(any(w["window"] == "weekly" for w in lim["windows"]))
+        fr = insights.friction(self.sc)
+        self.assertGreater(fr["pushbacks"], 0)
+        self.assertNotEqual(fr["themes"][0]["theme"], "other")
+        rows = insights.projects(self.sc)
+        self.assertEqual(rows[0]["hours"], max(r["hours"] for r in rows))
+
+    def test_profile(self):
+        sig = profile.signals(self.sc)
+        self.assertTrue(sig["enough_data"])
+        rules = profile.adaptations(sig)
+        self.assertTrue(rules)
+        self.assertTrue(all(r["rule"] and r["why"] for r in rules))
+        md = profile.markdown(sig, rules)
+        self.assertIn("## Adapt to me", md)
+        self.assertIn(profile.OWN_WORDS_START, md)
+
+    def test_profile_keeps_own_words(self):
+        path = Path(self.tmp.name) / "profile.md"
+        self.run_cli("profile", "--write", str(path), "--all")
+        text = path.read_text().replace("- What derails me:", "- What derails me: surprise refactors")
+        path.write_text(text)
+        self.run_cli("profile", "--write", str(path), "--all")
+        self.assertIn("surprise refactors", path.read_text())
+
+    def test_cli_views(self):
+        for view in ("stats", "limits", "friction", "projects", "profile", "card"):
+            out = self.run_cli(view, "--all")
+            self.assertIn("vibewrapped", out, view)
+            self.assertNotIn("\x1b[", out, view)  # --no-color
+        card = self.run_cli("card", "--all")
+        for name in ("atlas-api", "garden-app"):
+            self.assertNotIn(name, card)  # the card never shows project names
+
+    def test_cli_json_and_search(self):
+        d = json.loads(self.run_cli("stats", "--json", "--all"))
+        self.assertIn("daily_hours", d)
+        hits = json.loads(self.run_cli("search", "mutex", "--json"))
+        self.assertTrue(hits)
+        self.assertIn("[", hits[0]["hit"])
+        shown = json.loads(self.run_cli("show", hits[0]["session_id"], str(hits[0]["seq"]), "--json"))
+        self.assertTrue(shown["messages"])
+        rows = json.loads(self.run_cli("sql", "SELECT count(*) AS n FROM sessions", "--json"))
+        self.assertGreater(rows[0]["n"], 0)
+
+    def test_sql_is_read_only(self):
+        with self.assertRaises(sqlite3.OperationalError):
+            self.run_cli("sql", "DELETE FROM sessions")
+
+    def _story(self, days):
+        sc = insights.Scope(self.con, days=days, today=DEMO_END)
+        sig = profile.signals(sc)
+        return story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig,
+                             profile.adaptations(sig))
+
+    def test_wrapped_periods(self):
+        units = {1: "hour", 7: "day", 30: "day", 90: "week", 365: "month"}
+        for days, unit in units.items():
+            x = self._story(days)
+            self.assertEqual(x["chart"]["unit"], unit, days)
+            self.assertEqual(x["period"]["days"], days)
+        self.assertEqual(self._story(365)["period"]["big"], "2026")
+        self.assertEqual(self._story(7)["period"]["big"], "This week")
+        self.assertEqual(self._story(1)["period"]["big"], DEMO_END.strftime("%A"))
+
+    def test_wrapped_writes_slides_and_page(self):
+        with tempfile.TemporaryDirectory() as out:
+            self.run_cli("wrapped", "--all", "--no-open", "--out", out)
+            svgs = sorted(Path(out).glob("slide-*.svg"))
+            self.assertEqual(len(svgs), 7)
+            for f in svgs:
+                ET.fromstring(f.read_text())  # well-formed
+            page = (Path(out) / "index.html").read_text()
+            self.assertEqual(page.count("data:image/svg+xml;base64,"), 7)
+
+    def test_wrapped_never_shows_projects_or_prompts(self):
+        x = self._story(365)
+        text = "\n".join(s.svg() for s in story.slides(x))
+        for (project,) in self.con.execute("SELECT DISTINCT project FROM sessions WHERE project IS NOT NULL"):
+            self.assertNotIn(project, text)
+        for (msg,) in self.con.execute("SELECT text FROM messages WHERE author = 'human' AND length(text) > 25 "
+                                       "LIMIT 200"):
+            self.assertNotIn(msg[:25], text)
+
+    def test_flags_before_or_after_command(self):
+        p = cli._parser()
+        for argv in (["--demo", "--days", "7", "limits"], ["limits", "--demo", "--days", "7"]):
+            args = p.parse_args(argv)
+            self.assertEqual((args.cmd, args.demo, args.days), ("limits", True, 7))
+        self.assertFalse(p.parse_args(["limits"]).demo)
+        self.assertEqual(p.parse_args(["--week", "limits"]).period, "week")
+        self.assertEqual(p.parse_args(["wrapped", "--today"]).period, "today")
+
+    def test_skill_install(self):
+        home = Path(self.tmp.name) / "skillhome"
+        (home / ".claude").mkdir(parents=True)
+        (home / ".codex").mkdir()
+        with mock.patch("pathlib.Path.home", return_value=home):
+            out = self.run_cli("skill", "install")
+            again = self.run_cli("skill", "install")
+        self.assertTrue((home / ".claude" / "skills" / "vibewrapped" / "SKILL.md").exists())
+        self.assertTrue((home / ".codex" / "skills" / "vibewrapped" / "SKILL.md").exists())
+        self.assertIn("installed", out)
+        self.assertIn("unchanged", again)
+
+
+if __name__ == "__main__":
+    unittest.main()

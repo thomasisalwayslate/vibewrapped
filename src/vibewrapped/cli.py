@@ -1,0 +1,343 @@
+"""vibewrapped: see how you work with AI.
+
+  vibewrapped                     your overview: activity, streaks, tools, models, tokens
+  vibewrapped limits              where usage limits, context and errors slow you down
+  vibewrapped friction            what you correct, interrupt and reject, failing commands
+  vibewrapped projects            where your hours go
+  vibewrapped profile [--write]   how you work, and how an AI could adapt to you
+  vibewrapped card                a shareable summary with no project names or text
+  vibewrapped wrapped             story slides to share as images (--today, --week, --month, --year)
+  vibewrapped search QUERY        find anything you or an AI said
+  vibewrapped show SESSION [SEQ]  read part of a past conversation
+  vibewrapped sources             which tools were found, and where
+  vibewrapped index               rebuild the index now
+  vibewrapped skill install       install the agent skill for Claude Code, Codex and OpenCode
+  vibewrapped sql "SELECT …"      query the index directly (read-only)
+
+Every report takes --today, --week, --month, --year, --days N or --all.
+
+Everything stays on this computer. Logs are only read; the index lives in
+~/.local/share/vibewrapped/ and can be deleted at any time.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sqlite3
+import sys
+import webbrowser
+from datetime import date
+from importlib import resources
+from pathlib import Path
+
+from . import __version__, cards, insights, profile, render, story
+from .config import Config, config_path, data_dir, default_db
+from .index import build, is_stale, make_ctx
+from .sources import all_sources
+
+PERIODS = {"today": 1, "week": 7, "month": 30, "year": 365}
+DEFAULT_DAYS = {"overview": 365, "card": 365, "wrapped": 365, "limits": 30, "friction": 90, "projects": 30, "profile": 180}
+
+
+def _common(default=None) -> argparse.ArgumentParser:
+    common = argparse.ArgumentParser(add_help=False, argument_default=default)
+    g = common.add_argument_group("scope")
+    g.add_argument("--days", type=int, help="look back this many days (default depends on the view)")
+    for flag, n in PERIODS.items():
+        g.add_argument(f"--{flag}", dest="period", action="store_const", const=flag,
+                       help=f"{'just today' if n == 1 else f'the last {n} days'}")
+    g.add_argument("--all", action="store_true", help="all time")
+    g.add_argument("--source", help="only one tool, e.g. claude-code, codex, opencode")
+    g.add_argument("--project", help="only one project")
+    o = common.add_argument_group("output")
+    o.add_argument("--json", action="store_true", help="machine-readable output (for agents and scripts)")
+    o.add_argument("--no-color", action="store_true")
+    i = common.add_argument_group("index")
+    i.add_argument("--db", type=Path, help="index location (default ~/.local/share/vibewrapped/vibewrapped.db)")
+    i.add_argument("--refresh", action="store_true", help="rebuild the index first")
+    i.add_argument("--no-refresh", action="store_true", help="never rebuild automatically")
+    i.add_argument("--demo", action="store_true", help="use generated sample data instead of your history")
+    return common
+
+
+def _parser() -> argparse.ArgumentParser:
+    # Flags work before or after the command; subcommands only set the ones given to them.
+    top, common = _common(), _common(argparse.SUPPRESS)
+
+    ap = argparse.ArgumentParser(prog="vibewrapped", description=__doc__, parents=[top],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--version", action="version", version=f"vibewrapped {__version__}")
+    sub = ap.add_subparsers(dest="cmd", metavar="")
+    for name, hlp in [("stats", "overview (same as no command)"), ("limits", "usage limits, context and errors"),
+                      ("friction", "corrections, interrupts, failing commands"), ("projects", "time per project"),
+                      ]:
+        sub.add_parser(name, parents=[common], help=hlp)
+    p = sub.add_parser("card", parents=[common], help="shareable summary")
+    p.add_argument("--style", choices=[*cards.STYLES, "all"], default=cards.STYLES[0],
+                   help=f"look of the card (default {cards.STYLES[0]}; 'all' shows every style)")
+    p = sub.add_parser("wrapped", parents=[common], help="story slides for any period, as images")
+    p.add_argument("--out", type=Path, help="folder to write to (default ~/.local/share/vibewrapped/wrapped/…)")
+    p.add_argument("--png", action="store_true", help="also save PNGs (uses Chrome, Edge or Chromium if installed)")
+    p.add_argument("--no-open", action="store_true", help="don't open the slides in your browser")
+    p = sub.add_parser("profile", parents=[common], help="working-style profile")
+    p.add_argument("--write", nargs="?", const="", metavar="PATH",
+                   help="save it as markdown (default ~/.local/share/vibewrapped/profile.md)")
+    p = sub.add_parser("search", parents=[common], help="full-text search")
+    p.add_argument("query", nargs="+")
+    p.add_argument("--me", action="store_true", help="only what you typed")
+    p.add_argument("--ai", action="store_true", help="only what the AI answered")
+    p.add_argument("--limit", type=int, default=15)
+    p = sub.add_parser("show", parents=[common], help="read part of a conversation")
+    p.add_argument("session")
+    p.add_argument("seq", nargs="?", type=int, default=0)
+    p.add_argument("--after", type=int, default=8)
+    sub.add_parser("sources", parents=[common], help="list detected tools")
+    sub.add_parser("index", parents=[common], help="rebuild the index")
+    p = sub.add_parser("skill", parents=[common], help="install the agent skill")
+    p.add_argument("action", choices=["install", "print"])
+    p.add_argument("--target", action="append", choices=["claude", "codex", "opencode", "agents"],
+                   help="where to install (default: every tool found)")
+    p = sub.add_parser("sql", parents=[common], help="run a read-only SQL query")
+    p.add_argument("query")
+    return ap
+
+
+def _db_path(args) -> Path:
+    if args.demo:
+        return data_dir() / "demo.db"
+    return args.db or default_db()
+
+
+def _ensure_index(args, cfg: Config) -> Path:
+    db = _db_path(args)
+    if args.demo:
+        if not db.exists() or is_stale(db, -1) or args.refresh:
+            from .demo import demo_results
+
+            build(db, cfg, results=demo_results(), quiet=True)
+        return db
+    if args.refresh or (not args.no_refresh and is_stale(db, cfg.max_age_minutes)):
+        if sys.stderr.isatty() and not args.json:
+            sys.stderr.write("  indexing your AI history…\n")
+        info = build(db, cfg, quiet=args.json)
+        n = sum(int(v) for k, v in info.items() if k.startswith("sessions:"))
+        if sys.stderr.isatty() and not args.json:
+            sys.stderr.write(f"  indexed {n:,} sessions in {float(info['seconds']):.0f}s\n")
+    elif not db.exists():
+        raise SystemExit(f"No index at {db}. Run `vibewrapped index`.")
+    return db
+
+
+def _scope(args, con, view: str) -> insights.Scope:
+    period = getattr(args, "period", None)
+    days = None if args.all else (args.days or PERIODS.get(period or "") or DEFAULT_DAYS.get(view, 365))
+    today = None
+    if args.demo:
+        row = con.execute("SELECT max(timestamp) FROM messages").fetchone()
+        today = date.fromisoformat(row[0][:10]) if row and row[0] else None
+    return insights.Scope(con, days=days, source=args.source, project=args.project, today=today)
+
+
+def _print_json(obj):
+    print(json.dumps(obj, indent=2, ensure_ascii=False, default=str))
+
+
+def _skill_text() -> str:
+    try:
+        return (resources.files("vibewrapped") / "skill" / "SKILL.md").read_text()
+    except (FileNotFoundError, ModuleNotFoundError, NotADirectoryError):
+        return (Path(__file__).resolve().parents[2] / "skills" / "vibewrapped" / "SKILL.md").read_text()
+
+
+def _skill_install(targets: list[str] | None) -> list[str]:
+    home = Path.home()
+    dirs = {"claude": home / ".claude" / "skills", "codex": home / ".codex" / "skills",
+            "opencode": home / ".config" / "opencode" / "skills", "agents": home / ".agents" / "skills"}
+    if not targets:
+        targets = [t for t, parent in (("claude", home / ".claude"), ("codex", home / ".codex")) if parent.exists()]
+        # OpenCode also reads ~/.claude/skills; only add its own folder when Claude Code isn't installed.
+        if (home / ".config" / "opencode").exists() and "claude" not in targets:
+            targets.append("opencode")
+        targets = targets or ["agents"]
+    text, done = _skill_text(), []
+    for t in targets:
+        dest = dirs[t] / "vibewrapped" / "SKILL.md"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        state = "unchanged" if dest.exists() and dest.read_text() == text else ("updated" if dest.exists() else "installed")
+        if state != "unchanged":
+            dest.write_text(text)
+        done.append(f"{state:9} {dest}")
+    return done
+
+
+def main(argv: list[str] | None = None):
+    args = _parser().parse_args(argv)
+    cmd = args.cmd or "stats"
+    st = render.Style(False if args.no_color or args.json else None)
+    cfg = Config.load()
+
+    if cmd == "skill":
+        if args.action == "print":
+            print(_skill_text())
+            return
+        for line in _skill_install(args.target):
+            print("  " + line)
+        print("  Restart your agent, then ask it things like “what did we decide about auth last week?”")
+        return
+    if cmd == "sources":
+        ctx = make_ctx(cfg)
+        rows = []
+        for mod in all_sources():
+            locs = mod.locations(ctx)
+            rows.append({"source": mod.NAME, "label": mod.LABEL, "found": bool(locs), "disabled": mod.NAME in cfg.disabled,
+                         "locations": [str(p) for p in locs]})
+        if args.json:
+            _print_json(rows)
+            return
+        print()
+        for r in rows:
+            mark = st.fg(render.RAMP[3], "●") if r["found"] and not r["disabled"] else st.dim("○")
+            where = ", ".join(r["locations"]) if r["found"] else "not found"
+            print(f"  {mark} {r['label'].ljust(26)} {st.dim(where)}" + (st.dim("  (disabled)") if r["disabled"] else ""))
+        print(st.dim(f"\n  index   {default_db()}\n  config  {config_path()}" + ("" if config_path().exists() else " (none)")))
+        print(st.dim(f"  imports {data_dir() / 'imports'}/*.jsonl\n"))
+        for mod in all_sources():
+            note = getattr(mod, "retention_note", lambda _ctx: None)(ctx)
+            if note:
+                print(render.fit("  " + st.fg(render.WARN, "!") + " " + note + "\n"))
+        return
+    if cmd == "index":
+        db = _db_path(args)
+        if args.demo:
+            from .demo import demo_results
+
+            info = build(db, cfg, results=demo_results(), quiet=True)
+        else:
+            info = build(db, cfg, quiet=args.json)
+        if args.json:
+            _print_json(info)
+        else:
+            counts = ", ".join(f"{k.split(':', 1)[1]} {int(v):,}" for k, v in info.items() if k.startswith("sessions:"))
+            print(f"  indexed {counts or 'nothing'} in {float(info['seconds']):.0f}s → {db}")
+            if int(info.get("secrets_redacted", 0)):
+                print(st.dim(f"  masked {info['secrets_redacted']} key-like strings"))
+        return
+
+    db = _ensure_index(args, cfg)
+    con = insights.open_db(db)
+    try:
+        _report(cmd, args, con, st)
+    except BrokenPipeError:
+        pass
+    finally:
+        con.close()
+
+
+def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
+    if cmd == "stats":
+        d = insights.overview(_scope(args, con, "overview"))
+        _print_json(d) if args.json else print(render.overview(st, d))
+    elif cmd == "limits":
+        sc = _scope(args, con, "limits")
+        d = insights.limits(sc)
+        _print_json(d) if args.json else print(render.limits(st, d, {"days": sc.days}))
+    elif cmd == "friction":
+        sc = _scope(args, con, "friction")
+        d = insights.friction(sc)
+        _print_json(d) if args.json else print(render.friction(st, d, {"days": sc.days}))
+    elif cmd == "projects":
+        sc = _scope(args, con, "projects")
+        d = insights.projects(sc)
+        _print_json(d) if args.json else print(render.projects(st, d, {"days": sc.days}))
+    elif cmd == "profile":
+        sc = _scope(args, con, "profile")
+        sig = profile.signals(sc)
+        rules = profile.adaptations(sig)
+        if args.write is not None:
+            path = Path(args.write).expanduser() if args.write else data_dir() / "profile.md"
+            if args.demo and not args.write:
+                path = data_dir() / "demo-profile.md"
+            text = profile.markdown(sig, rules, profile.read_own_words(path))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+            if args.json:
+                _print_json({"path": str(path), "signals": sig, "adaptations": rules})
+            else:
+                print(render.profile(st, sig, rules))
+                print(f"  Saved to {path}. Fill in “In my own words”; it is kept when you run this again.\n")
+            return
+        _print_json({"signals": sig, "adaptations": rules}) if args.json else print(render.profile(st, sig, rules))
+    elif cmd == "card":
+        sc = _scope(args, con, "card")
+        d, lim, fr = insights.overview(sc), insights.limits(sc), insights.friction(sc)
+        sig = profile.signals(sc)
+        if args.json:
+            _print_json({"hours": d["hours"], "active_days": d["active_days"], "sessions": d["sessions"],
+                         "prompts": d["prompts"], "tokens": d["tokens"]["total"],
+                         "sources": [{"source": s["source"], "share": s["share"]} for s in d["sources"]],
+                         "longest_streak": d["longest_streak"], "limit_hits": lim["hits_total"],
+                         "pushback_rate": fr["pushback_rate"]})
+        else:
+            for style in cards.STYLES if args.style == "all" else [args.style]:
+                print(cards.render(style, st, d, lim, fr, sig))
+    elif cmd == "wrapped":
+        sc = _scope(args, con, "wrapped")
+        sig = profile.signals(sc)
+        x = story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig,
+                          profile.adaptations(sig))
+        tag = re.sub(r"[^a-z0-9]+", "-", x["period"]["tag"].lower()).strip("-")
+        out = args.out or data_dir() / "wrapped" / f"{tag}-{x['period']['end']}"
+        paths = story.write(x, out)
+        pngs = story.to_png(paths["slides"]) if args.png else []
+        if args.json:
+            _print_json({**paths, "pngs": pngs, "story": x})
+            return
+        print(f"\n  {st.accent('✦')} {st.bold(x['period']['big'])} wrapped: {len(paths['slides'])} slides")
+        print(f"  {st.dim(paths['page'])}")
+        if args.png:
+            print(f"  {len(pngs)} PNGs saved next to it" if pngs else
+                  "  No Chrome, Edge or Chromium found for PNGs; use “Save all as PNG” on the page instead.")
+        print()
+        if not args.no_open:
+            webbrowser.open(Path(paths["page"]).as_uri())
+    elif cmd == "search":
+        who = "me" if args.me else "ai" if args.ai else "all"
+        q = " ".join(args.query)
+        rows = insights.search(con, q, args.limit, who, args.source)
+        if args.json:
+            for r in rows:
+                r["hit"] = (r["hit"] or "").replace("\x01", "[").replace("\x02", "]")
+            _print_json(rows)
+        else:
+            print(render.search(st, rows, q))
+    elif cmd == "show":
+        rows = insights.session_excerpt(con, args.session, args.seq, before=3, after=args.after)
+        meta = con.execute("SELECT source, project, title, started_at, source_path FROM sessions WHERE id = ?",
+                           (args.session,)).fetchone()
+        if args.json:
+            _print_json({"session": dict(meta) if meta else None, "messages": rows})
+            return
+        if not meta:
+            raise SystemExit(f"No session {args.session}")
+        print(f"\n  {st.bold(meta['title'] or args.session)}  {st.dim(' · '.join(x for x in (meta['source'], meta['project'], (meta['started_at'] or '')[:10]) if x))}\n")
+        for m in rows:
+            who = st.accent("you") if m["author"] == "human" else (st.dim("ai ") if m["role"] == "assistant" else st.dim("···"))
+            text = m["text"] if len(m["text"]) < 1500 else m["text"][:1500] + " …"
+            print(f"  {st.dim(str(m['seq']).rjust(4))} {who}  " + text.replace("\n", "\n            "))
+        print(st.dim(f"\n  full transcript: {meta['source_path']}\n"))
+    elif cmd == "sql":
+        cur = con.execute(args.query)
+        cols = [c[0] for c in cur.description or []]
+        rows = cur.fetchall()
+        if args.json:
+            _print_json([dict(zip(cols, r, strict=True)) for r in rows])
+        else:
+            print("\t".join(cols))
+            for r in rows:
+                print("\t".join("" if v is None else str(v) for v in r))
+
+
+if __name__ == "__main__":
+    main()

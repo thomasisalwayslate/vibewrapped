@@ -1,0 +1,225 @@
+# vibewrapped
+
+**Your AI coding, wrapped.** One command shows how you actually work with Claude Code, Codex,
+OpenCode and local models: where your hours go, how usage limits and context windows slow you
+down, what you keep correcting. Then it teaches your AI how *you* think, so it adapts to you.
+
+Everything runs on your machine, from the logs your tools already keep. No account, no
+telemetry, no network calls.
+
+```bash
+uvx vibewrapped wrapped --week     # or --today, --month, --year
+```
+
+<p align="center"><img src="design/screenshots/wrapped/slide-1.svg" alt="intro slide: 2026, your year in AI, wrapped" width="200"> <img src="design/screenshots/wrapped/slide-2.svg" alt="hours slide: 829 hours with a monthly chart" width="200"> <img src="design/screenshots/wrapped/slide-3.svg" alt="tools slide: your most used tool and model" width="200"> <img src="design/screenshots/wrapped/slide-4.svg" alt="limits slide: you hit the wall 31 times" width="200"></p>
+<p align="center"><img src="design/screenshots/wrapped/slide-5.svg" alt="prompting slide: your typical prompt is 5 words" width="200"> <img src="design/screenshots/wrapped/slide-6.svg" alt="archetype slide: the Night-Shift Orchestrator and how your AI should work with you" width="200"> <img src="design/screenshots/wrapped/slide-7.svg" alt="share card with every key number" width="200"></p>
+
+```bash
+uvx vibewrapped
+```
+
+<p align="center"><img src="design/screenshots/overview.svg" alt="vibewrapped overview: activity heatmap, hours, streaks, tools, models and tokens" width="820"></p>
+
+<sub>All screenshots use `--demo` data.</sub>
+
+## Why
+
+AI tools show you a token count. They don't show you *how you work*:
+
+- **Where do my hours go?** Per project, per tool, per hour of the day, measured from your own
+  messages instead of guessed.
+- **What is holding me back?** How often you hit the 5-hour or weekly limit, how long you were
+  stuck afterwards, whether you switched tools, how often sessions ran out of context.
+- **What do I keep fixing?** The things you push back on most ("too much", "I said only…",
+  "you forgot the tests"), with your own words as examples, ready to become rules.
+- **How do I think?** A working-style profile your agents can read, so they explain things the way
+  you need, stop over-building, and know you're juggling five sessions at once.
+
+## Install
+
+```bash
+uv tool install vibewrapped     # or: pipx install vibewrapped
+vibewrapped skill install       # lets Claude Code, Codex and OpenCode use it
+```
+
+Python 3.12+, no dependencies. `uvx vibewrapped` runs it without installing.
+
+## What you get
+
+### `vibewrapped limits`: what your usage limits cost you
+
+<img src="design/screenshots/limits.svg" alt="vibewrapped limits: hits, time blocked, window readings, context compactions and advice" width="820">
+
+Limit hits per tool and window, the time until you got going again, whether you switched to
+another tool, the hours they usually land in, how full each window got on a typical day, how
+often sessions ran out of context, and API errors. Ends with a few plain rules of thumb.
+
+### `vibewrapped friction`: what you keep correcting
+
+<img src="design/screenshots/friction.svg" alt="vibewrapped friction: pushback rate, themes with examples, failing commands" width="820">
+
+### `vibewrapped profile`: how you work, and how an AI should adapt
+
+<img src="design/screenshots/profile.svg" alt="vibewrapped profile: writing style, rhythm, steering and suggested adaptations" width="820">
+
+`vibewrapped profile --write` saves it as Markdown (`~/.local/share/vibewrapped/profile.md`) with an
+**In my own words** section for what numbers can't see: what helps you focus, what derails you,
+how you like information. That section is kept every time the profile is regenerated.
+
+Point your agents at it and they start from how you work instead of from scratch. For Claude
+Code, add one line to `~/.claude/CLAUDE.md`:
+
+```
+@~/.local/share/vibewrapped/profile.md
+```
+
+For Codex, OpenCode and others, paste the **Adapt to me** list into your global `AGENTS.md`.
+
+> **For neurodivergent people.** If you're ADHD, autistic, dyslexic or simply wired differently,
+> you have probably spent a lot of prompts re-explaining how you need things. The profile turns
+> your patterns into instructions ("answer each ask in order", "one question at a time", "explain
+> the why in plain words"). The skill can interview you, one question at a time and every
+> question skippable, to add your own words. It describes behaviour, never labels: what you share
+> about yourself is up to you, and it stays on your machine.
+
+### `vibewrapped wrapped`: your story, any period
+
+Not a once-a-year thing: `--today`, `--week`, `--month`, `--year`, `--days 90` or `--all`. Charts
+adapt to the period (hours of the day, days of the week, months of the year), and slides that need
+more data are skipped when there isn't enough.
+
+It writes one SVG per slide plus a page that opens in your browser, with **Save PNG**, **Copy** and
+**Save all** buttons (1080×1920, the story format). Add `--png` to save PNGs straight away if
+Chrome, Edge or Chromium is installed. Nothing on a slide names a project or quotes a prompt.
+
+Or just ask your agent: "make my vibewrapped for this week".
+
+### `vibewrapped card`: share it
+
+Six looks, all without project names or message text. Screenshot one, post it.
+`--style wrapped` is the default; `--style all` shows every one.
+
+| `character` | `receipt` |
+|---|---|
+| <img src="design/screenshots/card-character.svg" alt="character card: archetype, six stat bars, signature move and nemesis" width="400"> | <img src="design/screenshots/card-receipt.svg" alt="receipt card: itemised totals and a barcode of your year" width="400"> |
+| **`tiles`** | **`heatmap`** |
+| <img src="design/screenshots/card-tiles.svg" alt="tiles card: time, tools, limits and you" width="400"> | <img src="design/screenshots/card-heatmap.svg" alt="heatmap card: a year of activity" width="400"> |
+
+Your archetype ("The Night-Shift Orchestrator", "The Daylight Deep Diver"…) comes from when you work,
+how many projects you juggle and how you prompt. It's a bit of fun, built from behaviour only.
+
+### And
+
+| Command | |
+|---|---|
+| `vibewrapped projects` | hours, sessions and tools per project |
+| `vibewrapped search "rate limiting"` | full-text search over everything you and your AI ever said (`--me`, `--ai`) |
+| `vibewrapped show <session> <n>` | read a past conversation around one message |
+| `vibewrapped sources` | which tools were found, and where |
+| `vibewrapped sql "SELECT …"` | query the index directly (read-only) |
+
+Every report takes `--today`, `--week`, `--month`, `--year`, `--days N`, `--all`, `--source codex`, `--project NAME` and `--json`.
+
+## Ask your agent
+
+After `vibewrapped skill install`, your agent can use your history itself:
+
+- "What did we decide about the auth flow last week?"
+- "Did we already try fixing this with a retry?"
+- "Why do I keep hitting my Claude limit, and what should I change?"
+- "Turn my vibewrapped friction into rules for my AGENTS.md."
+- "Build my vibewrapped profile and interview me for the rest."
+- "Write my standup from yesterday's sessions."
+- "Make my vibewrapped for this month and give me the images."
+
+The skill is a plain [`SKILL.md`](skills/vibewrapped/SKILL.md). It's installed to `~/.claude/skills`
+(Claude Code, and OpenCode, which reads that folder too) and `~/.codex/skills`. Claude Code users
+can also install it as a plugin:
+
+```
+/plugin marketplace add thomasisalwayslate/vibewrapped
+/plugin install vibewrapped@vibewrapped
+```
+
+## Supported tools
+
+| Tool | Reads | Notes |
+|---|---|---|
+| **Claude Code** | `~/.claude/projects`, `~/.claude/history.jsonl` | sessions, subagents, tokens, limit hits, compactions |
+| **Codex** (CLI, IDE, app) | `~/.codex/sessions`, `archived_sessions`, `state_*.sqlite` | tokens, 5-hour and weekly window readings |
+| **OpenCode** | `~/.local/share/opencode/opencode.db` | any provider, including **Ollama**, **LM Studio** and other local models; cost |
+| **Ollama app** | `~/Library/Application Support/Ollama/db.sqlite` | desktop app chats (macOS) |
+| **LM Studio** | `~/.lmstudio/conversations` | experimental: the format is undocumented |
+| **Anything else** | `~/.local/share/vibewrapped/imports/*.jsonl` | a [simple JSONL format](src/vibewrapped/sources/jsonl.py) for your own scripts and tools |
+
+Using Ollama or LM Studio models through OpenCode, Codex (`--oss`) or another agent? They are
+counted through that tool, and the overview shows how much of your work ran on local models.
+
+**Wanted:** Gemini CLI, Aider, Cursor, Continue, Goose, Crush, Zed. An adapter is one small file;
+see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Keep your history
+
+Claude Code deletes transcripts after **30 days** by default, so vibewrapped can only see your
+last month of Claude Code work. To keep more, set this in `~/.claude/settings.json`:
+
+```json
+{ "cleanupPeriodDays": 3650 }
+```
+
+`vibewrapped sources` tells you when this applies. Codex and OpenCode keep everything, including
+archived sessions.
+
+## Privacy
+
+- Your logs are only ever **read**. The index is one SQLite file at
+  `~/.local/share/vibewrapped/vibewrapped.db`. Delete it any time; it is rebuilt from your logs.
+- Nothing is sent anywhere. No analytics, no update checks, no model calls.
+- Common API-key formats are masked as `[REDACTED]` while indexing. Tool output and file contents
+  are never stored, only a one-line summary of each tool call.
+- `vibewrapped card` and `vibewrapped wrapped` leave out project names and message text, so they're safe to share.
+
+## How the numbers work
+
+- **Hours at the keys**: every message you typed is credited with the time since your previous
+  one (in any tool), capped at 15 minutes. Parallel sessions don't double count, and an hour
+  of letting an agent run counts only up to when you last typed.
+- **Pushback** is English keyword matching ("no", "that's wrong", "I said", "undo", "you forgot",
+  …). It misses some and catches a few false ones; treat it as a signal. PRs for other languages
+  are welcome.
+- **Limit hits** come from the limit messages Claude Code and OpenCode log, and from Codex
+  windows reaching 100%. **Time until back** is the gap to your next typed message, capped at
+  12 hours.
+- **Tokens** are counted once per model call. Cache reads usually dominate for agents; they are
+  shown separately.
+- **Profile** signals are simple, explainable rules over your messages. Each suggested adaptation
+  shows the evidence it came from.
+
+## Configuration
+
+Optional, in `~/.config/vibewrapped/config.toml`:
+
+```toml
+[projects]
+roots = ["~/clients"]                 # folders whose subfolders are projects (~/projects, ~/code, ~/src… are built in)
+aliases = { "old-name" = "new-name" } # merge renamed projects
+
+[sources]
+disabled = ["lmstudio"]
+paths = { opencode = "/data/opencode/opencode.db" }
+
+[index]
+max_age_minutes = 60                  # rebuild before a report when the index is older than this
+```
+
+## Development
+
+```bash
+uv run python -m unittest discover tests
+uv run vibewrapped --demo            # try every view on generated data
+uv run scripts/screenshots.py        # regenerate the README images
+```
+
+## License
+
+MIT

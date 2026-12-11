@@ -1,0 +1,434 @@
+"""Read-only analysis of the index. Every function returns plain data (dicts and lists), which the
+terminal renderer, `--json` and the agent skill all use."""
+
+from __future__ import annotations
+
+import bisect
+import re
+import sqlite3
+import statistics
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+
+from .core import LOCAL_PROVIDERS, parse_ts
+
+WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+
+@dataclass
+class Scope:
+    """Which slice of the index a report covers."""
+
+    con: sqlite3.Connection
+    days: int | None = 365  # None = all time
+    source: str | None = None
+    project: str | None = None
+    today: date | None = None
+
+    @property
+    def end(self) -> date:
+        return self.today or date.today()
+
+    @property
+    def start(self) -> date | None:
+        return None if self.days is None else self.end - timedelta(days=self.days - 1)
+
+    def where(self, ts_col: str = "s.started_at", alias: str = "s") -> tuple[str, list]:
+        """SQL filter for the period (on `ts_col`, as UTC ISO) plus source/project on sessions `alias`."""
+        clauses, args = [], []
+        if self.start is not None:
+            clauses.append(f"{ts_col} >= ?")
+            args.append(_utc_iso(datetime.combine(self.start, datetime.min.time()).astimezone()))
+        if self.source:
+            clauses.append(f"{alias}.source = ?")
+            args.append(self.source)
+        if self.project:
+            clauses.append(f"{alias}.project = ?")
+            args.append(self.project)
+        return (" AND ".join(clauses) or "1"), args
+
+    def q(self, sql: str, *args) -> list:
+        return self.con.execute(sql, args).fetchall()
+
+
+def _utc_iso(dt: datetime) -> str:
+    return datetime.fromtimestamp(dt.timestamp(), UTC).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def _local(ts: str | None) -> datetime | None:
+    e = parse_ts(ts)
+    return datetime.fromtimestamp(e) if e is not None else None
+
+
+def open_db(path: Path) -> sqlite3.Connection:
+    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    return con
+
+
+def built_at(con: sqlite3.Connection) -> str | None:
+    row = con.execute("SELECT value FROM build_info WHERE key = 'built_at'").fetchone()
+    return row[0] if row else None
+
+
+# ---------------------------------------------------------------- shared pieces
+
+
+def _human_messages(sc: Scope) -> list[sqlite3.Row]:
+    w, a = sc.where("m.timestamp")
+    return sc.q(f"""SELECT m.timestamp, m.text, s.source, s.project, s.id AS session_id
+                    FROM messages m JOIN sessions s ON s.id = m.session_id
+                    WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL AND {w}
+                    ORDER BY m.timestamp""", *a)
+
+
+def _time_rows(sc: Scope) -> list[sqlite3.Row]:
+    w, a = sc.where("t.timestamp", alias="t")
+    return sc.q(f"SELECT t.timestamp, t.seconds, t.source, t.project, t.session_id FROM human_time t WHERE {w}", *a)
+
+
+def _streaks(days_active: set[date], today: date) -> tuple[int, int]:
+    if not days_active:
+        return 0, 0
+    longest = run = 0
+    prev = None
+    for d in sorted(days_active):
+        run = run + 1 if prev and d - prev == timedelta(days=1) else 1
+        longest = max(longest, run)
+        prev = d
+    cur = 0
+    d = today if today in days_active else today - timedelta(days=1)
+    while d in days_active:
+        cur += 1
+        d -= timedelta(days=1)
+    return cur, longest
+
+
+# Rough token counts of famous books, for a sense of scale (words x ~1.33).
+BOOKS = [("The Lord of the Rings", 640_000), ("War and Peace", 780_000), ("Moby-Dick", 280_000),
+         ("the Harry Potter series", 1_440_000), ("the Bible", 1_050_000)]
+
+
+def _fun_fact(output_tokens: int, words_typed: int, yes_count: int) -> str:
+    if output_tokens > 1_000_000:
+        name, n = BOOKS[(output_tokens // 1_000_003) % len(BOOKS)]
+        return f"Your AI wrote ~{output_tokens / n:,.0f}× the length of {name} for you."
+    if words_typed > 5_000:
+        return f"You typed ~{words_typed:,} words to AI: about {words_typed / 90_000:.1f} novels."
+    if yes_count:
+        return f"You said “yes” {yes_count:,} times."
+    return "Every journey starts with a first prompt."
+
+
+# ---------------------------------------------------------------- overview
+
+
+def overview(sc: Scope) -> dict:
+    w, a = sc.where()
+    sessions = sc.q(f"SELECT * FROM sessions s WHERE {w}", *a)
+    main = [s for s in sessions if s["kind"] == "main"]
+    times = _time_rows(sc)
+    msgs = _human_messages(sc)
+
+    daily: dict[date, float] = defaultdict(float)
+    by_hour = [0.0] * 24
+    by_weekday = [0.0] * 7
+    src_hours: dict[str, float] = defaultdict(float)
+    for r in times:
+        lt = _local(r["timestamp"])
+        if lt is None:
+            continue
+        hrs = (r["seconds"] or 0) / 3600
+        daily[lt.date()] += hrs
+        by_hour[lt.hour] += hrs
+        by_weekday[lt.weekday()] += hrs
+        src_hours[r["source"]] += hrs
+    for r in msgs:  # a typed message counts as activity even when its time credit is zero
+        lt = _local(r["timestamp"])
+        if lt is not None:
+            daily.setdefault(lt.date(), 0.0)
+
+    hours = sum(daily.values())
+    days_active = {d for d in daily}
+    cur, longest = _streaks(days_active, sc.end)
+    busiest = max(daily.items(), key=lambda kv: kv[1]) if daily else None
+    longest_session = max(main, key=lambda s: s["active_minutes"] or 0) if main else None
+
+    uw, ua = sc.where("u.timestamp")
+    tok = sc.q(f"""SELECT coalesce(sum(u.input),0) i, coalesce(sum(u.output),0) o, coalesce(sum(u.cache_read),0) cr,
+                          coalesce(sum(u.cache_write),0) cw, coalesce(sum(u.reasoning),0) r, sum(u.cost) cost
+                   FROM usage u JOIN sessions s ON s.id = u.session_id WHERE {uw}""", *ua)[0]
+    total_tokens = tok["i"] + tok["o"] + tok["cr"] + tok["cw"]
+    models = sc.q(f"""SELECT u.model, u.provider, count(*) calls, sum(u.output) out,
+                             sum(u.input + u.output + u.cache_read + u.cache_write) tokens
+                      FROM usage u JOIN sessions s ON s.id = u.session_id
+                      WHERE {uw} AND u.model IS NOT NULL GROUP BY u.model ORDER BY calls DESC LIMIT 8""", *ua)
+    local_tokens = sum(m["tokens"] or 0 for m in models if (m["provider"] or "") in LOCAL_PROVIDERS)
+    local_all = sc.q(f"""SELECT coalesce(sum(u.input + u.output + u.cache_read + u.cache_write), 0)
+                         FROM usage u JOIN sessions s ON s.id = u.session_id WHERE {uw}
+                         AND lower(coalesce(u.provider, '')) IN ({','.join('?' * len(LOCAL_PROVIDERS))})""",
+                     *ua, *sorted(LOCAL_PROVIDERS))[0][0]
+    words = sum(len((r["text"] or "").split()) for r in msgs)
+    yes = sum(1 for r in msgs if re.match(r"^\s*(yes|yep|yeah|ok|okay|sure|go|do it|go ahead)\b", (r["text"] or "").lower()))
+    sources = sorted(({"source": s, "hours": round(h, 1), "share": h / hours if hours else 0,
+                       "sessions": sum(1 for x in main if x["source"] == s)} for s, h in src_hours.items()),
+                     key=lambda x: -float(x["hours"]))
+    for s in {x["source"] for x in main} - set(src_hours):
+        sources.append({"source": s, "hours": 0.0, "share": 0.0, "sessions": sum(1 for x in main if x["source"] == s)})
+
+    return {
+        "period": {"start": sc.start.isoformat() if sc.start else None, "end": sc.end.isoformat(), "days": sc.days},
+        "sessions": len(main), "agent_sessions": len(sessions) - len(main),
+        "prompts": len(msgs), "words_typed": words, "hours": round(hours, 1),
+        "active_days": len(days_active),
+        "current_streak": cur, "longest_streak": longest,
+        "busiest_day": {"date": busiest[0].isoformat(), "hours": round(busiest[1], 1)} if busiest else None,
+        "longest_session": {"title": longest_session["title"], "project": longest_session["project"],
+                            "source": longest_session["source"], "minutes": longest_session["active_minutes"]}
+        if longest_session else None,
+        "tokens": {"total": total_tokens, "input": tok["i"], "output": tok["o"], "cache_read": tok["cr"],
+                   "cache_write": tok["cw"], "reasoning": tok["r"], "local": local_all or local_tokens,
+                   "cost_usd": round(tok["cost"], 2) if tok["cost"] else None},
+        "models": [{"model": m["model"], "provider": m["provider"], "calls": m["calls"], "tokens": m["tokens"]} for m in models],
+        "sources": sources,
+        "daily_hours": {d.isoformat(): round(h, 2) for d, h in sorted(daily.items())},
+        "by_hour": [round(x, 2) for x in by_hour],
+        "by_weekday": [round(x, 2) for x in by_weekday],
+        "fun_fact": _fun_fact(tok["o"] + tok["r"], words, yes),
+    }
+
+
+# ---------------------------------------------------------------- limits
+
+
+def limits(sc: Scope) -> dict:
+    w, a = sc.where("l.timestamp")
+    hits = sc.q(f"""SELECT l.timestamp, l.window, l.message, s.source, s.id FROM limits l JOIN sessions s ON s.id = l.session_id
+                    WHERE l.kind = 'hit' AND {w} ORDER BY l.timestamp""", *a)
+    # A limit message can repeat on every retry; one hit per source+window per 15 minutes.
+    deduped, last = [], {}
+    for h in hits:
+        e = parse_ts(h["timestamp"]) or 0
+        key = (h["source"], h["window"])
+        if key in last and e - last[key] < 900:
+            continue
+        last[key] = e
+        deduped.append(h)
+    usage_hits = [h for h in deduped if h["window"] != "context"]
+    context_hits = [h for h in deduped if h["window"] == "context"]
+
+    # When did you get going again, and with which tool?
+    typed = [(parse_ts(r["timestamp"]), r["source"]) for r in _human_messages(Scope(sc.con, None, None, None, sc.today))]
+    typed = [(e, s) for e, s in typed if e]
+    waits, switched = [], 0
+    stamps = [e for e, _ in typed]
+    for h in usage_hits:
+        e = parse_ts(h["timestamp"]) or 0
+        i = bisect.bisect_right(stamps, e + 1)
+        if i < len(typed):
+            gap = typed[i][0] - e
+            waits.append(min(gap, 12 * 3600))
+            if gap <= 1800 and typed[i][1] != h["source"]:
+                switched += 1
+    by_hour = [0] * 24
+    by_weekday = [0] * 7
+    for h in usage_hits:
+        lt = _local(h["timestamp"])
+        if lt:
+            by_hour[lt.hour] += 1
+            by_weekday[lt.weekday()] += 1
+    per = Counter((h["source"], h["window"]) for h in usage_hits)
+
+    # Usage readings (Codex reports how full each window is on every turn)
+    samples = sc.q(f"""SELECT s.source, l.window, l.timestamp, l.used_percent, l.resets_at FROM limits l
+                       JOIN sessions s ON s.id = l.session_id WHERE l.kind = 'sample' AND {w} ORDER BY l.timestamp""", *a)
+    windows: dict[tuple, dict] = {}
+    daily_peak: dict[tuple, dict] = defaultdict(dict)
+    for r in samples:
+        k = (r["source"], r["window"])
+        d = windows.setdefault(k, {"source": r["source"], "window": r["window"], "peak": 0.0, "latest": None,
+                                   "resets_at": None, "latest_at": None})
+        d["peak"] = max(d["peak"], r["used_percent"] or 0)
+        d["latest"], d["resets_at"], d["latest_at"] = r["used_percent"], r["resets_at"], r["timestamp"]
+        lt = _local(r["timestamp"])
+        if lt:
+            daily_peak[k][lt.date()] = max(daily_peak[k].get(lt.date(), 0), r["used_percent"] or 0)
+    for k, d in windows.items():
+        peaks = list(daily_peak[k].values())
+        d["typical_peak"] = round(statistics.median(peaks), 1) if peaks else None
+        d["days_over_90"] = sum(1 for p in peaks if p >= 90)
+        d["days_measured"] = len(peaks)
+
+    sw, sa = sc.where()
+    comp = sc.q(f"""SELECT count(*) n, sum(compacted) c, max(n_compactions) mx,
+                           avg(CASE WHEN compacted THEN n_human END) prompts_c
+                    FROM sessions s WHERE kind = 'main' AND {sw}""", *sa)[0]
+    errs = sc.q(f"""SELECT l.window, count(*) n FROM limits l JOIN sessions s ON s.id = l.session_id
+                    WHERE l.kind = 'api_error' AND {w} GROUP BY 1 ORDER BY n DESC""", *a)
+
+    out = {
+        "hits": [{"source": s, "window": win, "count": n} for (s, win), n in per.most_common()],
+        "hits_total": len(usage_hits),
+        "blocked_hours": round(sum(waits) / 3600, 1),
+        "median_wait_minutes": round(statistics.median(waits) / 60) if waits else None,
+        "switched_tools": switched,
+        "hits_by_hour": by_hour, "hits_by_weekday": by_weekday,
+        "windows": sorted(windows.values(), key=lambda d: (d["source"], d["window"])),
+        "context": {"sessions": comp["n"] or 0, "compacted": comp["c"] or 0, "max_compactions": comp["mx"] or 0,
+                    "avg_prompts_when_compacted": round(comp["prompts_c"] or 0), "overflows": len(context_hits)},
+        "api_errors": [{"kind": r["window"], "count": r["n"]} for r in errs],
+        "recent_hits": [{"timestamp": h["timestamp"], "source": h["source"], "window": h["window"],
+                         "message": h["message"]} for h in usage_hits[-5:]],
+    }
+    out["notes"] = _limit_notes(out)
+    return out
+
+
+def _peak_range(counts: list[int]) -> str | None:
+    if sum(counts) < 3:
+        return None
+    best = max(range(24), key=lambda h: counts[h] + counts[(h + 1) % 24] + counts[(h + 2) % 24])
+    return f"{best:02d}:00–{(best + 3) % 24:02d}:00"
+
+
+def _limit_notes(d: dict) -> list[str]:
+    notes = []
+    if d["hits_total"]:
+        rng = _peak_range(d["hits_by_hour"])
+        if rng:
+            notes.append(f"Most limit hits land between {rng}. Heavy, token-hungry work (big refactors, long "
+                         "research) fits better earlier in the window.")
+        if d["switched_tools"]:
+            notes.append(f"{d['switched_tools']} of {d['hits_total']} times you switched to another tool within "
+                         "30 minutes: having a second tool set up is paying off.")
+        if d["median_wait_minutes"] and d["median_wait_minutes"] > 45:
+            notes.append(f"After a hit you were usually away ~{d['median_wait_minutes']} min. Queue small, "
+                         "cheap tasks (reviews, docs, planning) for that time, or a local model.")
+    for wdw in d["windows"]:
+        if wdw["days_over_90"] >= 3:
+            notes.append(f"{wdw['source']} {wdw['window']} window went over 90% on {wdw['days_over_90']} of "
+                         f"{wdw['days_measured']} days: you are close to needing a bigger plan or a second provider.")
+    c = d["context"]
+    if c["sessions"] and c["compacted"] / c["sessions"] > 0.15:
+        notes.append(f"{c['compacted'] / c['sessions']:.0%} of your sessions ran out of context and were compacted "
+                     f"(at ~{c['avg_prompts_when_compacted']} prompts). Starting a fresh session per task keeps "
+                     "answers sharper.")
+    if not notes:
+        notes.append("Limits are not slowing you down in this period.")
+    return notes
+
+
+# ---------------------------------------------------------------- projects
+
+
+def projects(sc: Scope, limit: int = 15) -> list[dict]:
+    times = _time_rows(sc)
+    agg: dict[str, dict] = {}
+    for r in times:
+        p = r["project"] or "(no project)"
+        d = agg.setdefault(p, {"project": p, "hours": 0.0, "prompts": 0, "sessions": set(), "sources": Counter(),
+                               "last": None})
+        d["hours"] += (r["seconds"] or 0) / 3600
+        d["prompts"] += 1
+        d["sessions"].add(r["session_id"])
+        d["sources"][r["source"]] += r["seconds"] or 0
+        d["last"] = max(d["last"] or "", r["timestamp"] or "")
+    rows = sorted(agg.values(), key=lambda d: -d["hours"])[:limit]
+    total = sum(d["hours"] for d in agg.values()) or 1
+    return [{"project": d["project"], "hours": round(d["hours"], 1), "share": d["hours"] / total,
+             "prompts": d["prompts"], "sessions": len(d["sessions"]),
+             "sources": [s for s, _ in d["sources"].most_common()], "last_active": (d["last"] or "")[:10]}
+            for d in rows]
+
+
+# ---------------------------------------------------------------- friction
+
+
+def friction(sc: Scope) -> dict:
+    w, a = sc.where("c.timestamp")
+    rows = sc.q(f"""SELECT c.kind, c.theme, c.trigger, c.text, c.timestamp, s.source, s.project
+                    FROM corrections c JOIN sessions s ON s.id = c.session_id
+                    WHERE s.kind = 'main' AND {w} ORDER BY c.timestamp""", *a)
+    prompts = len(_human_messages(sc))
+    pushback = [r for r in rows if r["kind"] == "pushback"]
+    themes: dict[str, dict] = {}
+    for r in rows:
+        if r["kind"] == "tool_rejected" and not r["text"]:
+            continue
+        t = r["theme"] or "other"
+        d = themes.setdefault(t, {"theme": t, "count": 0, "examples": []})
+        d["count"] += 1
+        if r["text"] and len(d["examples"]) < 50:
+            d["examples"].append(_quote(r["text"]))
+    theme_list = sorted(themes.values(), key=lambda d: (d["theme"] == "other", -d["count"]))
+    for d in theme_list:
+        d["examples"] = d["examples"][-3:][::-1]  # the most recent ones
+
+    tw, ta = sc.where("t.timestamp")
+    tools = sc.q(f"""SELECT t.status, t.denial_kind, t.command_head FROM tool_calls t JOIN sessions s ON s.id = t.session_id
+                     WHERE {tw}""", *ta)
+    denials = Counter(r["denial_kind"] or "denied" for r in tools if r["status"] == "denied")
+    runs: Counter = Counter()
+    fails: Counter = Counter()
+    for r in tools:
+        if r["command_head"]:
+            runs[r["command_head"]] += 1
+            if r["status"] == "failed":
+                fails[r["command_head"]] += 1
+    failing = sorted(({"command": c, "runs": runs[c], "failed": f, "rate": f / runs[c]} for c, f in fails.items()
+                      if runs[c] >= 20 and f >= 5), key=lambda x: -x["rate"])[:8]
+    by_source = Counter(r["source"] for r in pushback)
+    return {
+        "prompts": prompts,
+        "pushbacks": len(pushback),
+        "pushback_rate": len(pushback) / prompts if prompts else 0,
+        "pushback_by_source": dict(by_source),
+        "interrupts": sum(1 for r in rows if r["kind"] == "interrupt"),
+        "rejected_tool_calls": sum(1 for r in rows if r["kind"] == "tool_rejected"),
+        "themes": theme_list[:8],
+        "tool_calls": len(tools),
+        "tool_failure_rate": (sum(1 for r in tools if r["status"] == "failed") / len(tools)) if tools else 0,
+        "denials": dict(denials.most_common()),
+        "failing_commands": failing,
+        "rule_candidates": [d["theme"] for d in theme_list if d["count"] >= 3 and d["theme"] != "other"][:4],
+    }
+
+
+def _quote(text: str, n: int = 140) -> str:
+    from .core import request_part
+
+    t = " ".join(request_part(text).split())
+    return t if len(t) <= n else t[: n - 1] + "…"
+
+
+# ---------------------------------------------------------------- search
+
+
+def search(con: sqlite3.Connection, query: str, limit: int = 20, who: str = "all", source: str | None = None) -> list[dict]:
+    fts = query if re.search(r'["*()]|\b(AND|OR|NOT|NEAR)\b', query) else " ".join(
+        f'"{t}"' for t in re.findall(r"[\w.'-]+", query))
+    if not fts.strip():
+        return []
+    cond, args = ["s.kind = 'main'"], [fts]
+    if who == "me":
+        cond.append("m.author = 'human'")
+    elif who == "ai":
+        cond.append("m.role = 'assistant'")
+    if source:
+        cond.append("s.source = ?")
+        args.append(source)
+    rows = con.execute(f"""
+        SELECT m.timestamp, s.source, s.project, s.title, m.author, m.session_id, m.seq, s.source_path,
+               snippet(messages_fts, 0, '\x01', '\x02', '…', 18) AS hit
+        FROM messages_fts JOIN messages m ON m.id = messages_fts.rowid JOIN sessions s ON s.id = m.session_id
+        WHERE messages_fts MATCH ? AND {' AND '.join(cond)}
+        ORDER BY bm25(messages_fts) + (julianday('now') - julianday(m.timestamp)) / 60.0 LIMIT ?""", (*args, limit)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def session_excerpt(con: sqlite3.Connection, session_id: str, seq: int, before: int = 3, after: int = 6) -> list[dict]:
+    rows = con.execute("""SELECT seq, role, author, timestamp, text FROM messages WHERE session_id = ? AND seq BETWEEN ? AND ?
+                          ORDER BY seq""", (session_id, seq - before, seq + after)).fetchall()
+    return [dict(r) for r in rows]

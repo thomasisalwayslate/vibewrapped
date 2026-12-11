@@ -1,0 +1,248 @@
+"""Shareable cards: one summary, several looks. None of them show project names or message text."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from . import NAME, REPO
+from .render import RAMP, WARN, Style, bar, fit, heatmap, num, pad, period_label, spark, vlen, width
+
+STYLES = ("wrapped", "character", "receipt", "tiles", "heatmap", "compact")
+
+
+# --- shared bits -----------------------------------------------------------------------------------------------
+
+def _year(d: dict) -> str:
+    return d["period"]["end"][:4] if d["period"]["days"] in (365, 366) else period_label(d["period"])
+
+
+def _months(d: dict) -> tuple[list[float], str]:
+    """Hours per month for the twelve months up to the period's end, and a 'Jan → Dec' caption."""
+    end = date.fromisoformat(d["period"]["end"])
+    keys, y, m = [], end.year, end.month
+    for _ in range(12):
+        keys.append(f"{y:04d}-{m:02d}")
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    keys.reverse()
+    hours = {k: 0.0 for k in keys}
+    for day, h in d["daily_hours"].items():
+        if day[:7] in hours:
+            hours[day[:7]] += h
+    first, last = date.fromisoformat(keys[0] + "-01"), date.fromisoformat(keys[-1] + "-01")
+    return list(hours.values()), f"{first:%b} → {last:%b}"
+
+
+def _stretch(values: list[float], k: int) -> list[float]:
+    return [v for v in values for _ in range(k)]
+
+
+def _box(st: Style, rows: list[str], inner: int, title: str = "") -> list[str]:
+    if title:
+        top = st.dim("╭─ ") + st.accent(st.bold(title)) + st.dim(" " + "─" * max(0, inner - 1 - len(title)) + "╮")
+    else:
+        top = st.dim("╭" + "─" * (inner + 2) + "╮")
+    return [top, *(st.dim("│ ") + pad(r, inner) + st.dim(" │") for r in rows), st.dim("╰" + "─" * (inner + 2) + "╯")]
+
+
+def _done(lines: list[str]) -> str:
+    return fit("\n".join(["", *("  " + ln for ln in lines), ""]))
+
+
+def _top_model(d: dict) -> str:
+    return d["models"][0]["model"] if d.get("models") else "—"
+
+
+def _stuck(lim: dict) -> str:
+    m = lim.get("median_wait_minutes")
+    if not m:
+        return ""
+    return f"~{m / 60:.0f}h" if m >= 90 else f"~{m:.0f}m"
+
+
+def archetype(d: dict, sig: dict | None) -> tuple[str, list[str]]:
+    """A playful name for how someone works, from behaviour only, plus the facts behind it."""
+    if not sig or not sig.get("enough_data"):
+        return "The Newcomer", ["not enough history yet"]
+    r, w, j, s = sig["rhythm"], sig["writing"], sig["juggling"], sig["steering"]
+    if r["night_share"] >= 0.3:
+        when, why_when = "Night-Shift", f"{r['night_share']:.0%} after dark"
+    elif r["early_share"] >= 0.2:
+        when, why_when = "Early-Bird", f"{r['early_share']:.0%} before 8am"
+    elif r["weekend_share"] >= 0.3:
+        when, why_when = "Weekend", f"{r['weekend_share']:.0%} on weekends"
+    else:
+        when, why_when = "Daylight", f"peak {r['peak_hours']}"
+    if j["max_projects_per_day"] >= 4 or j["switch_rate"] >= 0.2:
+        who, why = "Orchestrator", f"{j['max_projects_per_day']} projects a day"
+    elif (r.get("median_focus_block_min") or 0) >= 120:
+        who, why = "Deep Diver", f"{r['median_focus_block_min'] // 60}h focus blocks"
+    elif s["explain_share"] >= 0.2:
+        who, why = "Explorer", f"{s['explain_share']:.0%} of prompts ask why"
+    elif s["pushback_rate"] >= 0.15:
+        who, why = "Director", f"pushes back on {s['pushback_rate']:.0%}"
+    else:
+        who, why = "Builder", f"{d['sessions']} sessions"
+    words = w["median_words"]
+    facts = [why, why_when, f"{words:.0f}-word prompts" if words < 12 else f"{words:.0f}-word briefs"]
+    return f"The {when} {who}", facts
+
+
+# --- styles ----------------------------------------------------------------------------------------------------
+
+def wrapped(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
+    inner = 52
+    months, span = _months(d)
+    title, facts = archetype(d, sig)
+    top = d["sources"][0] if d["sources"] else None
+    peak = sig["rhythm"]["peak_hours"] if sig and sig.get("enough_data") else "—"
+    label = lambda k: st.dim(k.upper().ljust(16))  # noqa: E731
+    rows = [
+        st.accent(st.bold(f"✦ YOUR {_year(d)} IN AI")),
+        "",
+        st.bold(f"{d['hours']:,.0f} hours") + st.dim(" with AI, over ") + st.bold(str(d["active_days"])) + st.dim(" days"),
+        spark(st, _stretch(months, 3)) + "  " + st.dim(span),
+        "",
+        label("top tool") + (f"{top['source']}  " + st.dim(f"{top['share']:.0%}") if top else "—"),
+        label("top model") + _top_model(d),
+        label("longest streak") + f"{d['longest_streak']} days",
+        label("peak hours") + peak,
+        label("limits hit") + f"{lim['hits_total']}×" + (st.dim(f"  {_stuck(lim)} stuck each") if _stuck(lim) else ""),
+        "",
+        st.dim("you are ") + st.accent(st.bold(title.upper())),
+        st.dim(" · ".join(facts)),
+        "",
+        st.dim(REPO),
+    ]
+    return _done(_box(st, rows, inner))
+
+
+def character(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
+    inner = 50
+    title, _ = archetype(d, sig)
+    if not sig or not sig.get("enough_data"):
+        return wrapped(st, d, lim, fr, sig)
+    r, w, j, s = sig["rhythm"], sig["writing"], sig["juggling"], sig["steering"]
+    focus = r.get("median_focus_block_min") or 0
+    stats = [
+        ("Endurance", d["longest_streak"] / 30, f"{d['longest_streak']}-day streak"),
+        ("Focus", focus / 180, f"{focus // 60}h {focus % 60:02d}m blocks"),
+        ("Juggling", j["max_projects_per_day"] / 6, f"{j['max_projects_per_day']} projects a day"),
+        ("Night owl", r["night_share"] / 0.5, f"{r['night_share']:.0%} after dark"),
+        ("Brevity", 1 - min(1.0, w["median_words"] / 40), f"{w['median_words']:.0f}-word prompts"),
+        ("Pushback", s["pushback_rate"] / 0.3, f"{s['pushback_rate']:.0%} of prompts"),
+    ]
+    rows = [st.dim(f"{NAME} · {_year(d)} · {d['hours']:,.0f}h with AI"), ""]
+    for k, v, note in stats:
+        rows.append(st.dim(k.ljust(11)) + bar(st, v, 12) + "  " + note)
+    move = sig["asks"][0]["verb"] if sig.get("asks") else "—"
+    nemesis = max(lim["hits"], key=lambda h: h["count"]) if lim["hits"] else None
+    rows += [
+        "",
+        st.dim("signature move  ") + st.bold(f"“{move}”"),
+        st.dim("nemesis         ") + (st.fg(WARN, f"the {nemesis['window']} limit ({nemesis['count']}×)")
+                                     if nemesis else "none yet"),
+        "",
+        st.dim(REPO),
+    ]
+    return _done(_box(st, rows, inner, title.upper()))
+
+
+def receipt(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
+    inner = 42
+    t = d["tokens"]
+
+    def line(k: str, v: str) -> str:
+        dots = inner - len(k) - len(v) - 2
+        return k + " " + st.dim("." * dots) + " " + v
+
+    cache = t["cache_read"] / t["total"] if t["total"] else 0
+    tools = [line(f"  {s['source']}", f"{s['share']:.0%}") for s in d["sources"][:3]]
+    tear = st.dim("- " * (inner // 2))
+    end, span = date.fromisoformat(d["period"]["end"]), d["period"]["days"]
+    stripes = []  # a barcode of the period: one stripe per slice of days, thicker when busier
+    for k in range(inner):
+        lo, hi = int(k * span / inner), int((k + 1) * span / inner)
+        stripes.append(sum(d["daily_hours"].get((end - timedelta(days=i)).isoformat(), 0) for i in range(lo, hi)))
+    top = max(stripes) or 1
+    code = ["█" if h > 0.6 * top else "▌" if h > 0.25 * top else "▏" if h else " " for h in stripes]
+    rows = [
+        st.bold(NAME.upper().center(inner)),
+        st.dim(f"receipt · {_year(d)} · {d['active_days']} days".center(inner)),
+        tear,
+        line("hours at the keys", f"{d['hours']:,.0f}"),
+        line("sessions", num(d["sessions"])),
+        line("prompts typed", num(d["prompts"])),
+        line("words typed", num(d["words_typed"])),
+        line("tokens", num(t["total"])),
+        line("  of which cache", f"{cache:.0%}"),
+        *tools,
+        line("limit hits", str(lim["hits_total"])),
+        line("pushback", f"{fr['pushback_rate']:.0%}"),
+        tear,
+        st.bold(line("LONGEST STREAK", f"{d['longest_streak']} DAYS")),
+        tear,
+        st.fg(RAMP[2], "".join(reversed(code))),
+        st.dim("thank you for prompting".center(inner)),
+        st.dim(REPO.center(inner)),
+    ]
+    return _done(_box(st, rows, inner))
+
+
+def tiles(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
+    inner = 24
+    months, span = _months(d)
+    time_ = [st.bold(f"{d['hours']:,.0f}h") + st.dim(f" · {d['active_days']} days"),
+             spark(st, _stretch(months, 2)), st.dim(f"streak {d['longest_streak']} days")]
+    tools_ = [s["source"][:11].ljust(12) + bar(st, s["share"], 6) + f" {s['share']:.0%}" for s in d["sources"][:3]]
+    limits_ = [st.bold(f"hit {lim['hits_total']}×") + (st.dim(f" · {_stuck(lim)} stuck") if _stuck(lim) else ""),
+               f"switched tools {lim['switched_tools']}×",
+               f"{lim['context']['compacted']} sessions compacted"]
+    you_ = ([f"peak {sig['rhythm']['peak_hours']}", f"{sig['writing']['median_words']:.0f}-word prompts",
+             f"pushback {fr['pushback_rate']:.0%}"] if sig and sig.get("enough_data") else ["not enough data yet"])
+    a = _box(st, time_ + [""] * (3 - len(time_)), inner, "TIME")
+    b = _box(st, tools_ + [""] * (3 - len(tools_)), inner, "TOOLS")
+    c = _box(st, limits_, inner, "LIMITS")
+    e = _box(st, you_ + [""] * (3 - len(you_)), inner, "YOU")
+    head = st.accent(st.bold(NAME)) + st.dim(f" · {_year(d)}")
+    lines = [head, *(x + y for x, y in zip(a, b, strict=True)), *(x + y for x, y in zip(c, e, strict=True)),
+             st.dim(REPO)]
+    return _done(lines)
+
+
+def heatmap_card(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
+    end = date.fromisoformat(d["period"]["end"])
+    grid = heatmap(st, d["daily_hours"], end, max(13, min(52, width() - 16)))
+    stats = [st.bold(f"{d['hours']:,.0f}h") + st.dim(" with AI · ") + st.bold(str(d["active_days"]))
+             + st.dim(" active days"),
+             st.bold(f"{d['longest_streak']}") + st.dim("-day streak · ") + st.bold(f"{lim['hits_total']}")
+             + st.dim(" limit hits")]
+    rows = [st.accent(st.bold(NAME)) + st.dim(f" · {_year(d)}"), "", *(g[2:] for g in grid), "", *stats,
+            st.dim(REPO)]
+    return _done(_box(st, rows, max(vlen(r) for r in rows)))
+
+
+def compact(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
+    inner = 50
+    months, span = _months(d)
+    srcs = " · ".join(f"{s['source']} {s['share']:.0%}" for s in d["sources"][:3])
+    rows = [
+        st.accent(st.bold(f"my {NAME}")) + st.dim(f" · {_year(d)}"),
+        "",
+        st.bold(f"{d['hours']:,.0f}h") + " with AI over " + st.bold(f"{d['active_days']}") + " days",
+        f"{num(d['sessions'])} sessions · {num(d['prompts'])} prompts · {num(d['tokens']['total'])} tokens",
+        spark(st, months) + st.dim(f"  ← hours, {span}"),
+        srcs,
+        f"longest streak {d['longest_streak']} days · hit limits {lim['hits_total']}×",
+        f"pushback {fr['pushback_rate']:.0%}" + (f" · peak {sig['rhythm']['peak_hours']}" if sig and sig.get("enough_data") else ""),
+        "",
+        st.dim(REPO),
+    ]
+    return _done(_box(st, rows, inner))
+
+
+RENDER = {"wrapped": wrapped, "character": character, "receipt": receipt, "tiles": tiles,
+          "heatmap": heatmap_card, "compact": compact}
+
+
+def render(style: str, st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
+    return RENDER[style](st, d, lim, fr, sig)

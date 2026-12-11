@@ -1,0 +1,12 @@
+{
+  "name": "vibewrapped",
+  "version": "0.1.0",
+  "description": "Search and analyse your own Claude Code, Codex and OpenCode history: decisions, usage limits, friction and a working-style profile your agents can adapt to.",
+  "author": {
+    "name": "thomasisalwayslate"
+  },
+  "homepage": "https://github.com/thomasisalwayslate/vibewrapped",
+  "repository": "https://github.com/thomasisalwayslate/vibewrapped",
+  "license": "MIT",
+  "keywords": ["history", "analytics", "usage-limits", "profile", "codex", "opencode", "ollama"]
+}
