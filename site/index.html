@@ -42,16 +42,26 @@ h1,.h-big{font-weight:800;letter-spacing:-.045em;line-height:.92;font-size:clamp
 code,pre{font-family:var(--mono)}
 .logo{width:1.15em;height:1.15em;flex:none;fill:currentColor}
 
-/* nav: the sections as story progress bars, each in its section's colour */
-.top{position:sticky;top:0;z-index:10;background:var(--ink);border-bottom:1px solid var(--line2)}
+/* nav: the sections as story progress bars, each in its section's colour. The bar takes the colour of
+   the section under it (set by the script below), see-through enough to show what scrolls beneath. */
+.top{position:sticky;top:0;z-index:10;--top-bg:var(--ink);--top-dim:var(--muted);--top-line:var(--line2);
+  background:rgba(18,16,22,.86);background:color-mix(in srgb,var(--top-bg) 86%,transparent);
+  -webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
+  color:var(--paper);border-bottom:1px solid var(--top-line);transition:background-color .35s,color .35s,border-color .35s}
+.top.on-light{color:var(--ink);--top-dim:var(--on-light);--top-line:rgba(18,16,22,.12)}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-top:14px;padding-bottom:14px}
 .mark{font-weight:800;letter-spacing:-.02em;text-decoration:none;font-size:19px}
 .segs{flex:999 1 300px;min-width:0;display:flex;gap:6px}
-.segs a{flex:1 1 0;min-width:0;font-size:12px;color:var(--muted);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.segs a{flex:1 1 0;min-width:0;font-size:12px;color:var(--top-dim);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .35s}
 .segs a i{display:block;height:4px;border-radius:2px;margin-bottom:6px;background:var(--c);opacity:.3;transition:opacity .3s}
 .segs a.on i{opacity:1}
-.segs a:hover{color:var(--paper)}
-.gh{font-size:15px;font-weight:600;text-decoration:none}
+.segs a:hover{color:inherit}
+.on-light .segs a i{background:var(--ink);opacity:.16}
+.on-light .segs a.on i{opacity:.8}
+.on-light :focus-visible{outline-color:var(--ink)}
+.gh{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;text-decoration:none}
+.gh .logo{width:20px;height:20px}
+.gh:hover span{text-decoration:underline;text-underline-offset:3px}
 
 /* hero */
 .hero{display:flex;flex-wrap:wrap;align-items:center;gap:56px 64px;padding-top:72px;padding-bottom:104px}
@@ -87,9 +97,6 @@ code,pre{font-family:var(--mono)}
 .rules li{display:grid;grid-template-columns:1.2ch 1fr;gap:0 1ch}
 .rules li::before{content:"•";color:var(--c)}
 .rules small{grid-column:2;display:block;font-size:13.5px;color:var(--moss-muted)}
-.readers{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px;font-size:14px;color:var(--muted)}
-.readers b{display:inline-flex;align-items:center;gap:7px;color:var(--paper);font-weight:600}
-.readers .logo{width:17px;height:17px}
 .profile-card > span{display:block;margin-top:10px;font-size:14px;color:var(--muted)}
 
 /* the problem */
@@ -100,7 +107,6 @@ code,pre{font-family:var(--mono)}
 .said div{align-self:flex-start;max-width:100%}
 .said q{display:block;quotes:none;color:var(--ink);font-size:20px;line-height:1.35;padding:14px 20px;border-radius:22px 22px 22px 6px;background:var(--c)}
 .said small{display:block;margin:6px 0 0 8px;font-size:14px;color:var(--muted)}
-.turn{margin-top:56px;font-size:clamp(24px,3vw,34px);font-weight:700;letter-spacing:-.025em;line-height:1.2;max-width:22em}
 
 /* the story bands: a soft colour or paper, with ink text, between the ink sections */
 .band{padding:112px 0}
@@ -126,7 +132,15 @@ code,pre{font-family:var(--mono)}
 .say{display:inline-block;background:var(--ink);color:var(--paper);font:500 16px/1.4 var(--mono);padding:10px 14px;border-radius:10px}
 .say span{white-space:nowrap}
 
-/* minds that work differently */
+/* how it works: four steps, in order */
+.steps{display:flex;flex-wrap:wrap;gap:40px;margin:56px 0 0;padding:0;list-style:none;counter-reset:step}
+.steps li{flex:1 1 220px;min-width:0;border-top:3px solid var(--c);padding-top:18px;color:var(--soft)}
+.steps li::before{counter-increment:step;content:counter(step);display:block;margin-bottom:20px;color:var(--c);
+  font-size:64px;font-weight:800;line-height:.9;letter-spacing:-.05em}
+.steps b{display:block;margin-bottom:8px;color:var(--paper);font-size:22px;letter-spacing:-.02em}
+.steps code{font-size:.9em;color:var(--paper)}
+
+/* in your own words: the interview */
 .minds{display:flex;flex-wrap:wrap;gap:56px 72px;margin-top:56px}
 .interview{flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:12px}
 .interview h3,.principles h3{font-size:22px;letter-spacing:-.02em;margin-bottom:6px}
@@ -178,9 +192,6 @@ pre.code i{font-style:normal;color:#8D8799}
 .runit .tty{flex:1.6 1 520px;min-width:0}
 .runit video{aspect-ratio:1268/1060}
 .flags code{font-size:15px;color:var(--sage);white-space:nowrap}
-.tools{margin-top:56px}
-.tools .reads{margin-top:14px;font-size:17px}
-.tools .reads .logo{width:22px;height:22px}
 
 footer{border-top:1px solid var(--line2);color:var(--muted)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 28px;padding-top:32px;padding-bottom:48px;font-size:15px}
@@ -205,43 +216,46 @@ footer small{flex-basis:100%;font-size:13px}
   .segs a i{margin-bottom:0}
   pre.code{font-size:13px;padding:14px 16px}
   .say{font-size:15px}
+  .steps{gap:32px}
+  .steps li::before{font-size:44px;margin-bottom:12px}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.segs a i{transition:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.top,.segs a,.segs a i{transition:none}}
 </style>
 </head>
 <body>
 <!-- Tool logos: LobeHub Icons (MIT, github.com/lobehub/lobe-icons). Names and logos belong to their owners. -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="lg-claudecode" viewBox="0 0 24 24"><path clip-rule="evenodd" d="M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0V10.95h3V5h17.998v5.949zM6 10.949h1.488V8.102H6v2.847zm10.51 0H18V8.102h-1.49v2.847z"></path></symbol><symbol id="lg-codex" viewBox="0 0 24 24"><path clip-rule="evenodd" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"></path></symbol><symbol id="lg-opencode" viewBox="0 0 24 24"><path d="M16 6H8v12h8V6zm4 16H4V2h16v20z"></path></symbol><symbol id="lg-ollama" viewBox="0 0 24 24"><path d="M7.905 1.09c.216.085.411.225.588.41.295.306.544.744.734 1.263.191.522.315 1.1.362 1.68a5.054 5.054 0 012.049-.636l.051-.004c.87-.07 1.73.087 2.48.474.101.053.2.11.297.17.05-.569.172-1.134.36-1.644.19-.52.439-.957.733-1.264a1.67 1.67 0 01.589-.41c.257-.1.53-.118.796-.042.401.114.745.368 1.016.737.248.337.434.769.561 1.287.23.934.27 2.163.115 3.645l.053.04.026.019c.757.576 1.284 1.397 1.563 2.35.435 1.487.216 3.155-.534 4.088l-.018.021.002.003c.417.762.67 1.567.724 2.4l.002.03c.064 1.065-.2 2.137-.814 3.19l-.007.01.01.024c.472 1.157.62 2.322.438 3.486l-.006.039a.651.651 0 01-.747.536.648.648 0 01-.54-.742c.167-1.033.01-2.069-.48-3.123a.643.643 0 01.04-.617l.004-.006c.604-.924.854-1.83.8-2.72-.046-.779-.325-1.544-.8-2.273a.644.644 0 01.18-.886l.009-.006c.243-.159.467-.565.58-1.12a4.229 4.229 0 00-.095-1.974c-.205-.7-.58-1.284-1.105-1.683-.595-.454-1.383-.673-2.38-.61a.653.653 0 01-.632-.371c-.314-.665-.772-1.141-1.343-1.436a3.288 3.288 0 00-1.772-.332c-1.245.099-2.343.801-2.67 1.686a.652.652 0 01-.61.425c-1.067.002-1.893.252-2.497.703-.522.39-.878.935-1.066 1.588a4.07 4.07 0 00-.068 1.886c.112.558.331 1.02.582 1.269l.008.007c.212.207.257.53.109.785-.36.622-.629 1.549-.673 2.44-.05 1.018.186 1.902.719 2.536l.016.019a.643.643 0 01.095.69c-.576 1.236-.753 2.252-.562 3.052a.652.652 0 01-1.269.298c-.243-1.018-.078-2.184.473-3.498l.014-.035-.008-.012a4.339 4.339 0 01-.598-1.309l-.005-.019a5.764 5.764 0 01-.177-1.785c.044-.91.278-1.842.622-2.59l.012-.026-.002-.002c-.293-.418-.51-.953-.63-1.545l-.005-.024a5.352 5.352 0 01.093-2.49c.262-.915.777-1.701 1.536-2.269.06-.045.123-.09.186-.132-.159-1.493-.119-2.73.112-3.67.127-.518.314-.95.562-1.287.27-.368.614-.622 1.015-.737.266-.076.54-.059.797.042zm4.116 9.09c.936 0 1.8.313 2.446.855.63.527 1.005 1.235 1.005 1.94 0 .888-.406 1.58-1.133 2.022-.62.375-1.451.557-2.403.557-1.009 0-1.871-.259-2.493-.734-.617-.47-.963-1.13-.963-1.845 0-.707.398-1.417 1.056-1.946.668-.537 1.55-.849 2.485-.849zm0 .896a3.07 3.07 0 00-1.916.65c-.461.37-.722.835-.722 1.25 0 .428.21.829.61 1.134.455.347 1.124.548 1.943.548.799 0 1.473-.147 1.932-.426.463-.28.7-.686.7-1.257 0-.423-.246-.89-.683-1.256-.484-.405-1.14-.643-1.864-.643zm.662 1.21l.004.004c.12.151.095.37-.056.49l-.292.23v.446a.375.375 0 01-.376.373.375.375 0 01-.376-.373v-.46l-.271-.218a.347.347 0 01-.052-.49.353.353 0 01.494-.051l.215.172.22-.174a.353.353 0 01.49.051zm-5.04-1.919c.478 0 .867.39.867.871a.87.87 0 01-.868.871.87.87 0 01-.867-.87.87.87 0 01.867-.872zm8.706 0c.48 0 .868.39.868.871a.87.87 0 01-.868.871.87.87 0 01-.867-.87.87.87 0 01.867-.872zM7.44 2.3l-.003.002a.659.659 0 00-.285.238l-.005.006c-.138.189-.258.467-.348.832-.17.692-.216 1.631-.124 2.782.43-.128.899-.208 1.404-.237l.01-.001.019-.034c.046-.082.095-.161.148-.239.123-.771.022-1.692-.253-2.444-.134-.364-.297-.65-.453-.813a.628.628 0 00-.107-.09L7.44 2.3zm9.174.04l-.002.001a.628.628 0 00-.107.09c-.156.163-.32.45-.453.814-.29.794-.387 1.776-.23 2.572l.058.097.008.014h.03a5.184 5.184 0 011.466.212c.086-1.124.038-2.043-.128-2.722-.09-.365-.21-.643-.349-.832l-.004-.006a.659.659 0 00-.285-.239h-.004z"></path></symbol><symbol id="lg-lmstudio" viewBox="0 0 24 24"><path d="M2.84 2a1.273 1.273 0 100 2.547h14.107a1.273 1.273 0 100-2.547H2.84zM7.935 5.33a1.273 1.273 0 000 2.548H22.04a1.274 1.274 0 000-2.547H7.935zM3.624 9.935c0-.704.57-1.274 1.274-1.274h14.106a1.274 1.274 0 010 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM1.273 12.188a1.273 1.273 0 100 2.547H15.38a1.274 1.274 0 000-2.547H1.273zM3.624 16.792c0-.704.57-1.274 1.274-1.274h14.106a1.273 1.273 0 110 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM13.029 18.849a1.273 1.273 0 100 2.547h9.698a1.273 1.273 0 100-2.547h-9.698z" fill-opacity=".3"></path><path d="M2.84 2a1.273 1.273 0 100 2.547h10.287a1.274 1.274 0 000-2.547H2.84zM7.935 5.33a1.273 1.273 0 000 2.548H18.22a1.274 1.274 0 000-2.547H7.935zM3.624 9.935c0-.704.57-1.274 1.274-1.274h10.286a1.273 1.273 0 010 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM1.273 12.188a1.273 1.273 0 100 2.547H11.56a1.274 1.274 0 000-2.547H1.273zM3.624 16.792c0-.704.57-1.274 1.274-1.274h10.286a1.273 1.273 0 110 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM13.029 18.849a1.273 1.273 0 100 2.547h5.78a1.273 1.273 0 100-2.547h-5.78z"></path></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="lg-claudecode" viewBox="0 0 24 24"><path clip-rule="evenodd" d="M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0V10.95h3V5h17.998v5.949zM6 10.949h1.488V8.102H6v2.847zm10.51 0H18V8.102h-1.49v2.847z"></path></symbol><symbol id="lg-codex" viewBox="0 0 24 24"><path clip-rule="evenodd" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"></path></symbol><symbol id="lg-opencode" viewBox="0 0 24 24"><path d="M16 6H8v12h8V6zm4 16H4V2h16v20z"></path></symbol><symbol id="lg-ollama" viewBox="0 0 24 24"><path d="M7.905 1.09c.216.085.411.225.588.41.295.306.544.744.734 1.263.191.522.315 1.1.362 1.68a5.054 5.054 0 012.049-.636l.051-.004c.87-.07 1.73.087 2.48.474.101.053.2.11.297.17.05-.569.172-1.134.36-1.644.19-.52.439-.957.733-1.264a1.67 1.67 0 01.589-.41c.257-.1.53-.118.796-.042.401.114.745.368 1.016.737.248.337.434.769.561 1.287.23.934.27 2.163.115 3.645l.053.04.026.019c.757.576 1.284 1.397 1.563 2.35.435 1.487.216 3.155-.534 4.088l-.018.021.002.003c.417.762.67 1.567.724 2.4l.002.03c.064 1.065-.2 2.137-.814 3.19l-.007.01.01.024c.472 1.157.62 2.322.438 3.486l-.006.039a.651.651 0 01-.747.536.648.648 0 01-.54-.742c.167-1.033.01-2.069-.48-3.123a.643.643 0 01.04-.617l.004-.006c.604-.924.854-1.83.8-2.72-.046-.779-.325-1.544-.8-2.273a.644.644 0 01.18-.886l.009-.006c.243-.159.467-.565.58-1.12a4.229 4.229 0 00-.095-1.974c-.205-.7-.58-1.284-1.105-1.683-.595-.454-1.383-.673-2.38-.61a.653.653 0 01-.632-.371c-.314-.665-.772-1.141-1.343-1.436a3.288 3.288 0 00-1.772-.332c-1.245.099-2.343.801-2.67 1.686a.652.652 0 01-.61.425c-1.067.002-1.893.252-2.497.703-.522.39-.878.935-1.066 1.588a4.07 4.07 0 00-.068 1.886c.112.558.331 1.02.582 1.269l.008.007c.212.207.257.53.109.785-.36.622-.629 1.549-.673 2.44-.05 1.018.186 1.902.719 2.536l.016.019a.643.643 0 01.095.69c-.576 1.236-.753 2.252-.562 3.052a.652.652 0 01-1.269.298c-.243-1.018-.078-2.184.473-3.498l.014-.035-.008-.012a4.339 4.339 0 01-.598-1.309l-.005-.019a5.764 5.764 0 01-.177-1.785c.044-.91.278-1.842.622-2.59l.012-.026-.002-.002c-.293-.418-.51-.953-.63-1.545l-.005-.024a5.352 5.352 0 01.093-2.49c.262-.915.777-1.701 1.536-2.269.06-.045.123-.09.186-.132-.159-1.493-.119-2.73.112-3.67.127-.518.314-.95.562-1.287.27-.368.614-.622 1.015-.737.266-.076.54-.059.797.042zm4.116 9.09c.936 0 1.8.313 2.446.855.63.527 1.005 1.235 1.005 1.94 0 .888-.406 1.58-1.133 2.022-.62.375-1.451.557-2.403.557-1.009 0-1.871-.259-2.493-.734-.617-.47-.963-1.13-.963-1.845 0-.707.398-1.417 1.056-1.946.668-.537 1.55-.849 2.485-.849zm0 .896a3.07 3.07 0 00-1.916.65c-.461.37-.722.835-.722 1.25 0 .428.21.829.61 1.134.455.347 1.124.548 1.943.548.799 0 1.473-.147 1.932-.426.463-.28.7-.686.7-1.257 0-.423-.246-.89-.683-1.256-.484-.405-1.14-.643-1.864-.643zm.662 1.21l.004.004c.12.151.095.37-.056.49l-.292.23v.446a.375.375 0 01-.376.373.375.375 0 01-.376-.373v-.46l-.271-.218a.347.347 0 01-.052-.49.353.353 0 01.494-.051l.215.172.22-.174a.353.353 0 01.49.051zm-5.04-1.919c.478 0 .867.39.867.871a.87.87 0 01-.868.871.87.87 0 01-.867-.87.87.87 0 01.867-.872zm8.706 0c.48 0 .868.39.868.871a.87.87 0 01-.868.871.87.87 0 01-.867-.87.87.87 0 01.867-.872zM7.44 2.3l-.003.002a.659.659 0 00-.285.238l-.005.006c-.138.189-.258.467-.348.832-.17.692-.216 1.631-.124 2.782.43-.128.899-.208 1.404-.237l.01-.001.019-.034c.046-.082.095-.161.148-.239.123-.771.022-1.692-.253-2.444-.134-.364-.297-.65-.453-.813a.628.628 0 00-.107-.09L7.44 2.3zm9.174.04l-.002.001a.628.628 0 00-.107.09c-.156.163-.32.45-.453.814-.29.794-.387 1.776-.23 2.572l.058.097.008.014h.03a5.184 5.184 0 011.466.212c.086-1.124.038-2.043-.128-2.722-.09-.365-.21-.643-.349-.832l-.004-.006a.659.659 0 00-.285-.239h-.004z"></path></symbol><symbol id="lg-github" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"></path></symbol><symbol id="lg-lmstudio" viewBox="0 0 24 24"><path d="M2.84 2a1.273 1.273 0 100 2.547h14.107a1.273 1.273 0 100-2.547H2.84zM7.935 5.33a1.273 1.273 0 000 2.548H22.04a1.274 1.274 0 000-2.547H7.935zM3.624 9.935c0-.704.57-1.274 1.274-1.274h14.106a1.274 1.274 0 010 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM1.273 12.188a1.273 1.273 0 100 2.547H15.38a1.274 1.274 0 000-2.547H1.273zM3.624 16.792c0-.704.57-1.274 1.274-1.274h14.106a1.273 1.273 0 110 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM13.029 18.849a1.273 1.273 0 100 2.547h9.698a1.273 1.273 0 100-2.547h-9.698z" fill-opacity=".3"></path><path d="M2.84 2a1.273 1.273 0 100 2.547h10.287a1.274 1.274 0 000-2.547H2.84zM7.935 5.33a1.273 1.273 0 000 2.548H18.22a1.274 1.274 0 000-2.547H7.935zM3.624 9.935c0-.704.57-1.274 1.274-1.274h10.286a1.273 1.273 0 010 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM1.273 12.188a1.273 1.273 0 100 2.547H11.56a1.274 1.274 0 000-2.547H1.273zM3.624 16.792c0-.704.57-1.274 1.274-1.274h10.286a1.273 1.273 0 110 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM13.029 18.849a1.273 1.273 0 100 2.547h5.78a1.273 1.273 0 100-2.547h-5.78z"></path></symbol></defs></svg>
 
 <nav class="top" aria-label="Sections">
   <div class="wrap">
     <a class="mark" href="#top">vibewrapped</a>
     <div class="segs">
       <a href="#why" style="--c:var(--paper)"><i></i>Why</a>
+      <a href="#how" style="--c:var(--muted)"><i></i>How it works</a>
       <a href="#profile" style="--c:var(--sage)"><i></i>Profile</a>
       <a href="#rules" style="--c:var(--mist)"><i></i>Rules</a>
-      <a href="#minds" style="--c:var(--lilac)"><i></i>Your way</a>
+      <a href="#own-words" style="--c:var(--lilac)"><i></i>Your words</a>
       <a href="#every" style="--c:var(--muted)"><i></i>Every AI</a>
       <a href="#numbers" style="--c:var(--apricot)"><i></i>Numbers</a>
       <a href="#wrapped" style="--c:var(--paper)"><i></i>Wrapped</a>
       <a href="#run" style="--c:var(--muted)"><i></i>Run it</a>
     </div>
-    <a class="gh" href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a>
+    <a class="gh" href="https://github.com/thomasisalwayslate/vibewrapped"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-github"/></svg><span>GitHub</span></a>
   </div>
 </nav>
 
 <header id="top" class="wrap hero">
   <div class="text">
     <h1>Teach every AI how you work.</h1>
-    <p class="lead dim">vibewrapped reads the history Claude Code, Codex, OpenCode and Ollama already keep on your
-      computer and writes down how you work. Every agent you use can read it, so it adapts to you instead of
-      the other way round. Nothing leaves your machine.</p>
+    <p class="lead dim">vibewrapped reads the history your AI tools already keep on your computer and writes down
+      how you work. Every agent you use can read it, so it adapts to you instead of the other way round.
+      Nothing leaves your machine.</p>
     <div class="run">
       <div class="cmd"><code id="cmd-hero">uvx vibewrapped profile</code><button class="copy" type="button" data-copy="cmd-hero">Copy</button></div>
       <a class="btn" href="/demo/">Play the demo</a>
     </div>
     <ul class="reads" aria-label="Reads the history of"><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg>Codex</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-opencode"/></svg>OpenCode</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-ollama"/></svg>Ollama</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-lmstudio"/></svg>LM Studio</li></ul>
-    <p class="note">Free and open source. Also a skill and plugin for <a href="#every">Claude Code and Codex</a>.</p>
+    <p class="note">Free and open source.</p>
   </div>
   <figure class="profile-card">
     <div class="win">
@@ -262,8 +276,7 @@ footer small{flex-basis:100%;font-size:13px}
         </ul>
       </div>
     </div>
-    <p class="readers">Read by <b><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</b> <b><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg>Codex</b> <b><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-opencode"/></svg>OpenCode</b></p>
-    <span>A profile made from demo data. Yours comes from your own history.</span>
+    <span>A profile made from demo data.</span>
   </figure>
 </header>
 
@@ -272,7 +285,7 @@ footer small{flex-basis:100%;font-size:13px}
     <h2 id="problem-h" class="h-big" style="max-width:11em">You shouldn't have to adapt to AI.</h2>
     <div class="grid">
       <p>Right now you do the adjusting. You re-explain how you like answers, repeat the same corrections,
-        and start from zero in every new session and every new tool.</p>
+        and start from zero in every new session and every new tool. Do that all day and it wears you out.</p>
       <div class="said" aria-label="Corrections from the demo history">
         <div><q style="--c:var(--sage)">i said only the search screen</q><small>36 corrections about design</small></div>
         <div><q style="--c:var(--apricot)">stop asking and just do it</q><small>28 about when to ask and when to act</small></div>
@@ -280,7 +293,6 @@ footer small{flex-basis:100%;font-size:13px}
         <div><q style="--c:var(--lilac)">why did you change the settings file?</q><small>21 about touching the wrong files</small></div>
       </div>
     </div>
-    <p class="turn">vibewrapped turns that history into instructions every AI can read, so you say it once.</p>
   </div>
 </section>
 
@@ -288,13 +300,31 @@ footer small{flex-basis:100%;font-size:13px}
   <div class="wrap">
     <h2 id="why-h" class="h-big">Why I made this.</h2>
     <div class="why">
-        <p>I'm neurodivergent, and working with AI kept costing me the same thing: explaining myself again. The
-          step we'd already decided. Doing more than I asked. Touching files I never mentioned. Every new session
-          started from zero, and every new tool too.</p>
+        <p>Working with AI kept costing me the same thing: explaining myself again. The step we'd already
+          decided. Doing more than I asked. Touching files I never mentioned. Every new session started from
+          zero, and every new tool too.</p>
+        <p>I'm neurodivergent, and it wore me out. You don't need to be to feel it, though: anyone who works
+          with AI all day gets tired of repeating themselves.</p>
         <p>So I built vibewrapped to read my own history and write down how I work, once, for every AI I use. If
           you know the feeling, it's for you too.</p>
         <p class="sign"><a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a>, who made vibewrapped</p>
     </div>
+  </div>
+</section>
+
+<section id="how" class="band" aria-labelledby="how-h">
+  <div class="wrap">
+    <h2 id="how-h" class="h-big">How it works.</h2>
+    <ol class="steps">
+      <li style="--c:var(--sage)"><b>It reads your history</b>The logs Claude Code, Codex, OpenCode, Ollama and LM Studio
+        already keep, archived sessions included, and any tool that can export JSONL. It never changes them.</li>
+      <li style="--c:var(--mist)"><b>It finds your patterns</b>How you write, when you work, how many things you juggle,
+        what you keep correcting and where your time goes. Counted on your computer, with no AI involved.</li>
+      <li style="--c:var(--lilac)"><b>It writes your profile</b>Rules for any AI, each with the pattern behind it, in a
+        file you can read and edit. Add your own words and they stay.</li>
+      <li style="--c:var(--apricot)"><b>Every agent reads it</b>One line in <code>CLAUDE.md</code>, a list in
+        <code>AGENTS.md</code>, or the plugin. The next session starts knowing how you work.</li>
+    </ol>
   </div>
 </section>
 
@@ -305,8 +335,7 @@ footer small{flex-basis:100%;font-size:13px}
       <p class="unit">rules for your AI, each with its reason</p>
       <h2>A profile of how you work.</h2>
       <p>Built from how you write, when you work, how many things you juggle and how you steer. Every rule shows
-        the pattern behind it. An <b>In my own words</b> section holds what numbers can't see, and it's kept every
-        time the profile is rebuilt.</p>
+        the pattern behind it, so you can see why it's there.</p>
       <div class="says"><code class="say">$ vibewrapped profile --write</code></div>
     </div>
     <div class="shot"><img src="/shots/profile.svg" alt="Terminal profile: how you write, rhythm, how you steer, and how an AI could adapt to you, with the evidence for each rule" loading="lazy" width="1268" height="1060"></div>
@@ -328,12 +357,11 @@ footer small{flex-basis:100%;font-size:13px}
   </div>
 </section>
 
-<section id="minds" class="band light lilac">
+<section id="own-words" class="band light lilac">
   <div class="wrap">
-    <h2 class="h-big" style="max-width:10em">For minds that work differently.</h2>
-    <p class="lead dim">If you prompt in five words, work in late-night bursts, juggle five projects or lose the thread
-      in long replies, most AI makes you do the adjusting. Neurodivergent people pay that cost most. vibewrapped
-      writes it down once, so every agent adjusts to you.</p>
+    <h2 class="h-big" style="max-width:10em">In your own words.</h2>
+    <p class="lead dim">Your history shows how you work, not what helps or what gets in your way. Your agent can ask
+      you, and your answers go into the profile next to the patterns.</p>
     <div class="minds">
       <div class="interview" aria-label="The interview your agent can run">
         <h3>Your agent asks, you answer</h3>
@@ -341,14 +369,13 @@ footer small{flex-basis:100%;font-size:13px}
         <p>What derails you?</p>
         <p>How do you like information: short bullets, step by step, big picture first?</p>
         <p>What should an AI never do?</p>
-        <p>Anything about how your mind works that you'd like it to know?</p>
       </div>
       <div class="principles">
-        <div><h3>Behaviour, never labels</h3><p>It describes how you work. It never guesses at a diagnosis, and what you
-          share about yourself is up to you.</p></div>
-        <div><h3>One question at a time</h3><p>At most five, and every one can be skipped. Your answers go into your
-          profile in your own words.</p></div>
-        <div><h3>Yours alone</h3><p>The profile is a file on your computer. You can read it, edit it or delete it.</p></div>
+        <div><h3>Behaviour, never labels</h3><p>It describes how you work and never puts a label on you. What you share
+          about yourself is up to you.</p></div>
+        <div><h3>One question at a time</h3><p>A handful at most, and every one can be skipped.</p></div>
+        <div><h3>Yours alone</h3><p>The profile is a file on your computer. Read it, edit it or delete it, and your own
+          words are kept when it's rebuilt.</p></div>
       </div>
     </div>
   </div>
@@ -477,10 +504,6 @@ uv tool install vibewrapped</pre>
       <div class="tty"><video src="/media/terminal.mp4" muted loop playsinline preload="metadata" width="1268" height="1060"
         aria-label="vibewrapped in a terminal: the overview, limits, friction and profile commands typed and printed one after another"></video></div>
     </div>
-    <div class="tools">
-      <p class="dim">Reads these out of the box, archived sessions included, and any tool that can export JSONL.</p>
-      <ul class="reads" aria-label="Reads the history of"><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg>Codex</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-opencode"/></svg>OpenCode</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-ollama"/></svg>Ollama</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-lmstudio"/></svg>LM Studio</li></ul>
-    </div>
   </div>
 </section>
 
@@ -511,14 +534,27 @@ document.querySelectorAll('video').forEach(v => {
     .observe(v);
 });
 
-// The nav fills its story bars up to the section you're reading.
+// The nav fills its story bars up to the section you're reading, and takes the colour of what's under it.
+const nav = document.querySelector('nav.top');
+const theme = document.querySelector('meta[name="theme-color"]');
 const segs = [...document.querySelectorAll('.segs a')];
 const marks = segs.map(a => document.querySelector(a.getAttribute('href')));
+const areas = [...document.querySelectorAll('#top, section[id], footer')];
+let under = null;
 const fill = () => {
   const y = innerHeight * 0.4;
   let at = -1;
   marks.forEach((s, i) => { if (s.getBoundingClientRect().top < y) at = i; });
   segs.forEach((a, i) => a.classList.toggle('on', i <= at));
+  const mid = nav.offsetHeight / 2;
+  const now = areas.find(s => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; }) || areas[0];
+  if (now === under) return;
+  under = now;
+  const bg = getComputedStyle(now).backgroundColor;
+  const colour = bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent' ? '#121016' : bg;
+  nav.style.setProperty('--top-bg', colour);
+  nav.classList.toggle('on-light', now.classList.contains('light'));
+  theme.content = colour;
 };
 addEventListener('scroll', fill, {passive: true}); fill();
 </script>

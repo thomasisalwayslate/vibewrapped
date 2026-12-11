@@ -26,9 +26,12 @@ uvx vibewrapped wrapped --week   # your week as a story to share (or --today, --
 
 ## Why
 
-I'm neurodivergent, and working with AI kept costing me the same thing: explaining myself again.
-The step we'd already decided. Doing more than I asked. Touching files I never mentioned. Every new
-session started from zero, and every new tool too.
+Working with AI kept costing me the same thing: explaining myself again. The step we'd already
+decided. Doing more than I asked. Touching files I never mentioned. Every new session started from
+zero, and every new tool too.
+
+I'm neurodivergent, and it wore me out. You don't need to be to feel it, though: anyone who works
+with AI all day gets tired of repeating themselves.
 
 So I built vibewrapped to read my own history and write down how I work, once, for every AI I use.
 If you know the feeling, it's for you too. *(thomasisalwayslate)*
@@ -79,12 +82,12 @@ Code, add one line to `~/.claude/CLAUDE.md`:
 
 For Codex, OpenCode and others, paste the **Adapt to me** list into your global `AGENTS.md`.
 
-> **For neurodivergent people.** If you're ADHD, autistic, dyslexic or simply wired differently,
-> you have probably spent a lot of prompts re-explaining how you need things. The profile turns
-> your patterns into instructions ("answer each ask in order", "one question at a time", "explain
-> the why in plain words"). The skill can interview you, one question at a time and every
-> question skippable, to add your own words. It describes behaviour, never labels: what you share
-> about yourself is up to you, and it stays on your machine.
+> **Tired of re-explaining yourself?** Most people who work with AI all day are, whether or not
+> they're ADHD, autistic or dyslexic. The profile turns your patterns into instructions ("answer
+> each ask in order", "one question at a time", "explain the why in plain words"). The skill can
+> interview you, one question at a time and every question skippable, to add your own words. It
+> describes behaviour, never labels: what you share about yourself is up to you, and it stays on
+> your machine.
 
 ### `vibewrapped voice`: so an AI writes like you
 

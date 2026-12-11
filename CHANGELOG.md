@@ -21,7 +21,9 @@ last number, a new feature the middle one, and a change that breaks how you use 
   with the same soft colours. The sparkle logo is gone for now.
 - The year's wrapped opens with a soft glow behind the year, since it only comes once a year.
 - The website shows the logos of the tools vibewrapped reads.
-- The website and README say why vibewrapped exists, in its maker's words.
+- The website and README say why vibewrapped exists, in its maker's words, and speak to anyone tired
+  of re-explaining themselves to AI.
+- The website has a How it works section, and its header takes the colour of the section under it.
 - Screenshots and the terminal demo sit in a plain Mac terminal window, and the link previews are
   drawn sharp and centred instead of cut from the video.
 
