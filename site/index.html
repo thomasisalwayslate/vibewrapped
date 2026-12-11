@@ -6,7 +6,7 @@
 <title>vibewrapped: teach every AI how you work</title>
 <meta name="description" content="vibewrapped reads the history Claude Code, Codex, OpenCode and Ollama already keep on your computer and turns it into a profile of how you work that every AI can read. Plus your hours, usage limits and a wrapped to share. Free, open source, and nothing leaves your machine.">
 <link rel="canonical" href="https://vibewrapped.alt8.app/">
-<meta name="theme-color" content="#ECEEE6">
+<meta name="theme-color" content="#1D2620">
 <meta property="og:title" content="vibewrapped: teach every AI how you work">
 <meta property="og:description" content="A profile of how you work, built from the AI history already on your computer, that Claude Code, Codex and OpenCode can all read. Local, free and open source.">
 <meta property="og:image" content="https://vibewrapped.alt8.app/media/og.png">
@@ -16,40 +16,40 @@
 <meta property="og:url" content="https://vibewrapped.alt8.app/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235A3D8A'/%3E%3Ctext x='32' y='45' font-family='-apple-system,Segoe UI,Arial,sans-serif' font-size='44' font-weight='800' text-anchor='middle' fill='%23ECEEE6'%3Ev%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231D2620'/%3E%3Ctext x='32' y='45' font-family='-apple-system,Segoe UI,Arial,sans-serif' font-size='44' font-weight='800' text-anchor='middle' fill='%23A8C3A0'%3Ev%3C/text%3E%3C/svg%3E">
 <style>
 :root{
-  --fog:#ECEEE6; --card:#F7F8F3; --line:#D3D7CB; --moss:#1D2620; --moss2:#28342C; --mline:#3A463E;
-  --plum:#5A3D8A; --sage:#A8C3A0; --apricot:#F0B27E; --mist:#9DB8C9; --lilac:#D9CFEA;
-  --dim:#56615A; --dim-band:#36423A; --muted:#A3AFA5; --soft:#CDD5CC;
+  color-scheme:dark;
+  --moss:#1D2620; --moss2:#28342C; --moss3:#313E35; --line:#3A463E;
+  --fog:#ECEEE6; --soft:#CDD5CC; --muted:#A3AFA5;
+  --sage:#A8C3A0; --apricot:#F0B27E; --mist:#9DB8C9; --lilac:#C9B4EC; --lilac-bg:#D9CFEA;
   --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
   --mono:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:72px}
-body{margin:0;background:var(--fog);color:var(--moss);font:400 18px/1.5 var(--sans)}
+body{margin:0;background:var(--moss);color:var(--fog);font:400 18px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 img,video{display:block;max-width:100%}
-:focus-visible{outline:3px solid var(--plum);outline-offset:3px;border-radius:6px}
-.dark :focus-visible,.plum :focus-visible{outline-color:var(--apricot)}
+:focus-visible{outline:3px solid var(--lilac);outline-offset:3px;border-radius:6px}
 .wrap{max-width:1180px;margin:0 auto;padding:0 32px}
 h1,h2,h3,p,ul{margin:0}
 ul{padding:0;list-style:none}
 h1,.h-big{font-weight:800;letter-spacing:-.045em;line-height:.92;font-size:clamp(52px,7vw,104px)}
 .lead{font-size:clamp(19px,2vw,21px);max-width:32em;margin-top:24px}
-.dim{color:var(--dim)}
-.dark .dim{color:var(--soft)}
+.dim{color:var(--muted)}
 code,pre{font-family:var(--mono)}
+.logo{width:1.15em;height:1.15em;flex:none;fill:currentColor}
 
 /* nav: the sections as story progress bars */
-.top{position:sticky;top:0;z-index:10;background:var(--fog);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:10;background:var(--moss);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-top:14px;padding-bottom:14px}
 .mark{font-weight:800;letter-spacing:-.02em;text-decoration:none;font-size:19px}
 .segs{flex:999 1 300px;min-width:0;display:flex;gap:6px}
-.segs a{flex:1 1 0;min-width:0;font-size:12px;color:var(--dim);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.segs a{flex:1 1 0;min-width:0;font-size:12px;color:var(--muted);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .segs a i{display:block;height:4px;border-radius:2px;margin-bottom:6px;background:var(--line);transition:background-color .3s}
 .segs a.on i{background:var(--c)}
-.segs a:hover{color:var(--moss)}
+.segs a:hover{color:var(--fog)}
 .gh{font-size:15px;font-weight:600;text-decoration:none}
 
 /* hero */
@@ -57,27 +57,38 @@ code,pre{font-family:var(--mono)}
 .hero .text{flex:999 1 500px;min-width:0}
 .hero h1{max-width:8.5em}
 .run{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
-.cmd{display:flex;align-items:center;gap:14px;background:var(--moss);border-radius:14px;
+.cmd{display:flex;align-items:center;gap:14px;background:var(--moss2);border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);
   padding:6px 6px 6px 18px;min-height:56px;max-width:100%;font:500 17px/1 var(--mono);color:var(--fog)}
+.cmd::before{content:"$";color:var(--sage)}
 .cmd code{white-space:nowrap;overflow-x:auto}
-.copy{font:600 15px var(--sans);border:0;border-radius:10px;background:var(--plum);color:var(--fog);padding:0 16px;min-height:44px;cursor:pointer}
-.copy:hover{background:#4A3173}
-.btn{display:inline-flex;align-items:center;min-height:56px;padding:0 22px;border-radius:14px;font-weight:700;text-decoration:none;border:2px solid currentColor}
-.btn:hover{background:var(--moss);color:var(--fog);border-color:var(--moss)}
-.note{margin-top:20px;font-size:15px;color:var(--dim)}
+.copy{font:600 15px var(--sans);border:0;border-radius:10px;background:var(--sage);color:var(--moss);padding:0 16px;min-height:44px;cursor:pointer}
+.copy:hover{background:#BBD2B4}
+.btn{display:inline-flex;align-items:center;min-height:56px;padding:0 22px;border-radius:14px;font-weight:700;text-decoration:none;border:2px solid var(--line)}
+.btn:hover{background:var(--fog);color:var(--moss);border-color:var(--fog)}
+.note{margin-top:20px;font-size:15px;color:var(--muted)}
+.reads{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-top:28px;font-size:15px;color:var(--soft)}
+.reads li{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.reads .logo{width:20px;height:20px}
+.reads > span{color:var(--muted);font-weight:400}
 
-/* the profile card in the hero: the rules your AI gets, each with its reason */
-.profile-card{flex:1 1 400px;min-width:0;max-width:480px}
-.doc{background:var(--card);color:var(--moss);border-radius:24px;padding:28px 28px 24px;box-shadow:inset 0 0 0 1px var(--line)}
-.doc h2{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
-.doc .src{margin-top:6px;font:500 13px/1.4 var(--mono);color:var(--dim)}
-.rules{margin-top:22px;display:flex;flex-direction:column;gap:16px}
-.rules li{display:grid;grid-template-columns:14px 1fr;gap:0 14px;font-size:16px;line-height:1.4;font-weight:600}
-.rules li::before{content:"";width:14px;height:14px;border-radius:50%;margin-top:4px;background:var(--c)}
-.rules small{grid-column:2;display:block;margin-top:4px;font:500 13px/1.4 var(--mono);color:var(--dim)}
-.readers{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}
-.readers b{font-weight:600;background:var(--moss);color:var(--fog);padding:5px 11px;border-radius:999px;font-size:13px}
-.profile-card > span{display:block;margin-top:14px;text-align:center;font-size:14px;color:var(--dim)}
+/* the hero's terminal: the rules your AI gets, each with its reason */
+.profile-card{flex:1 1 420px;min-width:0;max-width:520px;margin:0}
+.win{background:var(--moss2);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.bar{position:relative;height:38px;background:var(--moss3);display:flex;align-items:center;gap:8px;padding:0 14px}
+.bar i{width:12px;height:12px;border-radius:50%}
+.bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--muted)}
+.term{padding:18px 22px 22px;font:14.5px/1.55 var(--mono)}
+.term .prompt::before{content:"$ ";color:var(--sage)}
+.term h2{margin-top:16px;font:700 15px/1.4 var(--mono);color:var(--lilac)}
+.term .src{color:var(--muted)}
+.rules{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.rules li{display:grid;grid-template-columns:1.2ch 1fr;gap:0 1ch}
+.rules li::before{content:"•";color:var(--c)}
+.rules small{grid-column:2;display:block;font-size:13.5px;color:var(--muted)}
+.readers{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px;font-size:14px;color:var(--muted)}
+.readers b{display:inline-flex;align-items:center;gap:7px;color:var(--fog);font-weight:600}
+.readers .logo{width:17px;height:17px}
+.profile-card > span{display:block;margin-top:10px;font-size:14px;color:var(--muted)}
 
 /* the problem */
 .problem{padding:112px 0}
@@ -92,46 +103,40 @@ code,pre{font-family:var(--mono)}
 /* why I made this */
 .why{display:flex;flex-wrap:wrap;gap:40px 80px;margin-top:56px;align-items:flex-start}
 .why .count{flex:1 1 300px;min-width:0;max-width:420px}
-.why .big{color:var(--plum)}
 .why .unit{font-size:21px;line-height:1.3}
-.why .story-text{flex:1.6 1 440px;min-width:0;font-size:clamp(19px,2vw,23px);line-height:1.5;display:flex;flex-direction:column;gap:22px;max-width:36em}
-.why .sign{font-size:17px;font-weight:700;margin-top:8px}
+.why .story-text{flex:1.6 1 440px;min-width:0;font-size:clamp(19px,2vw,23px);line-height:1.5;display:flex;flex-direction:column;gap:22px;max-width:36em;color:var(--soft)}
+.why .sign{font-size:17px;font-weight:700;margin-top:8px;color:var(--fog)}
 
-/* the coloured story bands */
+/* the story sections: moss, every other one a shade lighter, each with its own colour */
 .band{padding:112px 0}
-.dark{background:var(--moss);color:var(--fog)}
-.plum{background:var(--plum);color:var(--fog)}
-.sage{background:var(--sage)} .mist{background:var(--mist)} .apricot{background:var(--apricot)}
-.card{background:var(--card)}
-.sage,.mist,.apricot{color:var(--moss)}
-.sage .dim,.mist .dim,.apricot .dim{color:var(--dim-band)}
+.alt{background:var(--moss2)}
 .feature{display:flex;flex-wrap:wrap;align-items:center;gap:48px 72px}
 .feature.flip{flex-direction:row-reverse}
 .feature .words{flex:1 1 380px;min-width:0}
 .feature .shot{flex:1.4 1 560px;min-width:0}
-.feature .shot img{width:100%;height:auto;border-radius:12px}
-.big{font-size:clamp(96px,10vw,150px);font-weight:800;line-height:.85;letter-spacing:-.06em}
-.plum .big{color:var(--apricot)}
+.feature .shot img,.runit video{width:100%;height:auto;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+.big{font-size:clamp(96px,10vw,150px);font-weight:800;line-height:.85;letter-spacing:-.06em;color:var(--c,var(--fog))}
 .unit{margin-top:12px;font-size:20px;font-weight:600}
 .feature h2{margin-top:48px;font-size:44px;font-weight:800;line-height:1;letter-spacing:-.04em}
-.feature .words p:not(.big):not(.unit){margin-top:16px;max-width:30em}
+.feature .words p:not(.big):not(.unit){margin-top:16px;max-width:30em;color:var(--soft)}
 .says{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-.say{display:inline-block;background:var(--moss);color:var(--fog);font:500 16px/1.4 var(--mono);padding:10px 14px;border-radius:10px}
+.say{display:inline-block;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1px var(--line);color:var(--fog);font:500 16px/1.4 var(--mono);padding:10px 14px;border-radius:10px}
 .say span{white-space:nowrap}
 
 /* minds that work differently */
 .minds{display:flex;flex-wrap:wrap;gap:56px 72px;margin-top:56px}
 .interview{flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:12px}
 .interview h3,.principles h3{font-size:22px;letter-spacing:-.02em;margin-bottom:6px}
-.interview p{align-self:flex-start;max-width:100%;background:var(--moss);color:var(--fog);font-size:18px;line-height:1.35;padding:12px 18px;border-radius:20px 20px 20px 6px}
+.interview p{align-self:flex-start;max-width:100%;background:var(--lilac-bg);color:var(--moss);font-size:18px;line-height:1.35;padding:12px 18px;border-radius:20px 20px 20px 6px}
 .principles{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:28px}
-.principles div{border-top:3px solid var(--moss);padding-top:14px}
-.principles p{margin-top:6px}
+.principles div{border-top:3px solid var(--lilac);padding-top:14px}
+.principles p{margin-top:6px;color:var(--soft)}
 
 /* one profile, every AI */
 .connect{display:flex;flex-wrap:wrap;gap:28px 40px;margin-top:56px}
 .connect > div{flex:1 1 320px;min-width:0}
-.connect h3,.installs h3{font-size:24px;letter-spacing:-.02em}
+.connect h3,.installs h3{display:flex;align-items:center;gap:10px;font-size:24px;letter-spacing:-.02em}
+.connect h3.inl{display:block}.inl .logo{vertical-align:-.17em;margin-right:8px}
 .connect p{margin:8px 0 14px;color:var(--soft)}
 .ask{display:flex;flex-wrap:wrap;align-items:flex-start;gap:48px 56px;margin-top:88px}
 .ask .chat{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:14px}
@@ -140,25 +145,25 @@ code,pre{font-family:var(--mono)}
 .installs{flex:1.3 1 520px;min-width:0;display:flex;flex-direction:column;gap:28px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .head h3{margin:0}
-.head .copy{min-height:40px;padding:0 14px;background:var(--mline);color:var(--fog)}
-.head .copy:hover{background:#4A584F}
-pre.code{margin:0;background:var(--moss2);border:1px solid var(--mline);border-radius:14px;padding:16px 18px;
+.head .copy{min-height:40px;padding:0 14px;background:var(--moss3);color:var(--fog)}
+.head .copy:hover{background:#3E4C43}
+pre.code{margin:0;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
   font:500 15px/1.6 var(--mono);color:var(--sage);overflow-x:auto}
 pre.code i{font-style:normal;color:#95A297}
 
 /* wrapped */
 .wrapped{display:flex;flex-wrap:wrap;align-items:center;gap:48px 72px}
 .wrapped .words{flex:1.3 1 420px;min-width:0}
+.wrapped .words .lead{color:var(--soft)}
 .wrapped .story{flex:1 1 300px;display:flex;justify-content:center}
 .story a{display:block;width:min(300px,100%);text-decoration:none}
-.story video{width:100%;aspect-ratio:9/16;border-radius:24px;background:var(--plum);object-fit:cover}
-.story span{display:block;margin-top:14px;text-align:center;font-size:14px;color:var(--dim)}
+.story video{width:100%;aspect-ratio:9/16;border-radius:24px;background:var(--moss2);object-fit:cover;box-shadow:0 0 0 1px var(--line)}
+.story span{display:block;margin-top:14px;text-align:center;font-size:14px;color:var(--muted)}
 .slides{display:flex;gap:14px;overflow-x:auto;margin-top:64px;padding:4px 4px 12px;scroll-snap-type:x mandatory}
-.slides img{flex:none;width:148px;height:auto;aspect-ratio:9/16;border-radius:14px;scroll-snap-align:start}
-.slides img:last-child{outline:1px solid var(--line);outline-offset:-1px}
+.slides img{flex:none;width:148px;height:auto;aspect-ratio:9/16;border-radius:14px;scroll-snap-align:start;box-shadow:0 0 0 1px var(--line)}
 .formats{display:flex;flex-wrap:wrap;gap:24px;margin-top:40px}
-.formats div{flex:1 1 200px;border-top:3px solid var(--moss);padding-top:14px;font-size:16px}
-.formats b{display:block;font-size:22px;letter-spacing:-.02em}
+.formats div{flex:1 1 200px;border-top:3px solid var(--c);padding-top:14px;font-size:16px;color:var(--soft)}
+.formats b{display:block;font-size:22px;letter-spacing:-.02em;color:var(--fog)}
 .wrapped .run{margin-top:32px}
 
 /* run it */
@@ -169,16 +174,17 @@ pre.code i{font-style:normal;color:#95A297}
 .runit .how{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:24px}
 .runit h3{font-size:28px;letter-spacing:-.025em}
 .runit .tty{flex:1.6 1 520px;min-width:0}
-.runit video{width:100%;height:auto;border-radius:12px;aspect-ratio:1268/1060}
+.runit video{aspect-ratio:1268/1060}
 .flags code{font-size:15px;color:var(--sage);white-space:nowrap}
-.tools{margin-top:56px;font-size:20px;max-width:40em}
-.tools b{color:var(--fog)}
+.tools{margin-top:56px}
+.tools .reads{margin-top:14px;font-size:17px}
+.tools .reads .logo{width:22px;height:22px}
 
-footer{background:var(--moss);color:var(--muted);border-top:1px solid var(--mline)}
+footer{border-top:1px solid var(--line);color:var(--muted)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 28px;padding-top:32px;padding-bottom:48px;font-size:15px}
 footer nav{display:flex;gap:24px}
 footer a{color:var(--fog)}
-footer :focus-visible{outline-color:var(--apricot)}
+footer small{flex-basis:100%;font-size:13px}
 
 @media (max-width:820px){
   .wrap{padding:0 20px}
@@ -187,7 +193,7 @@ footer :focus-visible{outline-color:var(--apricot)}
   .cmd{font-size:clamp(12.5px,3.6vw,17px);gap:10px;padding-left:14px}
   .copy{padding:0 12px}
   .feature h2{font-size:36px;margin-top:36px}
-  .doc{padding:22px 20px 20px}
+  .term{padding:16px 16px 18px;font-size:13.5px}
   .said q,.chat p.b{font-size:18px}
 }
 @media (max-width:600px){
@@ -201,19 +207,21 @@ footer :focus-visible{outline-color:var(--apricot)}
 </style>
 </head>
 <body>
+<!-- Tool logos: LobeHub Icons (MIT, github.com/lobehub/lobe-icons). Names and logos belong to their owners. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="lg-claudecode" viewBox="0 0 24 24"><path clip-rule="evenodd" d="M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0V10.95h3V5h17.998v5.949zM6 10.949h1.488V8.102H6v2.847zm10.51 0H18V8.102h-1.49v2.847z"></path></symbol><symbol id="lg-codex" viewBox="0 0 24 24"><path clip-rule="evenodd" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"></path></symbol><symbol id="lg-opencode" viewBox="0 0 24 24"><path d="M16 6H8v12h8V6zm4 16H4V2h16v20z"></path></symbol><symbol id="lg-ollama" viewBox="0 0 24 24"><path d="M7.905 1.09c.216.085.411.225.588.41.295.306.544.744.734 1.263.191.522.315 1.1.362 1.68a5.054 5.054 0 012.049-.636l.051-.004c.87-.07 1.73.087 2.48.474.101.053.2.11.297.17.05-.569.172-1.134.36-1.644.19-.52.439-.957.733-1.264a1.67 1.67 0 01.589-.41c.257-.1.53-.118.796-.042.401.114.745.368 1.016.737.248.337.434.769.561 1.287.23.934.27 2.163.115 3.645l.053.04.026.019c.757.576 1.284 1.397 1.563 2.35.435 1.487.216 3.155-.534 4.088l-.018.021.002.003c.417.762.67 1.567.724 2.4l.002.03c.064 1.065-.2 2.137-.814 3.19l-.007.01.01.024c.472 1.157.62 2.322.438 3.486l-.006.039a.651.651 0 01-.747.536.648.648 0 01-.54-.742c.167-1.033.01-2.069-.48-3.123a.643.643 0 01.04-.617l.004-.006c.604-.924.854-1.83.8-2.72-.046-.779-.325-1.544-.8-2.273a.644.644 0 01.18-.886l.009-.006c.243-.159.467-.565.58-1.12a4.229 4.229 0 00-.095-1.974c-.205-.7-.58-1.284-1.105-1.683-.595-.454-1.383-.673-2.38-.61a.653.653 0 01-.632-.371c-.314-.665-.772-1.141-1.343-1.436a3.288 3.288 0 00-1.772-.332c-1.245.099-2.343.801-2.67 1.686a.652.652 0 01-.61.425c-1.067.002-1.893.252-2.497.703-.522.39-.878.935-1.066 1.588a4.07 4.07 0 00-.068 1.886c.112.558.331 1.02.582 1.269l.008.007c.212.207.257.53.109.785-.36.622-.629 1.549-.673 2.44-.05 1.018.186 1.902.719 2.536l.016.019a.643.643 0 01.095.69c-.576 1.236-.753 2.252-.562 3.052a.652.652 0 01-1.269.298c-.243-1.018-.078-2.184.473-3.498l.014-.035-.008-.012a4.339 4.339 0 01-.598-1.309l-.005-.019a5.764 5.764 0 01-.177-1.785c.044-.91.278-1.842.622-2.59l.012-.026-.002-.002c-.293-.418-.51-.953-.63-1.545l-.005-.024a5.352 5.352 0 01.093-2.49c.262-.915.777-1.701 1.536-2.269.06-.045.123-.09.186-.132-.159-1.493-.119-2.73.112-3.67.127-.518.314-.95.562-1.287.27-.368.614-.622 1.015-.737.266-.076.54-.059.797.042zm4.116 9.09c.936 0 1.8.313 2.446.855.63.527 1.005 1.235 1.005 1.94 0 .888-.406 1.58-1.133 2.022-.62.375-1.451.557-2.403.557-1.009 0-1.871-.259-2.493-.734-.617-.47-.963-1.13-.963-1.845 0-.707.398-1.417 1.056-1.946.668-.537 1.55-.849 2.485-.849zm0 .896a3.07 3.07 0 00-1.916.65c-.461.37-.722.835-.722 1.25 0 .428.21.829.61 1.134.455.347 1.124.548 1.943.548.799 0 1.473-.147 1.932-.426.463-.28.7-.686.7-1.257 0-.423-.246-.89-.683-1.256-.484-.405-1.14-.643-1.864-.643zm.662 1.21l.004.004c.12.151.095.37-.056.49l-.292.23v.446a.375.375 0 01-.376.373.375.375 0 01-.376-.373v-.46l-.271-.218a.347.347 0 01-.052-.49.353.353 0 01.494-.051l.215.172.22-.174a.353.353 0 01.49.051zm-5.04-1.919c.478 0 .867.39.867.871a.87.87 0 01-.868.871.87.87 0 01-.867-.87.87.87 0 01.867-.872zm8.706 0c.48 0 .868.39.868.871a.87.87 0 01-.868.871.87.87 0 01-.867-.87.87.87 0 01.867-.872zM7.44 2.3l-.003.002a.659.659 0 00-.285.238l-.005.006c-.138.189-.258.467-.348.832-.17.692-.216 1.631-.124 2.782.43-.128.899-.208 1.404-.237l.01-.001.019-.034c.046-.082.095-.161.148-.239.123-.771.022-1.692-.253-2.444-.134-.364-.297-.65-.453-.813a.628.628 0 00-.107-.09L7.44 2.3zm9.174.04l-.002.001a.628.628 0 00-.107.09c-.156.163-.32.45-.453.814-.29.794-.387 1.776-.23 2.572l.058.097.008.014h.03a5.184 5.184 0 011.466.212c.086-1.124.038-2.043-.128-2.722-.09-.365-.21-.643-.349-.832l-.004-.006a.659.659 0 00-.285-.239h-.004z"></path></symbol><symbol id="lg-lmstudio" viewBox="0 0 24 24"><path d="M2.84 2a1.273 1.273 0 100 2.547h14.107a1.273 1.273 0 100-2.547H2.84zM7.935 5.33a1.273 1.273 0 000 2.548H22.04a1.274 1.274 0 000-2.547H7.935zM3.624 9.935c0-.704.57-1.274 1.274-1.274h14.106a1.274 1.274 0 010 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM1.273 12.188a1.273 1.273 0 100 2.547H15.38a1.274 1.274 0 000-2.547H1.273zM3.624 16.792c0-.704.57-1.274 1.274-1.274h14.106a1.273 1.273 0 110 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM13.029 18.849a1.273 1.273 0 100 2.547h9.698a1.273 1.273 0 100-2.547h-9.698z" fill-opacity=".3"></path><path d="M2.84 2a1.273 1.273 0 100 2.547h10.287a1.274 1.274 0 000-2.547H2.84zM7.935 5.33a1.273 1.273 0 000 2.548H18.22a1.274 1.274 0 000-2.547H7.935zM3.624 9.935c0-.704.57-1.274 1.274-1.274h10.286a1.273 1.273 0 010 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM1.273 12.188a1.273 1.273 0 100 2.547H11.56a1.274 1.274 0 000-2.547H1.273zM3.624 16.792c0-.704.57-1.274 1.274-1.274h10.286a1.273 1.273 0 110 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM13.029 18.849a1.273 1.273 0 100 2.547h5.78a1.273 1.273 0 100-2.547h-5.78z"></path></symbol></defs></svg>
 
 <nav class="top" aria-label="Sections">
   <div class="wrap">
     <a class="mark" href="#top">vibewrapped</a>
     <div class="segs">
-      <a href="#why" style="--c:var(--dim)"><i></i>Why</a>
+      <a href="#why" style="--c:var(--fog)"><i></i>Why</a>
       <a href="#profile" style="--c:var(--sage)"><i></i>Profile</a>
       <a href="#rules" style="--c:var(--mist)"><i></i>Rules</a>
-      <a href="#minds" style="--c:var(--apricot)"><i></i>Your way</a>
-      <a href="#every" style="--c:var(--moss)"><i></i>Every AI</a>
-      <a href="#numbers" style="--c:var(--plum)"><i></i>Numbers</a>
-      <a href="#wrapped" style="--c:var(--lilac)"><i></i>Wrapped</a>
-      <a href="#run" style="--c:var(--moss)"><i></i>Run it</a>
+      <a href="#minds" style="--c:var(--lilac)"><i></i>Your way</a>
+      <a href="#every" style="--c:var(--soft)"><i></i>Every AI</a>
+      <a href="#numbers" style="--c:var(--apricot)"><i></i>Numbers</a>
+      <a href="#wrapped" style="--c:var(--lilac-bg)"><i></i>Wrapped</a>
+      <a href="#run" style="--c:var(--sage)"><i></i>Run it</a>
     </div>
     <a class="gh" href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a>
   </div>
@@ -229,29 +237,34 @@ footer :focus-visible{outline-color:var(--apricot)}
       <div class="cmd"><code id="cmd-hero">uvx vibewrapped profile</code><button class="copy" type="button" data-copy="cmd-hero">Copy</button></div>
       <a class="btn" href="/demo/">Play the demo</a>
     </div>
+    <ul class="reads" aria-label="Reads the history of"><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg>Codex</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-opencode"/></svg>OpenCode</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-ollama"/></svg>Ollama</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-lmstudio"/></svg>LM Studio</li></ul>
     <p class="note">Free and open source. Also a skill and plugin for <a href="#every">Claude Code and Codex</a>.</p>
   </div>
-  <figure class="profile-card" style="margin:0">
-    <div class="doc">
-      <h2>How an AI should work with me</h2>
-      <p class="src">from 2,597 of my prompts</p>
-      <ul class="rules">
-        <li style="--c:var(--plum)">Do what I asked and no more. Propose extras instead of building them.
-          <small>because I pushed back on scope 52 times</small></li>
-        <li style="--c:var(--apricot)">Explain the why in plain words, and define a technical term the first time it comes up.
-          <small>because 15% of my prompts ask what something is or why</small></li>
-        <li style="--c:var(--sage)">I run several sessions at once. Start with where this task stands, and end with the single next step.
-          <small>because I switch session in 26% of back-to-back prompts</small></li>
-        <li style="--c:var(--mist)">Before long or risky work, say your plan in one line so I can redirect early.
-          <small>because I stop about 0.7 turns per session</small></li>
-      </ul>
-      <p class="readers">Read by <b>Claude Code</b> <b>Codex</b> <b>OpenCode</b></p>
+  <figure class="profile-card">
+    <div class="win">
+      <div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><span>vibewrapped profile</span></div>
+      <div class="term">
+        <p class="prompt">vibewrapped profile --write</p>
+        <h2>How an AI should work with me</h2>
+        <p class="src">from 2,597 of my prompts</p>
+        <ul class="rules">
+          <li style="--c:var(--lilac)">Do what I asked and no more. Propose extras instead of building them.
+            <small>because I pushed back on scope 52 times</small></li>
+          <li style="--c:var(--apricot)">Explain the why in plain words, and define a technical term the first time it comes up.
+            <small>because 15% of my prompts ask what something is or why</small></li>
+          <li style="--c:var(--sage)">I run several sessions at once. Start with where this task stands, and end with the single next step.
+            <small>because I switch session in 26% of back-to-back prompts</small></li>
+          <li style="--c:var(--mist)">Before long or risky work, say your plan in one line so I can redirect early.
+            <small>because I stop about 0.7 turns per session</small></li>
+        </ul>
+      </div>
     </div>
+    <p class="readers">Read by <b><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</b> <b><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg>Codex</b> <b><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-opencode"/></svg>OpenCode</b></p>
     <span>A profile made from demo data. Yours comes from your own history.</span>
   </figure>
 </header>
 
-<section id="problem" class="problem dark" aria-labelledby="problem-h">
+<section id="problem" class="problem alt" aria-labelledby="problem-h">
   <div class="wrap">
     <h2 id="problem-h" class="h-big" style="max-width:11em">You shouldn't have to adapt to AI.</h2>
     <div class="grid">
@@ -268,7 +281,7 @@ footer :focus-visible{outline-color:var(--apricot)}
   </div>
 </section>
 
-<section id="why" class="band card" aria-labelledby="why-h">
+<section id="why" class="band" aria-labelledby="why-h">
   <div class="wrap">
     <h2 id="why-h" class="h-big">Why I made this.</h2>
     <div class="why">
@@ -288,7 +301,7 @@ footer :focus-visible{outline-color:var(--apricot)}
   </div>
 </section>
 
-<section id="profile" class="band sage">
+<section id="profile" class="band alt" style="--c:var(--sage)">
   <div class="wrap feature">
     <div class="words">
       <p class="big">8</p>
@@ -303,7 +316,7 @@ footer :focus-visible{outline-color:var(--apricot)}
   </div>
 </section>
 
-<section id="rules" class="band mist">
+<section id="rules" class="band" style="--c:var(--mist)">
   <div class="wrap feature flip">
     <div class="words">
       <p class="big">10.4%</p>
@@ -318,10 +331,10 @@ footer :focus-visible{outline-color:var(--apricot)}
   </div>
 </section>
 
-<section id="minds" class="band apricot">
+<section id="minds" class="band alt">
   <div class="wrap">
     <h2 class="h-big" style="max-width:10em">For minds that work differently.</h2>
-    <p class="lead">If you prompt in five words, work in late-night bursts, juggle five projects or lose the thread
+    <p class="lead dim">If you prompt in five words, work in late-night bursts, juggle five projects or lose the thread
       in long replies, most AI makes you do the adjusting. Neurodivergent people pay that cost most. vibewrapped
       writes it down once, so every agent adjusts to you.</p>
     <div class="minds">
@@ -344,19 +357,19 @@ footer :focus-visible{outline-color:var(--apricot)}
   </div>
 </section>
 
-<section id="every" class="band dark">
+<section id="every" class="band">
   <div class="wrap">
     <h2 class="h-big" style="max-width:9em">One profile. Every AI.</h2>
     <p class="lead dim">Each AI tool only knows its own history. vibewrapped reads all of them on your computer and
       hands every agent the same picture of you.</p>
     <div class="connect">
       <div>
-        <div class="head"><h3>Claude Code</h3><button class="copy" type="button" data-copy="cmd-import">Copy</button></div>
+        <div class="head"><h3><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</h3><button class="copy" type="button" data-copy="cmd-import">Copy</button></div>
         <p>One line in <code>~/.claude/CLAUDE.md</code> and every session starts knowing how you work.</p>
         <pre class="code" id="cmd-import">@~/.local/share/vibewrapped/profile.md</pre>
       </div>
       <div>
-        <h3>Codex, OpenCode and others</h3>
+        <h3 class="inl"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-opencode"/></svg>Codex, OpenCode and others</h3>
         <p>Paste the <b>Adapt to me</b> list from your profile into your global <code>AGENTS.md</code>.</p>
         <pre class="code"><i>## Adapt to me</i>
 - Do what I asked and no more.
@@ -373,12 +386,12 @@ footer :focus-visible{outline-color:var(--apricot)}
       </div>
       <div class="installs">
         <div>
-          <div class="head"><h3>Claude Code plugin</h3><button class="copy" type="button" data-copy="cmd-claude">Copy</button></div>
+          <div class="head"><h3><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code plugin</h3><button class="copy" type="button" data-copy="cmd-claude">Copy</button></div>
           <pre class="code" id="cmd-claude">claude plugin marketplace add thomasisalwayslate/vibewrapped
 claude plugin install vibewrapped@vibewrapped</pre>
         </div>
         <div>
-          <div class="head"><h3>Codex plugin</h3><button class="copy" type="button" data-copy="cmd-codex">Copy</button></div>
+          <div class="head"><h3><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg>Codex plugin</h3><button class="copy" type="button" data-copy="cmd-codex">Copy</button></div>
           <pre class="code" id="cmd-codex">codex plugin marketplace add thomasisalwayslate/vibewrapped
 codex plugin add vibewrapped@vibewrapped</pre>
         </div>
@@ -391,7 +404,7 @@ codex plugin add vibewrapped@vibewrapped</pre>
   </div>
 </section>
 
-<section id="numbers" class="band plum">
+<section id="numbers" class="band alt" style="--c:var(--apricot)">
   <div class="wrap feature">
     <div class="words">
       <p class="big">31×</p>
@@ -405,7 +418,7 @@ codex plugin add vibewrapped@vibewrapped</pre>
   </div>
 </section>
 
-<section id="wrapped" class="band">
+<section id="wrapped" class="band" style="--c:var(--lilac-bg)">
   <div class="wrap">
     <div class="wrapped">
       <div class="words">
@@ -442,7 +455,7 @@ codex plugin add vibewrapped@vibewrapped</pre>
   </div>
 </section>
 
-<section id="run" class="band dark">
+<section id="run" class="band alt">
   <div class="wrap">
     <h2 class="h-big" style="max-width:10em">Runs on your computer. Nothing leaves it.</h2>
     <p class="lead dim">A normal command-line tool. No account, no AI and no API key needed to run it.</p>
@@ -467,8 +480,10 @@ uv tool install vibewrapped</pre>
       <div class="tty"><video src="/media/terminal.mp4" muted loop playsinline preload="metadata" width="1268" height="1060"
         aria-label="vibewrapped in a terminal: the overview, limits, friction and profile commands typed and printed one after another"></video></div>
     </div>
-    <p class="tools dim">Reads <b>Claude Code</b>, <b>Codex</b>, <b>OpenCode</b>, <b>Ollama</b> and
-      <b>LM Studio</b> out of the box, and any tool that can export JSONL. Archived sessions included.</p>
+    <div class="tools">
+      <p class="dim">Reads these out of the box, archived sessions included, and any tool that can export JSONL.</p>
+      <ul class="reads" aria-label="Reads the history of"><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg>Codex</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-opencode"/></svg>OpenCode</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-ollama"/></svg>Ollama</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-lmstudio"/></svg>LM Studio</li></ul>
+    </div>
   </div>
 </section>
 
@@ -477,6 +492,7 @@ uv tool install vibewrapped</pre>
     <span>Free and open source, MIT licence. No telemetry.</span>
     <nav aria-label="Links"><a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a>
       <a href="https://pypi.org/project/vibewrapped/">PyPI</a> <a href="/demo/">Demo</a></nav>
+    <small>Tool logos from <a href="https://github.com/lobehub/lobe-icons">LobeHub Icons</a> (MIT). The names and logos belong to their owners.</small>
   </div>
 </footer>
 

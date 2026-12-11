@@ -16,8 +16,10 @@ last number, a new feature the middle one, and a change that breaks how you use 
 ### Changed
 
 - The website and README lead with what vibewrapped is for: teaching every AI how you work.
-- A calmer look: the Calm palette (fog, moss, plum, sage, apricot, mist) on the website, the wrapped
-  slides, the share page and the screenshots, and the sparkle logo is gone for now.
+- A new look, moss: a dark green ground with soft sage, lilac, apricot and mist accents, on the
+  website, the wrapped slides, the share page, the screenshots and the plugin icon. The sparkle logo
+  is gone for now.
+- The website shows the logos of the tools vibewrapped reads.
 - The website and README say why vibewrapped exists, in its maker's words.
 - Screenshots and the terminal demo sit in a plain Mac terminal window, and the link previews are
   drawn sharp and centred instead of cut from the video.

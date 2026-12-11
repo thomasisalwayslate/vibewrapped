@@ -25,9 +25,10 @@ from .render import dur, num
 
 W, H = 540, 960  # design units; files are drawn at 2x (1080×1920, the story format)
 PAD = 44
-# The Calm palette: soft colour, no pure white or black, nothing that shouts. Every text pairing passes WCAG AA.
-MOSS, FOG, CARD, GREY = "#1D2620", "#ECEEE6", "#F7F8F3", "#56615A"
-PLUM, SAGE, APRICOT, MIST, LILAC = "#5A3D8A", "#A8C3A0", "#F0B27E", "#9DB8C9", "#D9CFEA"
+# Moss, vibewrapped's look: a dark green ground with soft accents, the same as the website and the terminal.
+# Every text pairing passes WCAG AA on both grounds.
+MOSS, MOSS2, FOG, MUTED, LINE = "#1D2620", "#28342C", "#ECEEE6", "#A3AFA5", "#3A463E"
+SAGE, APRICOT, MIST, LILAC = "#A8C3A0", "#F0B27E", "#9DB8C9", "#C9B4EC"
 SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
 TOOL_NAMES = {"claude-code": "Claude Code", "codex": "Codex", "opencode": "OpenCode", "ollama": "Ollama",
@@ -210,13 +211,15 @@ def fit_size(text: str, start: float, width: float, weight: int = 800, ls_per_px
 
 
 class Slide:
-    def __init__(self, bg: str, fg: str, n: int, total: int, title: str):
-        self.bg, self.fg, self.title = bg, fg, title
+    def __init__(self, accent: str, n: int, total: int, title: str):
+        # Slides alternate between the two moss tones, so the video's transitions show; tiles take the other one.
+        self.bg, self.tile = (MOSS, MOSS2) if n % 2 else (MOSS2, MOSS)
+        self.fg, self.accent, self.title = FOG, accent, title
         self.parts: list[str] = []
         self.y = 0.0
         with self.anim("base"):
-            self.text(PAD, 78, "vibewrapped", 15, 700, fg=fg)
-            self.text(W - PAD, 78, f"{n} / {total}", 15, fg=fg, mono=True, anchor="end", opacity=0.7)
+            self.text(PAD, 78, "vibewrapped", 15, 700)
+            self.text(W - PAD, 78, f"{n} / {total}", 15, fg=MUTED, mono=True, anchor="end")
 
     @contextmanager
     def anim(self, kind: str, each: bool = False):
@@ -302,9 +305,9 @@ def _pct(x: float | None) -> str:
 
 def intro(x: dict, n: int, total: int) -> Slide:
     p = x["period"]
-    s = Slide(PLUM, FOG, n, total, f"Your {p['tag']} in AI")
+    s = Slide(APRICOT, n, total, f"Your {p['tag']} in AI")
     with s.anim("type"):
-        s.text(PAD, 300, f"$ vibewrapped wrapped --{_flag(p['days'])}", 17, fg=LILAC, mono=True)
+        s.text(PAD, 300, f"$ vibewrapped wrapped --{_flag(p['days'])}", 17, fg=SAGE, mono=True)
     size = fit_size(p["big"], 184, W - 2 * PAD)
     with s.anim("reveal"):
         s.text(PAD - 4, 310 + size * 0.82, p["big"], size, 800, fg=APRICOT, ls=-size * 0.035)
@@ -342,12 +345,12 @@ def _round_tr(x, y, w, h) -> str:
 
 def time_slide(x: dict, n: int, total: int) -> Slide:
     p, c = x["period"], x["chart"]
-    s = Slide(SAGE, MOSS, n, total, "Hours with AI")
-    s.text(PAD, 170, "You spent", 28, 500)
+    s = Slide(SAGE, n, total, "Hours with AI")
+    s.text(PAD, 170, "You spent", 28, 500, fg=MUTED)
     big = _hours(x["hours"])
     size = fit_size(big, 180, W - 2 * PAD)
     with s.anim("count"):
-        s.text(PAD - 6, 170 + size * 0.86, big, size, 800, ls=-size * 0.04)
+        s.text(PAD - 6, 170 + size * 0.86, big, size, 800, fg=SAGE, ls=-size * 0.04)
     y = 190 + size * 0.86
     unit = "hour" if x["hours"] == 1 else "hours"
     with s.anim("reveal"):
@@ -355,8 +358,8 @@ def time_slide(x: dict, n: int, total: int) -> Slide:
     with s.anim("reveal"):
         s.text(PAD, y + 90, f"with AI {p['phrase']}.", 42, 800, ls=-1)
     cy = 560
-    _bars(s, PAD, cy, W - 2 * PAD, 200, [v for _, v in c["bars"]], "#4A6345", hi=MOSS)
-    _ticks(s, PAD, cy + 222, W - 2 * PAD, [lab for lab, _ in c["bars"]], MOSS)
+    _bars(s, PAD, cy, W - 2 * PAD, 200, [v for _, v in c["bars"]], "#5E7A59", hi=SAGE)
+    _ticks(s, PAD, cy + 222, W - 2 * PAD, [lab for lab, _ in c["bars"]], MUTED)
     if c["best"]["hours"]:
         s.text(PAD, cy + 252, f"Biggest {c['unit']}: {c['best']['label']}, {_hours(c['best']['hours'])} h.", 14,
                mono=True)
@@ -372,7 +375,7 @@ def time_slide(x: dict, n: int, total: int) -> Slide:
     for i, (k, v) in enumerate(tiles):
         tx = PAD + i * (tw + 12)
         with s.anim("pop"):
-            s.rect(tx, 846, tw, 72, MOSS, r=16)
+            s.rect(tx, 846, tw, 72, s.tile, r=16)
             s.text(tx + 20, 872, k, 12, fg=SAGE, mono=True, ls=0.5)
             s.text(tx + 20, 904, v, 24, 800, fg=FOG)
     return s
@@ -380,14 +383,14 @@ def time_slide(x: dict, n: int, total: int) -> Slide:
 
 def tools_slide(x: dict, n: int, total: int) -> Slide:
     tools = x["tools"][:4]
-    s = Slide(MIST, MOSS, n, total, "Your tools")
+    s = Slide(MIST, n, total, "Your tools")
     top = tools[0]
-    s.text(PAD, 170, "Your ride-or-die", 28, 500)
+    s.text(PAD, 170, "Your ride-or-die", 28, 500, fg=MUTED)
     words = top["name"].split()
     size = fit_size(max(words, key=len), 84, W - 2 * PAD)
     for i, word in enumerate(words):
         with s.anim("reveal"):
-            s.text(PAD - 3, 180 + size * 0.85 + i * size * 0.95, word, size, 800, ls=-size * 0.035)
+            s.text(PAD - 3, 180 + size * 0.85 + i * size * 0.95, word, size, 800, fg=MIST, ls=-size * 0.035)
     y = 190 + size * 0.85 + (len(words) - 1) * size * 0.95
     sentence = f"{_pct(top['share'])} of your hours ran here."
     if len(tools) > 1:
@@ -396,26 +399,26 @@ def tools_slide(x: dict, n: int, total: int) -> Slide:
         sentence += f" {_pct(x['local_share'])} of your tokens stayed on local models."
     y = s.para(PAD, y + 22, sentence, 21, W - 2 * PAD, lh=1.4)
     by = max(y + 34, 470)
-    shades = [MOSS, "#2F4A5C", "#4A6A80", "#668BA3"]
+    shades = [MIST, "#7F9BAE", "#647F92", "#4C6476"]
     for i, t in enumerate(tools):
-        s.text(PAD, by + i * 58, t["source"], 16, fg=MOSS, mono=True)
-        s.text(W - PAD, by + i * 58, _pct(t["share"]), 16, 700, fg=MOSS, mono=True, anchor="end")
-        s.rect(PAD, by + i * 58 + 10, W - 2 * PAD, 20, MOSS, r=10, opacity=0.14)
+        s.text(PAD, by + i * 58, t["source"], 16, mono=True)
+        s.text(W - PAD, by + i * 58, _pct(t["share"]), 16, 700, mono=True, anchor="end")
+        s.rect(PAD, by + i * 58 + 10, W - 2 * PAD, 20, FOG, r=10, opacity=0.08)
         with s.anim("grow-x"):
             s.rect(PAD, by + i * 58 + 10, (W - 2 * PAD) * t["share"] / tools[0]["share"], 20, shades[i], r=10)
     my = by + len(tools) * 58 + 30
     if x["models"] and my < 690:
-        s.text(PAD, my, "TOP MODELS · SHARE OF CALLS", 12, mono=True, ls=0.5)
+        s.text(PAD, my, "TOP MODELS · SHARE OF CALLS", 12, fg=MUTED, mono=True, ls=0.5)
         for i, m in enumerate(x["models"]):
             if my + 28 + i * 30 > 750:
                 break
             s.text(PAD, my + 30 + i * 30, m["model"], 19, 800)
-            s.text(W - PAD, my + 30 + i * 30, _pct(m["share"]), 15, mono=True, anchor="end")
+            s.text(W - PAD, my + 30 + i * 30, _pct(m["share"]), 15, fg=MUTED, mono=True, anchor="end")
     cy = 770
     label = f"{num(x['tokens'])} TOKENS" + (f" · TOP MODEL {x['top_model']}" if x["top_model"] else "")
     fact = x["fun_fact"] or f"{num(x['prompts'])} prompts and {num(x['words_typed'])} words typed."
     with s.anim("pop"):
-        s.rect(PAD, cy, W - 2 * PAD, 150, MOSS, r=20)
+        s.rect(PAD, cy, W - 2 * PAD, 150, s.tile, r=20)
         s.para(PAD + 24, cy + 14, label, 12, W - 2 * PAD - 48, fg=MIST, mono=True, max_lines=2)
         s.para(PAD + 24, cy + 58, fact, 22, W - 2 * PAD - 48, 800, fg=FOG, lh=1.25, max_lines=3)
     return s
@@ -423,12 +426,12 @@ def tools_slide(x: dict, n: int, total: int) -> Slide:
 
 def limits_slide(x: dict, n: int, total: int) -> Slide:
     lim, p = x["limits"], x["period"]
-    s = Slide(APRICOT, MOSS, n, total, "Usage limits")
+    s = Slide(APRICOT, n, total, "Usage limits")
     hits = lim["hits"]
-    s.text(PAD, 170, "You hit the wall" if hits else "Walls hit", 28, 500)
+    s.text(PAD, 170, "You hit the wall" if hits else "Walls hit", 28, 500, fg=MUTED)
     big = f"{hits}×"
     with s.anim("count"):
-        s.text(PAD - 6, 170 + 160, big, 180, 800, ls=-7)
+        s.text(PAD - 6, 170 + 160, big, 180, 800, fg=APRICOT, ls=-7)
     if hits:
         wait = lim["median_wait_minutes"]
         each = " each time" if hits > 1 else ""
@@ -448,15 +451,15 @@ def limits_slide(x: dict, n: int, total: int) -> Slide:
     for i, (v, k) in enumerate(cells):
         cx = PAD + i * (cw + 10)
         with s.anim("pop"):
-            s.rect(cx, ty, cw, 84, MOSS, r=16)
+            s.rect(cx, ty, cw, 84, s.tile, r=16)
             s.text(cx + 16, ty + 40, v, 30, 800, fg=FOG)
-            s.para(cx + 16, ty + 50, k, 12, cw - 24, fg="#F6CFA9", mono=True, max_lines=2, lh=1.2)
+            s.para(cx + 16, ty + 50, k, 12, cw - 24, fg=APRICOT, mono=True, max_lines=2, lh=1.2)
     cy = ty + 130
     if hits:
-        s.text(PAD, cy, "WHEN THE LIMITS HIT YOU", 12, mono=True, ls=0.5)
-        _bars(s, PAD, cy + 16, W - 2 * PAD, 110, lim["by_hour"], MOSS, gap=4, min_h=4, r=3)
+        s.text(PAD, cy, "WHEN THE LIMITS HIT YOU", 12, fg=MUTED, mono=True, ls=0.5)
+        _bars(s, PAD, cy + 16, W - 2 * PAD, 110, lim["by_hour"], "#9C7A5C", hi=APRICOT, gap=4, min_h=4, r=3)
         for i, lab in enumerate(["00", "06", "12", "18", "23"]):
-            s.text(PAD + (W - 2 * PAD) * i / 4, cy + 150, lab, 12, mono=True,
+            s.text(PAD + (W - 2 * PAD) * i / 4, cy + 150, lab, 12, fg=MUTED, mono=True,
                    anchor="start" if i == 0 else "end" if i == 4 else "middle")
         peak = max(range(24), key=lambda h: lim["by_hour"][h])
         note = f"Most hits land around {peak:02d}:00."
@@ -478,7 +481,7 @@ def _windows(s: Slide, windows: list[dict], y: float):
     rows = [w for w in windows if w.get("peak") is not None][:3]
     if not rows or y > H - 80:
         return
-    s.text(PAD, y, "HOW FULL YOUR WINDOWS GOT ON A TYPICAL DAY", 12, mono=True, ls=0.5)
+    s.text(PAD, y, "HOW FULL YOUR WINDOWS GOT ON A TYPICAL DAY", 12, fg=MUTED, mono=True, ls=0.5)
     for i, w in enumerate(rows):
         ry = y + 16 + i * 34
         if ry + 24 > H - 30:
@@ -486,22 +489,22 @@ def _windows(s: Slide, windows: list[dict], y: float):
         label = f"{w['source']} {w['window']}"
         s.text(PAD, ry + 17, label, 15, mono=True)
         bx, bw = PAD + 170, W - 2 * PAD - 230
-        s.rect(bx, ry + 6, bw, 14, MOSS, r=7, opacity=0.15)
+        s.rect(bx, ry + 6, bw, 14, FOG, r=7, opacity=0.08)
         with s.anim("grow-x"):
-            s.rect(bx, ry + 6, bw * min(1.0, (w.get("typical_peak") or w["peak"]) / 100), 14, MOSS, r=7)
+            s.rect(bx, ry + 6, bw * min(1.0, (w.get("typical_peak") or w["peak"]) / 100), 14, s.accent, r=7)
         s.text(W - PAD, ry + 17, f"{(w.get('typical_peak') or w['peak']):.0f}%", 15, 700, mono=True, anchor="end")
 
 
 
 def style_slide(x: dict, n: int, total: int) -> Slide:
     st = x["style"]
-    s = Slide(LILAC, MOSS, n, total, "How you prompt")
-    s.text(PAD, 160, "Your typical prompt is", 26, 500)
+    s = Slide(LILAC, n, total, "How you prompt")
+    s.text(PAD, 160, "Your typical prompt is", 26, 500, fg=MUTED)
     words = st["median_words"] or 0
     big = f"{words:.0f} words." if words != 1 else "1 word."
     size = fit_size(big, 112, W - 2 * PAD)
     with s.anim("count"):
-        s.text(PAD - 4, 165 + size * 0.85, big, size, 800, ls=-size * 0.045)
+        s.text(PAD - 4, 165 + size * 0.85, big, size, 800, fg=LILAC, ls=-size * 0.045)
     y = 175 + size * 0.85
     short = st["short_share"] or 0
     line = ("Half your prompts are five words or fewer. You think out loud and let the AI fill the gaps."
@@ -515,46 +518,46 @@ def style_slide(x: dict, n: int, total: int) -> Slide:
     for i, (v, k) in enumerate(cells):
         cx, cy = PAD + (i % 2) * (tw + 10), ty + (i // 2) * 84
         with s.anim("pop"):
-            s.rect(cx + 1, cy + 1, tw - 2, 74, None, r=16, stroke=MOSS)
+            s.rect(cx, cy, tw, 76, s.tile, r=16)
             s.text(cx + 16, cy + 38, v, 30, 800)
-            s.text(cx + 16, cy + 60, k, 12, mono=True, ls=0.5)
+            s.text(cx + 16, cy + 60, k, 12, fg=MUTED, mono=True, ls=0.5)
     ay = ty + 186
     if st["asks"]:
-        s.text(PAD, ay, "WHAT YOU ASK FOR MOST", 12, mono=True, ls=0.5)
+        s.text(PAD, ay, "WHAT YOU ASK FOR MOST", 12, fg=MUTED, mono=True, ls=0.5)
         top = st["asks"][0]["count"]
         for i, a in enumerate(st["asks"]):
             ry = ay + 20 + i * 38
             s.text(PAD, ry + 17, a["verb"], 20, 800)
-            s.rect(PAD + 96, ry + 4, W - 2 * PAD - 150, 16, MOSS, r=8, opacity=0.12)
+            s.rect(PAD + 96, ry + 4, W - 2 * PAD - 150, 16, FOG, r=8, opacity=0.08)
             with s.anim("grow-x"):
-                s.rect(PAD + 96, ry + 4, (W - 2 * PAD - 150) * a["count"] / top, 16, PLUM, r=8)
-            s.text(W - PAD, ry + 17, num(a["count"]), 14, mono=True, anchor="end")
+                s.rect(PAD + 96, ry + 4, (W - 2 * PAD - 150) * a["count"] / top, 16, LILAC, r=8)
+            s.text(W - PAD, ry + 17, num(a["count"]), 14, fg=MUTED, mono=True, anchor="end")
     cy = 790
     half = (W - 2 * PAD - 40) / 2
     theme = st["top_theme"]
     theme = theme.replace(" ui", " UI") if theme else theme
     with s.anim("pop"):
-        s.rect(PAD, cy, W - 2 * PAD, 130, MOSS, r=18)
-        s.text(PAD + 20, cy + 44, _pct(st["pushback_rate"]), 30, 800, fg=LILAC)
-        s.text(PAD + 20, cy + 66, f"PUSHBACK · {num(st['pushbacks'])}×", 12, fg=LILAC, mono=True, ls=0.5)
-        s.text(PAD + 20 + half, cy + 44, f"{num(st['interrupts'])}×", 30, 800, fg=LILAC)
-        s.text(PAD + 20 + half, cy + 66, "YOU HIT STOP", 12, fg=LILAC, mono=True, ls=0.5)
+        s.rect(PAD, cy, W - 2 * PAD, 130, LILAC, r=18)
+        s.text(PAD + 20, cy + 44, _pct(st["pushback_rate"]), 30, 800, fg=MOSS)
+        s.text(PAD + 20, cy + 66, f"PUSHBACK · {num(st['pushbacks'])}×", 12, fg=MOSS, mono=True, ls=0.5)
+        s.text(PAD + 20 + half, cy + 44, f"{num(st['interrupts'])}×", 30, 800, fg=MOSS)
+        s.text(PAD + 20 + half, cy + 66, "YOU HIT STOP", 12, fg=MOSS, mono=True, ls=0.5)
         s.para(PAD + 20, cy + 80, f"Most of it was about {theme}." if theme else "You mostly let the AI run.", 16,
-               W - 2 * PAD - 40, fg=LILAC, max_lines=1)
+               W - 2 * PAD - 40, fg=MOSS, max_lines=1)
     return s
 
 
 def archetype_slide(x: dict, n: int, total: int) -> Slide:
     a, p = x["archetype"], x["period"]
-    dim = "#A3AFA5"
-    s = Slide(MOSS, FOG, n, total, "Your archetype")
+    dim = MUTED
+    s = Slide(SAGE, n, total, "Your archetype")
     s.text(PAD, 160, f"{p['lead']}, you were", 26, 500, fg=dim)
     words = a["title"].split()
     lines = [" ".join(words[:2]), " ".join(words[2:])] if len(words) > 2 else words
     size = min(fit_size(line, 62, W - 2 * PAD) for line in lines)
     for i, line in enumerate(lines):
         with s.anim("reveal"):
-            s.text(PAD - 3, 168 + size * 0.88 + i * size * 0.95, line, size, 800, ls=-size * 0.04)
+            s.text(PAD - 3, 168 + size * 0.88 + i * size * 0.95, line, size, 800, fg=SAGE, ls=-size * 0.04)
     y = 178 + size * 0.88 + (len(lines) - 1) * size * 0.95
     y = s.para(PAD, y + 8, " · ".join(a["facts"]).capitalize() + ".", 18, W - 2 * PAD, fg=dim, lh=1.4, max_lines=2)
     by = y + 22
@@ -571,7 +574,7 @@ def archetype_slide(x: dict, n: int, total: int) -> Slide:
                                 ("NEMESIS", a["nemesis"] or "none yet")]):
         cx = PAD + i * (tw + 10)
         with s.anim("pop"):
-            s.rect(cx + 0.75, ty + 0.75, tw - 1.5, 70, None, r=14, stroke=SAGE, sw=1.5)
+            s.rect(cx, ty, tw, 72, s.tile, r=14)
             s.text(cx + 14, ty + 24, k, 12, fg=dim, mono=True, ls=0.5)
             s.text(cx + 14, ty + 54, v, 24, 800)
     ry = ty + 108
@@ -581,7 +584,7 @@ def archetype_slide(x: dict, n: int, total: int) -> Slide:
         for i, r in enumerate(a["rules"]):
             if ry > H - 100:
                 break
-            s.text(PAD, ry + 18, f"0{i + 1}", 14, fg=dim, mono=True)
+            s.text(PAD, ry + 18, f"0{i + 1}", 14, fg=SAGE, mono=True)
             ry = s.para(PAD + 32, ry, r["rule"], 19, W - 2 * PAD - 32, 800, lh=1.25, max_lines=2)
             ry = s.para(PAD + 32, ry - 2, r["why"], 15, W - 2 * PAD - 32, fg=dim, lh=1.3, max_lines=2) + 12
     return s
@@ -589,17 +592,17 @@ def archetype_slide(x: dict, n: int, total: int) -> Slide:
 
 def share_slide(x: dict, n: int, total: int) -> Slide:
     p, st = x["period"], x["style"]
-    grey = GREY
-    s = Slide(CARD, MOSS, n, total, "Share card")
+    grey = MUTED
+    s = Slide(SAGE, n, total, "Share card")
     with s.anim("base"):
-        s.rect(PAD + 1.25, 108, W - 2 * PAD - 2.5, H - 108 - 40, None, r=26, stroke=MOSS, sw=2.5)
+        s.rect(PAD, 108, W - 2 * PAD, H - 108 - 40, s.tile, r=26)
     ix, iw = PAD + 26, W - 2 * PAD - 52
     s.text(ix, 150, f"MY {p['tag'].upper()} IN AI" if p["days"] != 365 else f"MY {p['big']} IN AI", 12, fg=grey,
            mono=True, ls=0.5)
     title = x["archetype"]["title"] if st["enough_data"] else f"{_hours(x['hours'])} hours with AI"
     y = s.para(ix, 156, title, 44, iw, 800, lh=1.0, ls=-1.5, max_lines=2)
     c = x["chart"]
-    _bars(s, ix, y + 22, iw, 96, [v for _, v in c["bars"]], PLUM, r=3, gap=None)
+    _bars(s, ix, y + 22, iw, 96, [v for _, v in c["bars"]], SAGE, r=3, gap=None)
     labels = [lab for lab, _ in c["bars"]]
     if labels:
         s.text(ix, y + 136, labels[0].upper(), 11, fg=grey, mono=True)
@@ -618,7 +621,7 @@ def share_slide(x: dict, n: int, total: int) -> Slide:
             s.text(cx, cy, v, 30, 800, ls=-0.5)
         s.text(cx, cy + 20, k, 11, fg=grey, mono=True, ls=0.5)
     ly = gy + 3 * 62 + 8
-    s.rect(ix, ly, iw, 2, MOSS)
+    s.rect(ix, ly, iw, 1.5, LINE)
     lists = [("TOP TOOLS", [(t["source"], _pct(t["share"])) for t in x["tools"][:3]]),
              ("TOP ASKS", [(a["verb"], num(a["count"])) for a in st["asks"][:3]])]
     half = (iw - 22) / 2
@@ -627,7 +630,7 @@ def share_slide(x: dict, n: int, total: int) -> Slide:
         s.text(lx, ly + 32, head, 11, fg=grey, mono=True, ls=0.5)
         for i, (k, v) in enumerate(rows):
             s.text(lx, ly + 60 + i * 28, f"{i + 1}. {k}", 19, 800)
-            s.text(lx + half, ly + 60 + i * 28, v, 13, mono=True, anchor="end")
+            s.text(lx + half, ly + 60 + i * 28, v, 13, fg=grey, mono=True, anchor="end")
     fact = x["fun_fact"] or ""
     if x["top_model"]:
         fact += f" Top model: {x['top_model']}."
@@ -657,38 +660,39 @@ PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <style>
-body{margin:0;background:#ECEEE6;color:#1D2620;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+body{margin:0;background:#1D2620;color:#ECEEE6;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+color-scheme:dark}
 header{max-width:1180px;margin:0 auto;padding:28px 20px 8px;display:flex;flex-wrap:wrap;gap:12px 20px;
 align-items:center;justify-content:space-between}
 h1{margin:0;font-size:22px}
-p{margin:4px 0 0;color:#56615A}
+p{margin:4px 0 0;color:#A3AFA5}
 main{max-width:1180px;margin:0 auto;padding:12px 20px 48px;display:grid;
 grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px}
 figure{margin:0;display:flex;flex-direction:column;gap:10px}
-figure img{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 0 0 1px #D3D7CB}
+figure img{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 0 0 1px #3A463E}
 .row{display:flex;flex-wrap:wrap;gap:8px}
-:focus-visible{outline:3px solid #5A3D8A;outline-offset:2px}
-button{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #C5CABD;
-background:#F7F8F3;color:#1D2620;cursor:pointer} button:hover{border-color:#5A3D8A}
+:focus-visible{outline:3px solid #C9B4EC;outline-offset:2px}
+button{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3A463E;
+background:#28342C;color:#ECEEE6;cursor:pointer} button:hover{border-color:#A3AFA5}
 button:disabled{opacity:.5;cursor:wait}
-button.primary{background:#5A3D8A;color:#ECEEE6;border-color:#5A3D8A;font-weight:600}
-button.primary:hover{background:#4A3173}
-#status{min-height:20px;color:#5A3D8A;margin:0 20px 24px;text-align:center}
-dialog{background:#F7F8F3;color:#1D2620;border:1px solid #D3D7CB;border-radius:18px;padding:0}
-dialog::backdrop{background:rgba(29,38,32,.86)}
+button.primary{background:#A8C3A0;color:#1D2620;border-color:#A8C3A0;font-weight:600}
+button.primary:hover{background:#BDD3B5;border-color:#BDD3B5}
+#status{min-height:20px;color:#A8C3A0;margin:0 20px 24px;text-align:center}
+dialog{background:#28342C;color:#ECEEE6;border:1px solid #3A463E;border-radius:18px;padding:0}
+dialog::backdrop{background:rgba(20,26,22,.86)}
 #player{max-width:none;max-height:none;width:100vw;height:100vh;border:0;border-radius:0;background:transparent;
 display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
 #player[open]{display:flex}
 #player canvas{width:auto;height:auto;max-width:calc(100vw - 32px);max-height:84vh;border-radius:16px;
 background:#1D2620}
-select{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #C5CABD;
-background:#F7F8F3;color:#1D2620}
+select{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #3A463E;
+background:#28342C;color:#ECEEE6}
 #share{width:min(440px,calc(100vw - 32px));padding:22px}
 #share h2{margin:0 0 4px;font-size:19px} #share p{font-size:14px;margin:0 0 16px}
 #share .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #share .grid button{width:100%}
 #share textarea{width:100%;box-sizing:border-box;margin:14px 0 10px;min-height:92px;font:inherit;font-size:14px;
-color:#1D2620;background:#ECEEE6;border:1px solid #C5CABD;border-radius:10px;padding:10px}
+color:#ECEEE6;background:#1D2620;border:1px solid #3A463E;border-radius:10px;padding:10px}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 </head>
@@ -949,7 +953,7 @@ function frameCarousel(ctx, scenes, tl, t) {
   }
   const fs = Math.round(ch * 0.03);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.font = `600 ${fs}px ${MONO}`; ctx.fillStyle = '#F0B27E';
+  ctx.font = `600 ${fs}px ${MONO}`; ctx.fillStyle = '#A8C3A0';
   ctx.fillText('$ uvx vibewrapped wrapped', cw / 2, top + cardH + ch * 0.075);
   ctx.font = `400 ${Math.round(fs * 0.72)}px ${MONO}`; ctx.fillStyle = 'rgba(236,238,230,0.7)';
   ctx.fillText(SHARE.repo, cw / 2, top + cardH + ch * 0.12);

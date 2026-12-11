@@ -37,7 +37,7 @@ def main() -> None:
         "[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
         str(media / "wrapped-wide.gif"))
     run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", str(media / "poster.jpg"))
-    run(*ff, "-ss", "3.2", "-i", str(media / "wrapped-story.mp4"), "-frames:v", "1", "-vf", "scale=640:-1", "-q:v", "3",
+    run(*ff, "-ss", "2", "-i", str(media / "wrapped-story.mp4"), "-frames:v", "1", "-vf", "scale=640:-1", "-q:v", "3",
         str(media / "story-poster.jpg"))
     # The link preview and the GitHub social preview (uploaded by hand in the repo settings), drawn at 2x
     chrome = find_chrome()

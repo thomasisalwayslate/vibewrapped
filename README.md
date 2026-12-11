@@ -1,6 +1,6 @@
 # vibewrapped
 
-[![PyPI](https://img.shields.io/pypi/v/vibewrapped?color=5a3d8a)](https://pypi.org/project/vibewrapped/)
+[![PyPI](https://img.shields.io/pypi/v/vibewrapped?color=1d2620)](https://pypi.org/project/vibewrapped/)
 [![Tests](https://github.com/thomasisalwayslate/vibewrapped/actions/workflows/test.yml/badge.svg)](https://github.com/thomasisalwayslate/vibewrapped/actions/workflows/test.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-a8c3a0)
 ![No dependencies](https://img.shields.io/badge/dependencies-0-9db8c9)
