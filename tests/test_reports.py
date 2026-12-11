@@ -135,6 +135,8 @@ class Reports(unittest.TestCase):
                 ET.fromstring(f.read_text())  # well-formed
             page = (Path(out) / "index.html").read_text()
             self.assertEqual(page.count("data:image/svg+xml;base64,"), 7)
+            self.assertIn("Save video", page)
+            self.assertIn("MediaRecorder", page)
 
     def test_wrapped_never_shows_projects_or_prompts(self):
         x = self._story(365)

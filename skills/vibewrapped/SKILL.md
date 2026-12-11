@@ -35,8 +35,9 @@ When the user asks for their wrapped, their stats as an image, or "how was my we
 1. Pick the period from their words (today, week, month, year; default year) and run
    `vibewrapped wrapped --<period> --no-open --png --json`.
 2. Tell them the two or three most striking numbers from `story` in one or two lines, then give
-   the path of `page` (an HTML page with every slide and Save/Copy buttons) and, if `pngs` is not
-   empty, the PNG folder. Open the page only if they ask or you can show files.
+   the path of `page` (an HTML page with every slide, Save/Copy buttons and a Save video button for an MP4 story clip) and, if `pngs` is not
+   empty, the PNG folder. For a video, open the page and tell them to press Save video. Open the
+   page only if they ask for a video or you can show files.
 3. The slides never name a project or quote a prompt, so they are safe to post. If the period has
    too little data, slides about prompting style are skipped; say so and suggest a longer period.
 

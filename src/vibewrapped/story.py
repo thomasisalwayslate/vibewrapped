@@ -613,57 +613,121 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>
+<title>__TITLE__</title>
 <style>
-body{{margin:0;background:#0b0a0e;color:#f6f3ee;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}}
-header{{max-width:1180px;margin:0 auto;padding:28px 20px 8px;display:flex;flex-wrap:wrap;gap:12px 20px;
-align-items:center;justify-content:space-between}}
-h1{{margin:0;font-size:22px}} h1 span{{color:#b69cff}} p{{margin:4px 0 0;color:#a9a4b3}}
-main{{max-width:1180px;margin:0 auto;padding:12px 20px 48px;display:grid;
-grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px}}
-figure{{margin:0;display:flex;flex-direction:column;gap:10px}}
-figure img{{width:100%;height:auto;border-radius:14px;display:block}}
-.row{{display:flex;gap:8px}}
-button{{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3a3545;
-background:#1b1921;color:#f6f3ee;cursor:pointer}} button:hover{{border-color:#b69cff}}
-button.primary{{background:#b69cff;color:#121016;border-color:#b69cff;font-weight:600}}
-#status{{min-height:20px;color:#d4f25a}}
+body{margin:0;background:#0b0a0e;color:#f6f3ee;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+header{max-width:1180px;margin:0 auto;padding:28px 20px 8px;display:flex;flex-wrap:wrap;gap:12px 20px;
+align-items:center;justify-content:space-between}
+h1{margin:0;font-size:22px} h1 span{color:#b69cff} p{margin:4px 0 0;color:#a9a4b3}
+main{max-width:1180px;margin:0 auto;padding:12px 20px 48px;display:grid;
+grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px}
+figure{margin:0;display:flex;flex-direction:column;gap:10px}
+figure img{width:100%;height:auto;border-radius:14px;display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3a3545;
+background:#1b1921;color:#f6f3ee;cursor:pointer} button:hover{border-color:#b69cff}
+button:disabled{opacity:.5;cursor:wait}
+button.primary{background:#b69cff;color:#121016;border-color:#b69cff;font-weight:600}
+#status{min-height:20px;color:#d4f25a;margin:0 20px 24px;text-align:center}
 </style>
 </head>
 <body>
 <header>
-<div><h1><span>✦</span> {title}</h1><p>{range} · nothing here names a project or quotes a prompt</p></div>
-<div class="row"><button class="primary" type="button" id="all">Save all as PNG</button></div>
+<div><h1><span>✦</span> __TITLE__</h1><p>__RANGE__ · nothing here names a project or quotes a prompt</p></div>
+<div class="row"><button class="primary" type="button" id="video">Save video</button>
+<button type="button" id="all">Save all as PNG</button></div>
 </header>
+<p id="status" role="status"></p>
 <main>
-{figures}
+__FIGURES__
 </main>
-<p id="status" role="status" style="text-align:center"></p>
 <script>
 const W = 1080, H = 1920;
-async function png(img) {{
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const src = new Image(); src.src = img.src; await src.decode();
-  c.getContext('2d').drawImage(src, 0, 0, W, H);
-  return new Promise(r => c.toBlob(r, 'image/png'));
-}}
-function save(blob, name) {{
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}}
 const status = t => document.getElementById('status').textContent = t;
-document.querySelectorAll('figure').forEach(f => {{
+const load = src => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
+async function png(img) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  c.getContext('2d').drawImage(await load(img.src), 0, 0, W, H);
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+function save(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+document.querySelectorAll('figure').forEach(f => {
   const img = f.querySelector('img'), name = f.dataset.name;
-  f.querySelector('.save').onclick = async () => {{ save(await png(img), name); status('Saved ' + name); }};
-  f.querySelector('.copy').onclick = async () => {{
-    try {{ await navigator.clipboard.write([new ClipboardItem({{'image/png': png(img)}})]); status('Copied, paste it anywhere'); }}
-    catch (e) {{ status('Copy is blocked here; use Save instead'); }}
-  }};
-}});
-document.getElementById('all').onclick = async () => {{
-  for (const f of document.querySelectorAll('figure')) {{ save(await png(f.querySelector('img')), f.dataset.name); await new Promise(r => setTimeout(r, 300)); }}
+  f.querySelector('.save').onclick = async () => { save(await png(img), name); status('Saved ' + name); };
+  f.querySelector('.copy').onclick = async () => {
+    try { await navigator.clipboard.write([new ClipboardItem({'image/png': png(img)})]); status('Copied, paste it anywhere'); }
+    catch (e) { status('Copy is blocked here; use Save instead'); }
+  };
+});
+document.getElementById('all').onclick = async () => {
+  for (const f of document.querySelectorAll('figure')) { save(await png(f.querySelector('img')), f.dataset.name); await new Promise(r => setTimeout(r, 300)); }
   status('Saved every slide');
-}};
+};
+
+// A story video: each slide holds with a slow zoom, then the next one slides up over it.
+const ease = t => 1 - Math.pow(1 - t, 3);
+function frame(ctx, slides, t, hold, move) {
+  const per = hold + move, n = slides.length, i = Math.min(n - 1, Math.floor(t / per)), local = t - i * per;
+  const zoom = k => 1 + 0.035 * Math.min(1, k);
+  const draw = (img, y, scale, alpha) => {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(W / 2, H / 2 + y); ctx.scale(scale, scale);
+    ctx.drawImage(img, -W / 2, -H / 2, W, H); ctx.restore();
+  };
+  ctx.fillStyle = '#0b0a0e'; ctx.fillRect(0, 0, W, H);
+  if (local > hold && i < n - 1) {
+    const k = ease((local - hold) / move);
+    draw(slides[i], -H * 0.25 * k, zoom(1) - 0.06 * k, 1 - 0.6 * k);
+    draw(slides[i + 1], H * (1 - k), 1, 1);
+  } else {
+    draw(slides[i], 0, zoom(local / hold), 1);
+  }
+  const gap = 8, bw = (W - 64 - gap * (n - 1)) / n;  // story progress bars
+  for (let j = 0; j < n; j++) {
+    const done = j < i ? 1 : j > i ? 0 : Math.min(1, local / per);
+    ctx.fillStyle = 'rgba(128,128,128,0.35)'; ctx.fillRect(32 + j * (bw + gap), 28, bw, 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(32 + j * (bw + gap), 28, bw * done, 6);
+  }
+}
+function pickType() {
+  const types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  return types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+}
+async function recordVideo(opts = {}) {
+  const hold = opts.hold ?? 2.4, move = opts.move ?? 0.55, fps = 30;
+  const slides = await Promise.all([...document.querySelectorAll('figure img')].map(i => load(i.src)));
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d'), type = pickType();
+  if (!type) throw new Error('This browser cannot record video');
+  const rec = new MediaRecorder(c.captureStream(fps), {mimeType: type, videoBitsPerSecond: 10_000_000});
+  const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const stopped = new Promise(r => rec.onstop = r);
+  const total = slides.length * (hold + move) - move + 0.6;
+  frame(ctx, slides, 0, hold, move); rec.start(250);
+  const t0 = performance.now();
+  await new Promise(done => {
+    const tick = () => {
+      const t = (performance.now() - t0) / 1000;
+      frame(ctx, slides, Math.min(t, total - 0.01), hold, move);
+      if (opts.onProgress) opts.onProgress(t / total);
+      t < total ? setTimeout(tick, 1000 / fps) : done();
+    };
+    tick();
+  });
+  rec.stop(); await stopped;
+  return new Blob(chunks, {type: type.split(';')[0]});
+}
+document.getElementById('video').onclick = async e => {
+  const b = e.currentTarget; b.disabled = true;
+  try {
+    const blob = await recordVideo({onProgress: p => status(`Recording the video… ${Math.round(p * 100)}% (keep this tab open)`)});
+    save(blob, 'vibewrapped.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'));
+    status('Saved your video');
+  } catch (err) { status(err.message); }
+  b.disabled = false;
+};
 </script>
 </body>
 </html>
@@ -686,7 +750,8 @@ def write(x: dict, out: Path) -> dict:
             f'height="960"><div class="row"><button type="button" class="save">Save PNG</button>'
             f'<button type="button" class="copy">Copy</button></div></figure>')
     title = f"Your {x['period']['tag']} in AI"
-    page = PAGE.format(title=html.escape(title), range=html.escape(x["period"]["range"]), figures="\n".join(figures))
+    page = (PAGE.replace("__TITLE__", html.escape(title)).replace("__RANGE__", html.escape(x["period"]["range"]))
+            .replace("__FIGURES__", "\n".join(figures)))
     (out / "index.html").write_text(page, encoding="utf-8")
     (out / "story.json").write_text(json.dumps(x, indent=2, default=str), encoding="utf-8")
     return {"page": str(out / "index.html"), "slides": files}
