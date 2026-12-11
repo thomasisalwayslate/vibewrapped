@@ -4,16 +4,16 @@
   line-height: 24.4px; font-variant-east-asian: full-width; }
 .terminal-554455371-title { font: 600 20px -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
 .terminal-554455371-r1 { fill: #A8C3A0 }
-.terminal-554455371-r2 { fill: #eceee6 }
+.terminal-554455371-r2 { fill: #f6f3ee }
 .terminal-554455371-r3 { fill: #C9B4EC;font-weight: bold }
-.terminal-554455371-r4 { fill: #A3AFA5 }
-.terminal-554455371-r5 { fill: #3A463E }
+.terminal-554455371-r4 { fill: #A9A3B4 }
+.terminal-554455371-r5 { fill: #34303F }
 .terminal-554455371-r6 { fill: #8CAA86 }
 .terminal-554455371-r7 { fill: #4A6348 }
 .terminal-554455371-r8 { fill: #6A8A66 }
 .terminal-554455371-r9 { fill: #A8C3A0 }
-.terminal-554455371-r10 { fill: #eceee6;font-weight: bold }
-.terminal-554455371-r11 { fill: #A3AFA5;font-weight: bold }
+.terminal-554455371-r10 { fill: #f6f3ee;font-weight: bold }
+.terminal-554455371-r11 { fill: #A9A3B4;font-weight: bold }
 .terminal-554455371-r12 { fill: #C9B4EC }
 </style>
 <defs><clipPath id="terminal-554455371-clip-terminal"><rect x="0" y="0" width="1220.0" height="780.8"/></clipPath>
@@ -113,11 +113,11 @@
             </clipPath>
 </defs>
 <g clip-path="url(#terminal-554455371-window)">
-<rect width="1268" height="865" fill="#1D2620"/>
-<rect width="1268" height="44" fill="#28342C"/>
-<rect y="44" width="1268" height="1" fill="#141A16"/>
+<rect width="1268" height="865" fill="#1D1A24"/>
+<rect width="1268" height="44" fill="#2A2631"/>
+<rect y="44" width="1268" height="1" fill="#121016"/>
 <circle cx="31" cy="22" r="9" fill="#FF5F57"/><circle cx="61" cy="22" r="9" fill="#FEBC2E"/><circle cx="91" cy="22" r="9" fill="#28C840"/>
-<text class="terminal-554455371-title" x="634.0" y="29" text-anchor="middle" fill="#A3AFA5">vibewrapped</text>
+<text class="terminal-554455371-title" x="634.0" y="29" text-anchor="middle" fill="#A9A3B4">vibewrapped</text>
 <g transform="translate(24, 62)" clip-path="url(#terminal-554455371-clip-terminal)">
 
 <g class="terminal-554455371-matrix">

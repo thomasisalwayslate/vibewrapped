@@ -4,15 +4,15 @@
   line-height: 24.4px; font-variant-east-asian: full-width; }
 .terminal-696238474-title { font: 600 20px -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
 .terminal-696238474-r1 { fill: #A8C3A0 }
-.terminal-696238474-r2 { fill: #eceee6 }
-.terminal-696238474-r3 { fill: #A3AFA5 }
+.terminal-696238474-r2 { fill: #f6f3ee }
+.terminal-696238474-r3 { fill: #A9A3B4 }
 .terminal-696238474-r4 { fill: #C9B4EC;font-weight: bold }
-.terminal-696238474-r5 { fill: #3A463E }
+.terminal-696238474-r5 { fill: #34303F }
 .terminal-696238474-r6 { fill: #8CAA86 }
 .terminal-696238474-r7 { fill: #4A6348 }
 .terminal-696238474-r8 { fill: #6A8A66 }
 .terminal-696238474-r9 { fill: #A8C3A0 }
-.terminal-696238474-r10 { fill: #eceee6;font-weight: bold }
+.terminal-696238474-r10 { fill: #f6f3ee;font-weight: bold }
 </style>
 <defs><clipPath id="terminal-696238474-clip-terminal"><rect x="0" y="0" width="805.2" height="463.6"/></clipPath>
 <clipPath id="terminal-696238474-window"><rect width="853" height="548" rx="12"/></clipPath>
@@ -72,11 +72,11 @@
             </clipPath>
 </defs>
 <g clip-path="url(#terminal-696238474-window)">
-<rect width="853" height="548" fill="#1D2620"/>
-<rect width="853" height="44" fill="#28342C"/>
-<rect y="44" width="853" height="1" fill="#141A16"/>
+<rect width="853" height="548" fill="#1D1A24"/>
+<rect width="853" height="44" fill="#2A2631"/>
+<rect y="44" width="853" height="1" fill="#121016"/>
 <circle cx="31" cy="22" r="9" fill="#FF5F57"/><circle cx="61" cy="22" r="9" fill="#FEBC2E"/><circle cx="91" cy="22" r="9" fill="#28C840"/>
-<text class="terminal-696238474-title" x="426.5" y="29" text-anchor="middle" fill="#A3AFA5">vibewrapped card --style heatmap</text>
+<text class="terminal-696238474-title" x="426.5" y="29" text-anchor="middle" fill="#A9A3B4">vibewrapped card --style heatmap</text>
 <g transform="translate(24, 62)" clip-path="url(#terminal-696238474-clip-terminal)">
 
 <g class="terminal-696238474-matrix">

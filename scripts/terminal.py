@@ -52,7 +52,7 @@ function draw(ctx, t) {
   ctx.fillRect(px, G.y, G.w - px + G.x, G.line);
   ctx.fillRect(G.x, G.y + (1 + shown) * G.line, G.w, G.h);  // and the lines not printed yet
   if (shown === 0 && (t < p.wait || Math.floor(t * 2.4) % 2 === 0 || typed < p.typed)) {
-    ctx.fillStyle = '#ECEEE6'; ctx.fillRect(px + 1, G.y + 3, c - 2, G.line - 5);  // the cursor
+    ctx.fillStyle = '#F6F3EE'; ctx.fillRect(px + 1, G.y + 3, c - 2, G.line - 5);  // the cursor
   }
 }
 (async () => {

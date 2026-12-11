@@ -4,10 +4,10 @@
   line-height: 24.4px; font-variant-east-asian: full-width; }
 .terminal-3318330965-title { font: 600 20px -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
 .terminal-3318330965-r1 { fill: #A8C3A0 }
-.terminal-3318330965-r2 { fill: #eceee6 }
-.terminal-3318330965-r3 { fill: #A3AFA5 }
-.terminal-3318330965-r4 { fill: #eceee6;font-weight: bold }
-.terminal-3318330965-r5 { fill: #A3AFA5;font-weight: bold }
+.terminal-3318330965-r2 { fill: #f6f3ee }
+.terminal-3318330965-r3 { fill: #A9A3B4 }
+.terminal-3318330965-r4 { fill: #f6f3ee;font-weight: bold }
+.terminal-3318330965-r5 { fill: #A9A3B4;font-weight: bold }
 .terminal-3318330965-r6 { fill: #8CAA86 }
 </style>
 <defs><clipPath id="terminal-3318330965-clip-terminal"><rect x="0" y="0" width="610.0" height="585.6"/></clipPath>
@@ -83,11 +83,11 @@
             </clipPath>
 </defs>
 <g clip-path="url(#terminal-3318330965-window)">
-<rect width="658" height="670" fill="#1D2620"/>
-<rect width="658" height="44" fill="#28342C"/>
-<rect y="44" width="658" height="1" fill="#141A16"/>
+<rect width="658" height="670" fill="#1D1A24"/>
+<rect width="658" height="44" fill="#2A2631"/>
+<rect y="44" width="658" height="1" fill="#121016"/>
 <circle cx="31" cy="22" r="9" fill="#FF5F57"/><circle cx="61" cy="22" r="9" fill="#FEBC2E"/><circle cx="91" cy="22" r="9" fill="#28C840"/>
-<text class="terminal-3318330965-title" x="329.0" y="29" text-anchor="middle" fill="#A3AFA5">vibewrapped card --style receipt</text>
+<text class="terminal-3318330965-title" x="329.0" y="29" text-anchor="middle" fill="#A9A3B4">vibewrapped card --style receipt</text>
 <g transform="translate(24, 62)" clip-path="url(#terminal-3318330965-clip-terminal)">
 
 <g class="terminal-3318330965-matrix">
