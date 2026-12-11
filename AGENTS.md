@@ -10,7 +10,7 @@ Local CLI and agent skill that indexes AI coding-tool logs into SQLite and repor
 - Site: `site/index.html` is hand-written; `uv run scripts/site.py` builds its demo, videos and images
   (git-ignored), then deploy `site/` to Vercel project `vibewrapped` (team always late technologies),
   served at vibewrapped.alt8.app. README images load from it.
-- Release: bump `version` in `pyproject.toml`, then push tag `vX.Y.Z`; `.github/workflows/publish.yml`
+- Release: bump `__version__` in `src/vibewrapped/__init__.py`, then push tag `vX.Y.Z`; `.github/workflows/publish.yml`
   publishes to PyPI (Trusted Publishing, no token).
 - Code: adapters in `src/vibewrapped/sources/`, schema in `index.py`, analysis in `insights.py` and
   `profile.py`, terminal output in `render.py`, cards in `cards.py`, story slides in `story.py`, CLI in `cli.py`, skill in `skills/vibewrapped/SKILL.md`.

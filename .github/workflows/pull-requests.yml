@@ -1,6 +1,7 @@
 name: pull-requests
 
-# This repo doesn't take pull requests (see CONTRIBUTING.md): close any from someone other than the owner.
+# This repo doesn't take pull requests (see CONTRIBUTING.md): close any from someone other than the owner
+# or Dependabot.
 # Runs on pull_request_target without checking out the pull request's code.
 on:
   pull_request_target:
@@ -11,7 +12,9 @@ permissions:
 
 jobs:
   close:
-    if: github.event.pull_request.user.login != github.repository_owner
+    if: >-
+      github.event.pull_request.user.login != github.repository_owner &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - run: gh pr close "$NUMBER" --repo "$REPO" --comment "$NOTE"

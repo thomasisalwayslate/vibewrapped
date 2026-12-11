@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: If you use vibewrapped in research or writing, please cite it like this.
+title: vibewrapped
+abstract: >-
+  A local command-line tool and agent skill that reads the history AI coding tools keep on your
+  computer and reports how you work with them: hours, usage limits, friction and a working-style profile.
+type: software
+authors:
+  - alias: thomasisalwayslate
+license: MIT
+repository-code: https://github.com/thomasisalwayslate/vibewrapped
+url: https://vibewrapped.alt8.app
+keywords: [claude-code, codex, opencode, ollama, llm, analytics, cli]
+version: 0.2.0
+date-released: "2026-12-11"

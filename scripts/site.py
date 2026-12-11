@@ -36,6 +36,8 @@ def main() -> None:
         str(media / "wrapped-wide.gif"))
     run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", str(media / "poster.jpg"))
     run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", "-vf", "scale=1200:-1,crop=1200:630", str(media / "og.png"))
+    run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", "-vf", "scale=1280:-1,crop=1280:640",
+        str(media / "social.png"))  # GitHub social preview, uploaded by hand in the repo settings
     run("uv", "run", "scripts/terminal.py", str(media))  # the typed-and-printed terminal demo
     shutil.copytree(ROOT / "design" / "screenshots", shots)
     print(f"built {demo.relative_to(ROOT)}, {media.relative_to(ROOT)} and {shots.relative_to(ROOT)}")
