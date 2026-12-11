@@ -16,9 +16,9 @@ last number, a new feature the middle one, and a change that breaks how you use 
 ### Changed
 
 - The website and README lead with what vibewrapped is for: teaching every AI how you work.
-- A new look, moss: a dark green ground with soft sage, lilac, apricot and mist accents, on the
-  website, the wrapped slides, the share page, the screenshots and the plugin icon. The sparkle logo
-  is gone for now.
+- A new look. The website is near-black with sections in soft sage, mist, lilac and apricot. The
+  wrapped slides, the share page, the screenshots and the plugin icon are moss: a dark green ground
+  with the same soft colours. The sparkle logo is gone for now.
 - The year's wrapped opens with a soft glow behind the year, since it only comes once a year.
 - The website shows the logos of the tools vibewrapped reads.
 - The website and README say why vibewrapped exists, in its maker's words.

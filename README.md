@@ -27,9 +27,8 @@ uvx vibewrapped wrapped --week   # your week as a story to share (or --today, --
 ## Why
 
 I'm neurodivergent, and working with AI kept costing me the same thing: explaining myself again.
-The step we'd already decided. Doing more than I asked. Touching files I never mentioned. Since May
-I've typed "I said…", "I told you…" or "we already decided…" to an AI 202 times, and every new
-session and every new tool started from zero.
+The step we'd already decided. Doing more than I asked. Touching files I never mentioned. Every new
+session started from zero, and every new tool too.
 
 So I built vibewrapped to read my own history and write down how I work, once, for every AI I use.
 If you know the feeling, it's for you too. *(thomasisalwayslate)*
