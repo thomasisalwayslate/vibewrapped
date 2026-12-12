@@ -6,7 +6,28 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+### Added
+
+- `vibewrapped human`: your HUMAN.md, one plain Markdown file that tells any AI how to work with you. It
+  shows each suggestion from your history with the evidence behind it, and adds only the ones you say yes
+  to, after showing the change. The file is yours: no markers, no statistics, no quotes, nothing that needs
+  vibewrapped. It lives in `~/.config/human/HUMAN.md` (or `$HUMAN_MD`, or `[human] path` in the config).
+  `--interview` writes it from a few questions, with or without any history; `--add` adds a line of your
+  own; `--connect` shows how each tool reads it and says which steps are manual; `--export` copies it;
+  `--json`, `--accept`, `--dismiss` and `--dry-run` are there for agents. The name and headings follow the
+  HUMAN.md convention proposed at github.com/Informationlab/human.md.
+- What you wrote under "In my own words" in an older `profile.md` is carried into your first HUMAN.md, word
+  for word, as part of the preview. `profile.md` is never changed or deleted.
+- Objects from `--json` carry `schema_version`.
+
 ### Changed
+
+- Suggestions never give an AI more freedom. "Make routine decisions yourself" and "don't re-ask" are no
+  longer suggested from how you prompt; what an AI may do without asking is a question only you answer, in
+  your own words. Every suggestion has a stable id.
+- Once you have a HUMAN.md, `profile --write` no longer rewrites `profile.md`, so there is one place for
+  instructions. `profile` stays as the report of what was observed; `profile --write PATH` still saves it.
+- `vibewrapped help` is grouped as Discover, Understand and Improve.
 
 - `--year` is now a calendar year: this year so far, or the one you name (`--year 2025`). It used to mean the
   last 365 days while the wrapped slides called that "2026". `--days 365` still gives the rolling year, named

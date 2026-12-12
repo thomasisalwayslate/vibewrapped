@@ -1,6 +1,6 @@
 ---
 name: vibewrapped
-description: Search and analyse the user's own past AI coding sessions (Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Ollama and more) with the local `vibewrapped` CLI. Use it when the user asks "what did we decide about X", "did we already try Y", "when did I last work on Z", how much they use AI (today, this week, this month, this year), why they keep hitting usage limits, what they keep correcting, wants their "wrapped" story or a shareable image of their stats, wants a profile of how they work so you can adapt to them, or wants you to write in their voice (emails, posts, READMEs, commit messages that sound like them). Also use it before asking the user something an earlier session may already have settled.
+description: Search and analyse the user's own past AI coding sessions (Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Ollama and more) with the local `vibewrapped` CLI. Use it when the user asks "what did we decide about X", "did we already try Y", "when did I last work on Z", how much they use AI (today, this week, this month, this year), why they keep hitting usage limits, what they keep correcting, wants their "wrapped" story or a shareable image of their stats, wants a HUMAN.md (a portable file that tells any AI how to work with them) or a profile of how they work, or wants you to write in their voice (emails, posts, READMEs, commit messages that sound like them). Also use it before asking the user something an earlier session may already have settled.
 ---
 
 # vibewrapped
@@ -21,23 +21,29 @@ Always name a command: plain `vibewrapped` in a terminal opens an interactive ap
 | `vibewrapped limits --json` | usage-limit hits, time lost, window readings, compactions, API errors |
 | `vibewrapped friction --json` | pushback rate, correction themes with examples, failing commands |
 | `vibewrapped projects --json` | hours, sessions and `commits` (the user's own, from local `git log`) per project |
-| `vibewrapped profile --json` | working-style signals, suggested adaptations, and `changes`: what moved in the last 30 days against the 30 before |
+| `vibewrapped profile --json` | what was observed: working-style signals, `adaptations` (suggestions, not instructions), `questions` only the user can answer, and `changes`: what moved in the last 30 days against the 30 before |
+| `vibewrapped human --json` | the user's HUMAN.md: `path`, its `sections`, `pending` suggestions (each with an `id`, the `text`, `because` and `evidence` quotes), `questions`, and what was `accepted` or `dismissed` |
+| `vibewrapped human --accept ID… [--dry-run]` | add suggestions the user agreed to; `--dry-run` shows the change without saving |
+| `vibewrapped human --add "TEXT" --section NAME [--dry-run]` | add a line in the user's own words (Communication, Working style, Feedback, Autonomy, Boundaries, Context, In my own words) |
+| `vibewrapped human --dismiss ID…` · `--show` · `--path` · `--connect` · `--export PATH` | never suggest these again · print the file · where it is · how each tool reads it · copy it |
 | `vibewrapped voice --json [--samples <folder>] [--examples]` | how the user writes: habits, writing corrections, words they never use, do/don't rules, and `commits`: how their commit messages read |
-| `vibewrapped wrapped [--today \| --week \| --month \| --year] --no-open --png [--video [square\|wide]] --json` | story slides as SVG/PNG, an animated MP4 with `--video`, and a page to play, save and share them; JSON gives the file paths and the numbers on each slide |
+| `vibewrapped wrapped [--year [YYYY] \| --month \| --week \| --today] --no-open --png [--video [square\|wide]] --json` | story slides as SVG/PNG, an animated MP4 with `--video`, and a page to play, save and share them; JSON gives the file paths and the numbers on each slide |
 | `vibewrapped card [--style wrapped\|character\|receipt\|tiles\|heatmap\|compact\|all]` | a shareable card with no project names or message text; show it as is (no `--json`) |
 | `vibewrapped sql "<SELECT …>" --json` | anything else (read-only); tables below |
-| `vibewrapped doctor --json` | which tools were found, sessions indexed per tool, profile and skill status, and what to fix; run it when results look empty or a tool seems missing |
+| `vibewrapped doctor --json` | which tools were found, sessions indexed per tool, HUMAN.md, voice and skill status, and what to fix; run it when results look empty or a tool seems missing |
 | `vibewrapped help [command]` | every command, grouped, or every option of one |
 
-Scope any report with `--today`, `--week`, `--month`, `--year` (rolling: the last 1, 7, 30 or 365
-days), `--days N`, `--all`, `--source codex`, `--project NAME`.
+Scope any report with `--today`, `--week`, `--month` (rolling: the last 1, 7 or 30 days), `--year`
+(this calendar year so far) or `--year 2025` (that year), `--days N` (`--days 365` for a rolling
+year), `--all`, `--source codex`, `--project NAME`. Objects from `--json` carry `schema_version`.
 
 ## Wrapped: a shareable story
 
 When the user asks for their wrapped, their stats as an image, or "how was my week with AI":
 
-1. Pick the period from their words (today, week, month, year; default year) and run
-   `vibewrapped wrapped --<period> --no-open --png --json`. If they want a video, add `--video`
+1. Pick the period from their words (today, week, month, a year; with none it is the calendar
+   year) and run `vibewrapped wrapped [--<period>] --no-open --png --json`. `story.period.range`
+   says where the history really starts; say so when it is not 1 January. If they want a video, add `--video`
    (about 30 seconds; it records the animated story to `video`, an MP4 ready for any app). Use
    `--video square` or `--video wide` for X, LinkedIn or a README; plain `--video` is 9:16 for
    Instagram, TikTok and Stories.
@@ -48,6 +54,8 @@ When the user asks for their wrapped, their stats as an image, or "how was my we
    they ask or you can show files. Never post anything for them.
 3. The slides never name a project or quote a prompt, so they are safe to post. If the period has
    too little data, slides about prompting style are skipped; say so and suggest a longer period.
+4. A wrapped is a good moment to offer the next step, once: "Want these as a HUMAN.md your agents
+   can read?" (below). Don't push it.
 
 ## Recall a past decision
 
@@ -73,28 +81,39 @@ recurring theme and an example quote. Show them to the user. Only add them to `C
 `AGENTS.md` or similar after the user says yes, and keep those files short: merge with existing
 rules instead of appending duplicates.
 
-## Build the user's profile
+## Build the user's HUMAN.md
 
-The goal is for you, and every later session, to understand how this person thinks and works,
-and to adapt to them. Many people who ask for this are neurodivergent. Follow their lead:
+HUMAN.md is one plain Markdown file that tells any AI how to work with this person. It belongs to
+them: they can edit or delete any line, it works without vibewrapped, and it holds no statistics
+and no quotes. The goal is for you, and every later session, to adapt to them. Many people who ask
+for this are neurodivergent. Follow their lead:
 
-1. Run `vibewrapped profile --json` and share the three or four most useful observations in
-   plain words, plus anything notable in `changes` (what moved since last month).
-2. Offer a short interview to fill the "In my own words" part. Ask **one question at a time**,
-   at most five, each skippable: what helps them focus, what derails them, how they like
-   information (short bullets, step by step, big picture first, examples), what an AI should
-   never do, and anything about how their mind works they want to share. Use their words.
-   Never guess at or name a diagnosis; only write what they tell you.
-3. Run `vibewrapped profile --write` (saves `~/.local/share/vibewrapped/profile.md`), then put
-   their answers between the `vibewrapped:own-words` markers. Only text between those markers is
-   kept when the profile is regenerated. If it refuses to write (too little history, or a file
-   without the markers), tell the user; never delete or move their file to get past it.
-4. Ask before connecting it to their agents, and offer the lightest option:
-   - Claude Code: one line in `~/.claude/CLAUDE.md`: `@~/.local/share/vibewrapped/profile.md`
-   - Codex, OpenCode and others: paste the "Adapt to me" bullets and their own words into
-     `~/.codex/AGENTS.md` or the global `AGENTS.md` (keep it under 15 lines).
-   - Cursor: the same bullets in User Rules (Cursor Settings → Rules). Gemini CLI: `~/.gemini/GEMINI.md`.
-5. Suggest regenerating it every month or two; habits change.
+1. Run `vibewrapped human --json`. If `exists`, read `sections` first: that is what they already
+   decided. Share the three or four most useful `pending` suggestions in plain words, each with
+   its `because`, and a quote from `evidence` when it helps.
+2. Ask which ones they want, in their wording if they prefer. Then show the change with
+   `vibewrapped human --accept ID… --dry-run` (or `--add "their wording" --section NAME --dry-run`)
+   and save it with the same command without `--dry-run` only after they say yes. Use
+   `--dismiss ID…` for the ones they never want to see again.
+3. Offer a short interview for what history cannot show. Ask **one question at a time**, at most
+   five, each skippable: how they like information, what helps them focus, what derails them, how
+   they want feedback, what an AI should never do, and anything about how their mind works they
+   want to share. Save each answer in their words with `--add … --section …`. This works with no
+   history at all. Never guess at or name a diagnosis; only write what they tell you.
+4. **Never write an instruction that gives an AI more freedom** (deciding without asking, skipping
+   confirmation, acting on their behalf) unless the user says it themselves. `questions` lists
+   what history hints at there; ask them, and put the answer under Autonomy or Boundaries in their
+   own words. HUMAN.md never overrides a tool's or a project's rules.
+5. Never edit, reorder or delete lines in the file yourself, and never write to it except through
+   the commands above. If a save is refused because the file changed, read it again and re-ask.
+   An older `profile.md` is left alone; what they wrote in it is carried into the first preview.
+6. Ask before connecting it, and be honest about each tool (`vibewrapped human --connect` lists
+   them): Claude Code loads it every session through one `@` import line in `~/.claude/CLAUDE.md`;
+   Codex, OpenCode and Gemini CLI get one line asking the agent to open the file, which works only
+   when the agent follows it; Cursor needs the content pasted into User Rules, and a pasted copy
+   does not update. Never edit those files without showing the line and getting a yes.
+7. `vibewrapped profile --json` is the report behind it (what was observed and what changed since
+   last month). Suggest looking again every month or two; habits change.
 
 ## Write in the user's voice
 

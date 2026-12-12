@@ -168,55 +168,92 @@ def signals(sc: insights.Scope) -> dict:
 
 
 def adaptations(sig: dict) -> list[dict]:
-    """Suggestions for how an AI should work with this person, each with the evidence behind it."""
+    """Suggestions for how an AI should work with this person, each with the evidence behind it.
+
+    Each has a stable `id`, the HUMAN.md `section` it belongs in, and the friction `theme` it came from, if any.
+    None of them gives an AI more authority: what an AI may do without asking is never inferred from behaviour
+    (see `questions`).
+    """
     if not sig.get("enough_data"):
         return []
     w, r, j, st = sig["writing"], sig["rhythm"], sig["juggling"], sig["steering"]
     out: list[dict] = []
+    talk, work = "Communication", "Working style"
 
-    def add(short: str, rule: str, why: str):
-        out.append({"short": short, "rule": rule, "why": why})
+    def add(id_: str, section: str, short: str, rule: str, why: str, theme: str | None = None):
+        out.append({"id": id_, "section": section, "short": short, "rule": rule, "why": why, "theme": theme})
 
     themes = {t["theme"]: t["count"] for t in st["top_themes"]}
     if w["median_words"] <= 15 and st["confirm_share"] >= 0.08:
-        add("Decide routine things yourself.", "Make routine, reversible decisions yourself and keep going. When you need me, ask one short question "
-            "with the options spelled out.",
+        add("questions.short", talk, "Ask one short question, with options.",
+            "When you need me, ask one short question with the options spelled out.",
             f"half my prompts are under {w['median_words']:.0f} words and {st['confirm_share']:.0%} are a quick yes/go")
     if st["explain_share"] >= 0.06:
-        add("Explain the why in plain words.", "Explain the why in plain words, and define a technical term the first time it comes up.",
+        add("explain.why", talk, "Explain the why in plain words.",
+            "Explain the why in plain words, and define a technical term the first time it comes up.",
             f"{st['explain_share']:.0%} of my prompts ask what something is or why")
     if j["switch_rate"] >= 0.2 or j["median_projects_per_day"] >= 3:
-        add("Open with where the task stands.", "I run several sessions at once. Start a reply with one line on where this task stands, and end with "
+        add("status.first-line", talk, "Open with where the task stands.",
+            "I run several sessions at once. Start a reply with one line on where this task stands, and end with "
             "the single next step.",
             f"I switch session in {j['switch_rate']:.0%} of back-to-back prompts and touch "
             f"~{j['median_projects_per_day']:.0f} projects a day")
     if w["multi_ask_share"] >= 0.2:
-        add("Answer each ask, in order.", "My messages often bundle several asks. Answer each one in order, and say which you skipped and why.",
+        add("asks.in-order", talk, "Answer each ask, in order.",
+            "My messages often bundle several asks. Answer each one in order, and say which you skipped and why.",
             f"{w['multi_ask_share']:.0%} of my prompts contain more than one ask")
     if w["lowercase_share"] >= 0.6:
-        add("Keep replies plain and concrete.", "I type fast and casually. Reply plainly and concretely; skip formalities and heavy formatting.",
+        add("replies.plain", talk, "Keep replies plain and concrete.",
+            "I type fast and casually. Reply plainly and concretely; skip formalities and heavy formatting.",
             f"{w['lowercase_share']:.0%} of my prompts are all lowercase")
     if w["long_share"] >= 0.1:
-        add("Restate my brief in one line.", "When I write a long brief, read all of it and restate the goal in one line before you start.",
+        add("brief.restate", talk, "Restate my brief in one line.",
+            "When I write a long brief, read all of it and restate the goal in one line before you start.",
             f"{w['long_share']:.0%} of my prompts are 100+ words")
     if themes.get("scope & overbuilding", 0) >= 3:
-        add("Do what I asked, no more.", "Do what I asked and no more. Propose extras instead of building them.",
-            f"I pushed back on scope {themes['scope & overbuilding']} times")
-    if themes.get("asking vs doing", 0) >= 3:
-        add("Agree once on what needs my OK.", "Agree once on what needs my go-ahead, then don't re-ask for everything else.",
-            f"I corrected when to ask vs act {themes['asking vs doing']} times")
+        add("scope.no-extras", work, "Do what I asked, no more.", "Do what I asked and no more. Propose extras instead of building them.",
+            f"I pushed back on scope {themes['scope & overbuilding']} times", "scope & overbuilding")
     if themes.get("testing & verifying", 0) >= 3:
-        add("Check your work before “done”.", "Check your own work (tests, run it, look at it) before telling me it's done, and say what you checked.",
-            f"I pushed back on unverified work {themes['testing & verifying']} times")
+        add("verify.before-done", work, "Check your work before “done”.",
+            "Check your own work (tests, run it, look at it) before telling me it's done, and say what you checked.",
+            f"I pushed back on unverified work {themes['testing & verifying']} times", "testing & verifying")
     if themes.get("wording & tone", 0) >= 3:
-        add("Plain words over jargon.", "Keep wording short and simple; plain words over jargon.",
-            f"I corrected wording or tone {themes['wording & tone']} times")
+        add("wording.plain", talk, "Plain words over jargon.", "Keep wording short and simple; plain words over jargon.",
+            f"I corrected wording or tone {themes['wording & tone']} times", "wording & tone")
     if st["interrupts_per_session"] >= 0.3:
-        add("Say the plan before big work.", "Before long or risky work, say your plan in one line so I can redirect early.",
+        add("plan.first", work, "Say the plan before big work.",
+            "Before long or risky work, say your plan in one line so I can redirect early.",
             f"I stop about {st['interrupts_per_session']:.1f} turns per session")
     if r["long_session_share"] >= 0.15:
-        add("Recap decisions in long sessions.", "In long sessions, recap the decisions made so far every so often, and suggest a fresh session when "
+        add("sessions.recap", work, "Recap decisions in long sessions.",
+            "In long sessions, recap the decisions made so far every so often, and suggest a fresh session when "
             "the context gets long.", f"{r['long_session_share']:.0%} of my sessions run over 3 hours")
+    return out
+
+
+def with_evidence(rules: list[dict], friction: dict) -> list[dict]:
+    """The same suggestions, each with up to three recent things the person typed that led to it. Evidence is
+    shown when a suggestion is reviewed; it is never written into a file an AI reads."""
+    examples = {t["theme"]: t["examples"] for t in friction.get("themes", [])}
+    return [{**r, "evidence": examples.get(r.get("theme") or "", [])[:3]} for r in rules]
+
+
+def questions(sig: dict) -> list[dict]:
+    """What the history hints at but only the person can decide: how much an AI may do on its own.
+    These are never turned into instructions. The answer, in the person's own words, goes under `section`."""
+    if not sig.get("enough_data"):
+        return []
+    st = sig["steering"]
+    themes = {t["theme"]: t["count"] for t in st["top_themes"]}
+    out = []
+    if st["confirm_share"] >= 0.08:
+        out.append({"id": "autonomy.routine", "section": "Autonomy",
+                    "observed": f"{st['confirm_share']:.0%} of my prompts are a quick yes or go-ahead",
+                    "question": "Which routine decisions may an AI make without asking you first?"})
+    if themes.get("asking vs doing", 0) >= 3:
+        out.append({"id": "autonomy.approval", "section": "Autonomy", "theme": "asking vs doing",
+                    "observed": f"I corrected when to ask and when to act {themes['asking vs doing']} times",
+                    "question": "What always needs your OK, and what should an AI stop asking about?"})
     return out
 
 

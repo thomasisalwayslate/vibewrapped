@@ -516,10 +516,10 @@ def profile(st: Style, sig: dict, rules: list[dict], changes: dict | None = None
         out += section(st, "Since last month", f"the last {n} days against the {n} before")
         out += bullets(st, [(st.fg(SOFT[0] if x["direction"] == "up" else SOFT[3], "↑" if x["direction"] == "up" else "↓"),
                              x["text"], "") for x in changes["items"]])
-    out += section(st, "How an AI could adapt to you", "suggestions from your patterns")
+    out += section(st, "How an AI could adapt to you", "suggestions from your patterns, not yet instructions")
     out += bullets(st, [(st.accent("•"), x["rule"], "because " + x["why"] if x["why"] else "")
                         for x in rules or [{"rule": "No strong patterns yet.", "why": ""}]])
-    out += hint(st, "Next: vibewrapped profile --write, so every agent reads this.")
+    out += hint(st, "Next: vibewrapped human, to keep the ones you agree with in your HUMAN.md.")
     return done(out)
 
 

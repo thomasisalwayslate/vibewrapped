@@ -29,24 +29,26 @@ HELP = [
     ("Start here", [
         ("vibewrapped", "open the menu and pick a report with the arrow keys"),
         ("vibewrapped --demo", "the same on made-up data, before it reads your history"),
-        ("vibewrapped profile", "how you work, how an AI should adapt, and what changed"),
         ("vibewrapped doctor", "which AI tools were found, and what to fix"),
     ]),
-    ("For your agents", [
-        ("vibewrapped profile --write", "save your profile for every agent to read"),
-        ("vibewrapped voice --write", "how you write, so an AI can write in your name"),
-        ("vibewrapped friction --project NAME", "what you keep correcting in one project"),
-        ("vibewrapped skill install", "let your agents ask about your history"),
-    ]),
-    ("Reports", [
+    ("Discover", [
+        ("vibewrapped wrapped", "your year as slides to share; --year 2025, --video for an MP4"),
         ("vibewrapped stats", "your overview: activity, streaks, tools, models, tokens"),
-        ("vibewrapped limits", "where usage limits, context and errors slow you down"),
+        ("vibewrapped card", "a summary with no project names or prompts"),
+    ]),
+    ("Understand", [
+        ("vibewrapped profile", "how you work, what changed, and what an AI could do differently"),
         ("vibewrapped friction", "what you correct, interrupt and reject"),
+        ("vibewrapped limits", "where usage limits, context and errors slow you down"),
         ("vibewrapped projects", "where your hours go, per project"),
     ]),
-    ("Share", [
-        ("vibewrapped wrapped", "your story as slides; add --video for an MP4"),
-        ("vibewrapped card", "a summary with no project names or prompts"),
+    ("Improve", [
+        ("vibewrapped human", "your HUMAN.md: keep the suggestions you agree with, for every AI"),
+        ("vibewrapped human --interview", "write it by answering a few questions, with or without history"),
+        ("vibewrapped human --connect", "hand it to Claude Code, Codex, Cursor and others"),
+        ("vibewrapped voice --write", "optional: how you write, so an AI can write in your name"),
+        ("vibewrapped friction --project NAME", "what you keep correcting in one project"),
+        ("vibewrapped skill install", "let your agents ask about your history"),
     ]),
     ("Your history", [
         ("vibewrapped search QUERY", "find anything you or an AI said"),

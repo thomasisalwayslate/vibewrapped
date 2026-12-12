@@ -6,7 +6,8 @@
   vibewrapped limits              where usage limits, context and errors slow you down
   vibewrapped friction            what you correct, interrupt and reject, failing commands
   vibewrapped projects            where your hours go, per project
-  vibewrapped profile [--write]   how you work, what changed, and how an AI could adapt to you
+  vibewrapped profile             how you work, what changed, and how an AI could adapt to you
+  vibewrapped human               your HUMAN.md: keep the suggestions you agree with, in a file every AI can read
   vibewrapped voice [--write]     how you write, so an AI can write in your name (--samples FOLDER)
   vibewrapped card                a shareable summary with no project names or text
   vibewrapped wrapped             your year as slides and video to share (--year 2025, --month, --week, --today)
@@ -39,7 +40,21 @@ from datetime import date
 from importlib import resources
 from pathlib import Path
 
-from . import CREDIT, __version__, cards, commits, console, doctor, insights, profile, render, story, voice
+from . import (
+    CREDIT,
+    __version__,
+    cards,
+    commits,
+    console,
+    doctor,
+    human,
+    human_ui,
+    insights,
+    profile,
+    render,
+    story,
+    voice,
+)
 from .config import Config, config_path, data_dir, default_db, write_private
 from .index import build, is_stale, make_ctx
 from .sources import all_sources
@@ -97,6 +112,18 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("profile", parents=[common], help="working-style profile")
     p.add_argument("--write", nargs="?", const="", metavar="PATH",
                    help="save it as markdown (default ~/.local/share/vibewrapped/profile.md)")
+    p = sub.add_parser("human", parents=[common], help="your HUMAN.md: how any AI should work with you")
+    p.add_argument("--show", action="store_true", help="print the file")
+    p.add_argument("--path", action="store_true", help="print where the file is")
+    p.add_argument("--accept", nargs="+", metavar="ID", help="add these suggestions to the file")
+    p.add_argument("--dismiss", nargs="+", metavar="ID", help="never suggest these again")
+    p.add_argument("--add", metavar="TEXT", help="add a line in your own words")
+    p.add_argument("--section", metavar="NAME", help=f"where --add goes: {', '.join(human.SECTIONS)}")
+    p.add_argument("--interview", action="store_true", help="answer a few questions; works with no history at all")
+    p.add_argument("--connect", action="store_true", help="hand the file to your agents")
+    p.add_argument("--export", metavar="PATH", help="copy the file somewhere")
+    p.add_argument("--dry-run", action="store_true", help="show the change without saving it")
+    p.add_argument("--yes", action="store_true", help="save without asking again (you have seen the change)")
     p = sub.add_parser("voice", parents=[common], help="how you write, so an AI can write in your name")
     p.add_argument("--write", nargs="?", const="", metavar="PATH",
                    help="save it as markdown (default ~/.local/share/vibewrapped/voice.md)")
@@ -212,7 +239,12 @@ def _default_voice(args) -> Path:
     return data_dir() / ("demo-voice.md" if args.demo else "voice.md")
 
 
+JSON_SCHEMA = 1  # raised when a key of --json output is renamed or removed; new keys don't raise it
+
+
 def _print_json(obj):
+    if isinstance(obj, dict):
+        obj = {"schema_version": JSON_SCHEMA, **obj}
     print(json.dumps(obj, indent=2, ensure_ascii=False, default=str))
 
 
@@ -274,6 +306,18 @@ def main(argv: list[str] | None = None):
         for line in _skill_install(args.target):
             print("  " + line)
         print("  Restart your agent, then ask it things like “what did we decide about auth last week?”")
+        return
+    if cmd == "human":
+        def load():
+            con = insights.open_db(_ensure_index(args, cfg))
+            try:
+                sc = _scope(args, con, "profile")
+                sig = profile.signals(sc)
+                return profile.with_evidence(profile.adaptations(sig), insights.friction(sc)), profile.questions(sig)
+            finally:
+                con.close()
+
+        human_ui.run(args, cfg, st, load)
         return
     if cmd == "sources":
         ctx = make_ctx(cfg)
@@ -358,21 +402,28 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             if args.demo and not args.write:
                 path = data_dir() / "demo-profile.md"
             voice_md = _default_voice(args)
+            mine = human.default_path(Config.load(), args.demo)
+            if not args.write and mine.is_file():  # one place for instructions: never two files that disagree
+                raise SystemExit(f"Your instructions for agents now live in {mine}; `vibewrapped human` adds to it. "
+                                 f"{path} was left as it is. To save this report somewhere, name a file: --write PATH.")
             if why := profile.refusal(path, bool(sig.get("enough_data"))):
                 raise SystemExit(why)
             write_private(path, profile.markdown(sig, rules, profile.read_own_words(path), _short(voice_md)))
             if args.json:
-                _print_json({"path": str(path), "signals": sig, "adaptations": rules, "changes": moved})
+                _print_json({"path": str(path), "signals": sig, "adaptations": rules,
+                             "questions": profile.questions(sig), "changes": moved})
             else:
                 print(render.profile(st, sig, rules, moved))
                 print(f"  Saved to {path}. Fill in “In my own words”; it is kept when you run this again.")
+                print(st.dim("  New: `vibewrapped human` keeps the suggestions you agree with in a HUMAN.md that is "
+                             "yours to edit, and brings your own words along."))
                 if not voice_md.exists():
                     print(st.dim("  It points agents at voice.md for anything written in your name: "
                                  "make it with `vibewrapped voice --write`."))
                 print()
             return
         if args.json:
-            _print_json({"signals": sig, "adaptations": rules, "changes": moved})
+            _print_json({"signals": sig, "adaptations": rules, "questions": profile.questions(sig), "changes": moved})
         else:
             print(render.profile(st, sig, rules, moved))
     elif cmd == "voice":

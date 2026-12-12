@@ -59,6 +59,7 @@ class Config:
     disabled: list[str] = field(default_factory=list)  # sources to skip
     paths: dict[str, str] = field(default_factory=dict)  # per-source location overrides
     max_age_minutes: int = 60  # rebuild the index before a report when it is older than this
+    human_md: str | None = None  # where HUMAN.md lives, if not in the default place
 
     @classmethod
     def load(cls, path: Path | None = None) -> Config:
@@ -74,4 +75,5 @@ class Config:
             disabled=[str(s) for s in src.get("disabled", [])],
             paths={str(k): str(v) for k, v in src.get("paths", {}).items()},
             max_age_minutes=int(d.get("index", {}).get("max_age_minutes", 60)),
+            human_md=str(d["human"]["path"]) if d.get("human", {}).get("path") else None,
         )

@@ -13,7 +13,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import __version__, render
+from . import __version__, human, render
 from .config import Config, config_path, data_dir
 from .core import parse_ts
 from .index import make_ctx
@@ -100,12 +100,15 @@ def checks(cfg: Config, db: Path, skill_text: str, demo: bool = False) -> dict:
                 issues.append(f"The agent skill for {name} is from another version. Run `vibewrapped skill install`.")
 
     profile_md, voice_md = data_dir() / "profile.md", data_dir() / "voice.md"
+    human_md = human.default_path(cfg, demo)
     return {
         "version": __version__, "python": platform.python_version(), "system": _system(),
         "sources": sources,
         "index": {"path": str(db), "exists": db.exists(), "sessions": sum(n for n, _ in counts.values()),
                   "built": _ago(db.stat().st_mtime) if db.exists() else None,
                   "size_mb": round(db.stat().st_size / 1e6, 1) if db.exists() else None},
+        "human": {"path": str(human_md), "written": _day_of(human_md),
+                  "connected": [r["tool"] for r in human.connections(human_md) if r["connected"]]},
         "profile": {"path": str(profile_md), "written": _day_of(profile_md)},
         "voice": {"path": str(voice_md), "written": _day_of(voice_md)},
         "config": {"path": str(config_path()), "exists": config_path().exists()},
@@ -164,8 +167,10 @@ def render_text(st: render.Style, d: dict) -> str:
     ix = d["index"]
     table = [("Index", f"{render.num(ix['sessions'])} sessions · built {ix['built']} · {ix['size_mb']} MB" if indexed
               else "not built yet", short(ix["path"])),
-             ("Profile", f"written {d['profile']['written']}" if d["profile"]["written"] else "not written yet",
-              short(d["profile"]["path"]) if d["profile"]["written"] else "vibewrapped profile --write"),
+             ("HUMAN.md", (f"written {d['human']['written']}" + (" · read by " + ", ".join(d["human"]["connected"])
+                                                                   if d["human"]["connected"] else " · no agent reads it yet"))
+              if d["human"]["written"] else "not written yet",
+              short(d["human"]["path"]) if d["human"]["written"] else "vibewrapped human"),
              ("Voice", f"written {d['voice']['written']}" if d["voice"]["written"] else "not written yet",
               short(d["voice"]["path"]) if d["voice"]["written"] else "vibewrapped voice --write"),
              ("Agent skill", " · ".join(f"{k} {v}" for k, v in d["skill"].items()) or "not installed",
