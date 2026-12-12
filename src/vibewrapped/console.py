@@ -12,7 +12,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import CREDIT, REPO, __version__, render
+from . import CREDIT, NAME, REPO, __version__, command, render
 from .brand import LETTERS, SOFT
 from .render import Style, fit, vlen
 
@@ -65,14 +65,17 @@ HELP = [
 
 def help_text(st: Style) -> str:
     out = render.header(st, "help", f"{__version__} · teach every AI how you work")
-    w = max(len(cmd) for _, rows in HELP for cmd, _ in rows) + 3
+    how = command()  # `uvx vibewrapped` for someone who has not installed it
+    w = max(len(cmd) for _, rows in HELP for cmd, _ in rows) + len(how) - len(NAME) + 3
     for group, rows in HELP:
         out += render.section(st, group)
-        out += [f"    {cmd.ljust(w)}{st.dim(what)}" for cmd, what in rows]
+        out += [f"    {(how + cmd[len(NAME):]).ljust(w)}{st.dim(what)}" for cmd, what in rows]
     out += render.section(st, "Options")
     out += render.rows(st, [("Period", "--today, --week, --month, --year [YYYY], --days N or --all"),
                             ("One tool or project", "--source NAME, --project NAME"),
                             ("For agents", "--json"), ("No colour", "--no-color, or set NO_COLOR")], label_w=22)
+    if how != NAME:
+        out += ["", "  " + st.dim(f"To type `{NAME}` without uvx: uv tool install {NAME}")]
     out += ["", "  Everything stays on this computer: your logs are only read, never changed or sent.",
             "", "  " + st.dim(f"{CREDIT} · {REPO}")]
     return render.done(out)

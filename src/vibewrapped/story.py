@@ -19,7 +19,7 @@ from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import SITE, brand
+from . import SITE, brand, typed
 from .cards import archetype, signature_move
 from .render import dur, num
 
@@ -1119,11 +1119,11 @@ def share_text(x: dict) -> str:
 
 NOTE = (f'<p class="note"><b>Made-up data.</b> This is the page vibewrapped builds from your own history, on your '
         f'computer. <a href="https://{SITE}/">What is vibewrapped?</a></p>\n')
-NEXT = ("<strong>Next:</strong> the last slide says how an AI should work with you. Keep the lines you agree with "
-        "in a HUMAN.md any AI can read: <code>vibewrapped human</code>")
+NEXT = ("<strong>Next:</strong> the archetype slide says how an AI should work with you. Keep the lines you agree "
+        "with in a HUMAN.md any AI can read: <code>vibewrapped human</code>")
 NEXT_DEMO = ("<strong>Make your own:</strong> <code>uvx vibewrapped</code> reads the history your AI coding tools "
-             "already keep on your computer. Nothing is uploaded. Then <code>vibewrapped human</code> turns what it "
-             "found into a HUMAN.md any AI can read.")
+             "already keep on your computer. Nothing is uploaded. Then <code>uvx vibewrapped human</code> turns what "
+             "it found into a HUMAN.md any AI can read.")
 
 
 def write(x: dict, out: Path, demo: bool = False) -> dict:
@@ -1145,7 +1145,7 @@ def write(x: dict, out: Path, demo: bool = False) -> dict:
     share = json.dumps({"text": share_text(x), "repo": SITE}).replace("</", "<\\/")
     page = (PAGE.replace("__TITLE__", html.escape(title)).replace("__RANGE__", html.escape(x["period"]["range"]))
             .replace("__BODY__", ' class="demo"' if demo else "").replace("__NOTE__", NOTE if demo else "")
-            .replace("__NEXT__", NEXT_DEMO if demo else NEXT)
+            .replace("__NEXT__", NEXT_DEMO if demo else typed(NEXT))
             .replace("__SHARE__", share).replace("__FIGURES__", "\n".join(figures)))
     (out / "index.html").write_text(page, encoding="utf-8")
     (out / "story.json").write_text(json.dumps(x, indent=2, default=str), encoding="utf-8")

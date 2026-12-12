@@ -44,6 +44,7 @@ from . import (
     CREDIT,
     __version__,
     cards,
+    command,
     commits,
     console,
     doctor,
@@ -53,6 +54,7 @@ from . import (
     profile,
     render,
     story,
+    typed,
     voice,
 )
 from .config import Config, config_path, data_dir, default_db, write_private
@@ -91,7 +93,7 @@ def _parser() -> argparse.ArgumentParser:
     # Flags work before or after the command; subcommands only set the ones given to them.
     top, common = _common(), _common(argparse.SUPPRESS)
 
-    ap = argparse.ArgumentParser(prog="vibewrapped", description=__doc__, parents=[top],
+    ap = argparse.ArgumentParser(prog=command(), description=typed(__doc__ or ""), parents=[top],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--version", action="version", version=f"vibewrapped {__version__}\n{CREDIT}")
     sub = ap.add_subparsers(dest="cmd", metavar="")
@@ -277,6 +279,15 @@ def _skill_install(targets: list[str] | None) -> list[str]:
 
 
 def main(argv: list[str] | None = None):
+    try:
+        _main(argv)
+    except SystemExit as stop:  # a message that names a command names it the way this person runs it
+        if isinstance(stop.code, str):
+            raise SystemExit(typed(stop.code)) from None
+        raise
+
+
+def _main(argv: list[str] | None = None):
     args = _parser().parse_args(_years(sys.argv[1:] if argv is None else list(argv)))
     cmd = args.cmd or "stats"
     st = render.Style(False if args.no_color or args.json else None)
@@ -417,11 +428,11 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             else:
                 print(render.profile(st, sig, rules, moved))
                 print(f"  Saved to {path}. Fill in “In my own words”; it is kept when you run this again.")
-                print(st.dim("  New: `vibewrapped human` keeps the suggestions you agree with in a HUMAN.md that is "
-                             "yours to edit, and brings your own words along."))
+                print(st.dim(typed("  New: `vibewrapped human` keeps the suggestions you agree with in a HUMAN.md "
+                                   "that is yours to edit, and brings your own words along.")))
                 if not voice_md.exists():
-                    print(st.dim("  It points agents at voice.md for anything written in your name: "
-                                 "make it with `vibewrapped voice --write`."))
+                    print(st.dim(typed("  It points agents at voice.md for anything written in your name: "
+                                       "make it with `vibewrapped voice --write`.")))
                 print()
             return
         if args.json:
@@ -511,7 +522,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
                   "  Couldn't record the video here (needs Chrome, Edge or Chromium); use “Save video” on the page.")
         if sig.get("enough_data"):  # the recap leads into the file every AI can read
             print(f"\n  {st.bold('Next')}  keep the lines you agree with in a HUMAN.md any AI can read:")
-            print(f"        {st.accent('vibewrapped human')}")
+            print(f"        {st.accent(typed('vibewrapped human'))}")
         print()
         if not args.no_open:
             webbrowser.open(Path(paths["page"]).as_uri())

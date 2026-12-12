@@ -13,7 +13,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import __version__, human, render
+from . import __version__, human, render, typed
 from .config import Config, config_path, data_dir
 from .core import parse_ts
 from .index import make_ctx
@@ -170,11 +170,11 @@ def render_text(st: render.Style, d: dict) -> str:
              ("HUMAN.md", (f"written {d['human']['written']}" + (" · read by " + ", ".join(d["human"]["connected"])
                                                                    if d["human"]["connected"] else " · no agent reads it yet"))
               if d["human"]["written"] else "not written yet",
-              short(d["human"]["path"]) if d["human"]["written"] else "vibewrapped human"),
+              short(d["human"]["path"]) if d["human"]["written"] else typed("vibewrapped human")),
              ("Voice", f"written {d['voice']['written']}" if d["voice"]["written"] else "not written yet",
-              short(d["voice"]["path"]) if d["voice"]["written"] else "vibewrapped voice --write"),
+              short(d["voice"]["path"]) if d["voice"]["written"] else typed("vibewrapped voice --write")),
              ("Agent skill", " · ".join(f"{k} {v}" for k, v in d["skill"].items()) or "not installed",
-              "" if d["skill"] else "vibewrapped skill install"),
+              "" if d["skill"] else typed("vibewrapped skill install")),
              ("Git", "found" if d.get("git") else "not found", "" if d.get("git") else "commit messages need git"),
              ("Video", " · ".join(f"{k} {'found' if v else 'missing'}" for k, v in
                                   (("Chrome", d["video"]["chrome"]), ("ffmpeg", d["video"]["ffmpeg"]))),
@@ -188,7 +188,7 @@ def render_text(st: render.Style, d: dict) -> str:
     if d["issues"]:
         n = len(d["issues"])
         out += render.section(st, f"{n} thing{'s' if n != 1 else ''} to look at")
-        out += render.bullets(st, [(st.fg(render.WARN, "•"), i, "") for i in d["issues"]])
+        out += render.bullets(st, [(st.fg(render.WARN, "•"), typed(i), "") for i in d["issues"]])
     else:
         out += ["", f"  {st.fg(render.GOOD, '✓')} Nothing to fix."]
     return render.done(out)

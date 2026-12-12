@@ -303,6 +303,67 @@ class Reports(unittest.TestCase):
         self.assertIn("signature move", said)
         self.assertIn("vibewrapped human", said)
 
+    def test_next_steps_say_uvx_when_that_is_how_it_was_run(self):
+        import vibewrapped
+
+        text = "Run `vibewrapped human`, or vibewrapped doctor. Ask an agent to “turn my vibewrapped friction into rules”."
+        try:
+            with mock.patch.dict(os.environ, {"UV": "/bin/uv", "PATH": "/nowhere"}, clear=True):
+                vibewrapped.command.cache_clear()
+                self.assertEqual(vibewrapped.command(), "uvx vibewrapped")
+                self.assertEqual(vibewrapped.typed(text), "Run `uvx vibewrapped human`, or uvx vibewrapped doctor. "
+                                 "Ask an agent to “turn my vibewrapped friction into rules”.")
+                self.assertIn("uvx vibewrapped --demo", console.help_text(render.Style(False)))
+                self.assertIn("uv tool install vibewrapped", console.help_text(render.Style(False)))
+            with mock.patch.dict(os.environ, {"PATH": "/nowhere"}, clear=True):  # installed: nothing changes
+                vibewrapped.command.cache_clear()
+                self.assertEqual(vibewrapped.typed(text), text)
+                self.assertNotIn("uvx", console.help_text(render.Style(False)))
+        finally:
+            vibewrapped.command.cache_clear()
+        # the example page is for someone who has installed nothing
+        self.assertIn("uvx vibewrapped human", story.NEXT_DEMO)
+
+    def test_a_label_sample_is_never_written_over_and_scores_for_the_whole_history(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("pushback", Path(__file__).parent.parent / "scripts" / "pushback.py")
+        pb = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(pb)
+        folder = Path(self.tmp.name) / "labels"
+        first = pb.sample(4, self.db, folder)
+        lines = first.read_text(encoding="utf-8").splitlines()
+        f_took, f_all, u_took, u_all = map(int, pb.COUNTS.search(lines[1]).groups())
+        self.assertEqual((f_took, u_took), (4, 4))
+        self.assertGreater(u_all, f_all)  # flagged prompts are the rare ones: the sample is not the history
+        self.assertTrue(all(x.startswith("?\t") for x in lines[2:]))
+        # label it the way the detector would, but for one flagged prompt that is not pushback and one missed
+        rows = [(bool(pb.pushback_trigger(x[2:])), x[2:]) for x in lines[2:]]
+        wrong = next(i for i, (y, _) in enumerate(rows) if y)
+        missed = next(i for i, (y, _) in enumerate(rows) if not y)
+        rows[wrong], rows[missed] = (False, rows[wrong][1]), (True, rows[missed][1])
+        labelled = "\n".join(lines[:2] + [f"{int(y)}\t{t}" for y, t in rows]) + "\n"
+        first.write_text(labelled, encoding="utf-8")
+
+        second = pb.sample(4, self.db, folder)
+        self.assertNotEqual(first, second)
+        self.assertEqual(first.read_text(encoding="utf-8"), labelled)  # the labels are still there
+        again = {x[2:] for x in second.read_text(encoding="utf-8").splitlines()[2:]}
+        self.assertFalse(again & {t for _, t in rows})  # and a later sample asks about other prompts
+
+        w = pb.weighted(rows, f_all, u_all)
+        self.assertEqual(w["precision"], 3 / 4)
+        found = f_all * 3 / 4
+        self.assertAlmostEqual(w["recall"], found / (found + u_all / 4))
+        self.assertLess(w["recall"], 3 / 4)  # counting the sample as it is would say 3 of 4 found
+        low, high = w["recall_range"]
+        self.assertTrue(low <= w["recall"] <= high)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertTrue(pb.report_sample(first))
+            self.assertFalse(pb.report_sample(Path(__file__).parent / "pushback.tsv"))
+        self.assertIn("recall", buf.getvalue())
+
     def test_flags_before_or_after_command(self):
         p = cli._parser()
         for argv in (["--demo", "--days", "7", "limits"], ["limits", "--demo", "--days", "7"]):

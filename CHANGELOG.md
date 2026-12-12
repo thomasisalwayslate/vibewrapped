@@ -22,6 +22,8 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - A wrapped to look at before installing anything: vibewrapped.alt8.app/wrapped is the page
   `vibewrapped wrapped` builds, from made-up data, and it says so. `wrapped --demo` builds the same page.
 - The page of slides ends by pointing to `vibewrapped human`.
+- Started with `uvx` and not installed, every next step, the help, the checks and the errors say
+  `uvx vibewrapped …`, the command that works for you; `vibewrapped help` then ends with how to install it.
 
 ### Changed
 
@@ -58,6 +60,9 @@ last number, a new feature the middle one, and a change that breaks how you use 
 ### Fixed
 
 - The month chart on the wrapped used a date format Windows doesn't have.
+- `scripts/pushback.py sample` never writes over a file you labelled: each sample is a new file, without the
+  prompts of earlier ones. Scoring a sample weighs it back to your history, where flagged prompts are rare,
+  and gives a range for recall.
 
 ## [0.4.1] - 2026-12-12
 

@@ -13,8 +13,8 @@ vibewrapped reads the history Claude Code, Codex, Cursor, OpenCode, Gemini CLI a
 keep on your computer. It turns it into a recap you can share, and into suggestions for one plain file,
 `HUMAN.md`, that every agent you use can read, so you stop explaining yourself in every new session.
 
-Everything runs on your machine, from the logs your tools already keep. No account, no
-telemetry, no network calls, no AI.
+Free, open source, and entirely local: it runs on your machine, from the logs your tools already keep.
+No account, no telemetry, no network calls, no AI.
 
 ```bash
 uvx vibewrapped
@@ -29,8 +29,8 @@ first (`uvx vibewrapped --demo`). Needs [uv](https://docs.astral.sh/uv/), nothin
 ## Your Wrapped
 
 ```bash
-vibewrapped wrapped              # this year (in January, the year that just ended)
-vibewrapped wrapped --year 2025  # or --month, --week, --today, --days 90, --all
+uvx vibewrapped wrapped              # this year (in January, the year that just ended)
+uvx vibewrapped wrapped --year 2025  # or --month, --week, --today, --days 90, --all
 ```
 
 <p align="center"><img src="https://vibewrapped.alt8.app/shots/wrapped/slide-1.svg" alt="intro slide: 2026, your year in AI, wrapped" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-2.svg" alt="hours slide: 841 hours with a monthly chart" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-4.svg" alt="limits slide: you hit the wall 31 times" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-6.svg" alt="archetype slide: the Night-Shift Orchestrator, its signature move, and how your AI should work with you" width="200"></p>
@@ -41,17 +41,17 @@ move, and a share card. It writes one SVG per slide and a page that opens in you
 Nothing on a slide names a project or quotes a prompt, so it's safe to post. If your tools' logs start
 after 1 January, the story says where your history begins.
 
-`vibewrapped card` prints the same thing as a card for your terminal, in six looks (`--style all`).
+`uvx vibewrapped card` prints the same thing as a card for your terminal, in six looks (`--style all`).
 
 ## Your HUMAN.md
 
-The last slide says how an AI should work with you. `vibewrapped human` lets you keep the lines you
-agree with:
+Your archetype slide ends with how an AI should work with you. `uvx vibewrapped human` lets you keep the
+lines you agree with:
 
 ```bash
-vibewrapped human                # go through the suggestions: add, edit, skip or never again
-vibewrapped human --interview    # or answer seven questions; works with no history at all
-vibewrapped human --connect      # hand the file to your agents
+uvx vibewrapped human                # go through the suggestions: add, edit, skip or never again
+uvx vibewrapped human --interview    # or answer seven questions; works with no history at all
+uvx vibewrapped human --connect      # hand the file to your agents
 ```
 
 Each suggestion comes with the pattern and the prompts behind it, and you see the change before it is
@@ -99,7 +99,7 @@ file cannot grant permissions is also in the [HUMANS.md draft](https://humansmd.
 
 <img src="https://vibewrapped.alt8.app/shots/friction.svg" alt="vibewrapped friction, from made-up data: themes with your own words as examples, stopped turns, failing commands" width="820">
 
-`vibewrapped friction` shows what you say to your AI again and again, with your own words as examples,
+`uvx vibewrapped friction` shows what you say to your AI again and again, with your own words as examples,
 for all your work or one project (`--project my-app`). It feeds the suggestions for your HUMAN.md, and
 your agent can turn it into at most five rules for one repository's `AGENTS.md` or `CLAUDE.md`; it adds
 nothing until you say yes. This part is keyword matching, so read it as a signal
@@ -107,7 +107,7 @@ nothing until you say yes. This part is keyword matching, so read it as a signal
 
 ## One HUMAN.md, every AI
 
-`vibewrapped human --connect` shows how each tool on your computer can read the file, and says which
+`uvx vibewrapped human --connect` shows how each tool on your computer can read the file, and says which
 steps are yours:
 
 | Tool | How | What you do |
@@ -116,8 +116,26 @@ steps are yours:
 | **Codex, OpenCode, Gemini CLI** | one line you add | in your global `AGENTS.md` or `GEMINI.md`: `Before you start, read ~/.config/human/HUMAN.md: it says how to work with me.` It works when the agent opens the file |
 | **Cursor** | paste by hand | copy the file into Cursor Settings → Rules → User Rules. It won't update on its own |
 
-With the skill installed (`vibewrapped skill install`), an agent can also read it with
-`vibewrapped human --show`, and build it with you: "Build my HUMAN.md and interview me for the rest."
+With the skill installed (`uvx vibewrapped skill install`), an agent can also read the file itself, and
+build it with you: "Build my HUMAN.md and interview me for the rest."
+
+## Install
+
+```bash
+uv tool install vibewrapped     # or: pipx install vibewrapped
+vibewrapped skill install       # optional: lets Claude Code, Codex and OpenCode use it
+```
+
+Installed, you type `vibewrapped` where this page said `uvx vibewrapped`; the rest of it is written that
+way. Python 3.12+, no dependencies. `uvx vibewrapped` keeps working without installing.
+`uvx` reuses the version it downloaded first; `uvx vibewrapped@latest` gets the newest one, and
+`uv tool upgrade vibewrapped` updates an installed copy.
+
+Not sure what's there? `vibewrapped help` lists every command, and `vibewrapped doctor` shows which
+tools it found, how much of each is indexed and what to fix.
+
+It's a plain command-line tool: **no AI, account or API key needed** to run it. The agent skill is
+optional, for when you'd rather ask your agent about your own history.
 
 ## More
 
@@ -214,23 +232,6 @@ with AI all day gets tired of repeating themselves.
 So I built vibewrapped to read my own history and help me write down how I work, once, for every AI I
 use. If you know the feeling, it's for you too. *(thomasisalwayslate)*
 
-## Install
-
-```bash
-uv tool install vibewrapped     # or: pipx install vibewrapped
-vibewrapped skill install       # optional: lets Claude Code, Codex and OpenCode use it
-```
-
-Python 3.12+, no dependencies. `uvx vibewrapped` runs it without installing.
-`uvx` reuses the version it downloaded first; `uvx vibewrapped@latest` gets the newest one, and
-`uv tool upgrade vibewrapped` updates an installed copy.
-
-Not sure what's there? `vibewrapped help` lists every command, and `vibewrapped doctor` shows which
-tools it found, how much of each is indexed and what to fix.
-
-It's a plain command-line tool: **no AI, account or API key needed** to run it. The agent skill is
-optional, for when you'd rather ask your agent about your own history.
-
 ## Ask your agent
 
 With the skill or the plugin installed, your agent can use your history itself:
@@ -309,7 +310,8 @@ archived sessions.
   forgot", …). It misses some and catches false ones; treat it as a signal. On made-up prompts
   written to trip it up, about 7 in 10 of the prompts it flags are pushback and it finds about 6 in
   10 ([the examples](tests/pushback.tsv); `uv run scripts/pushback.py` scores them, and
-  `uv run scripts/pushback.py sample` lets you check it on your own history). That is why pushback
+  `uv run scripts/pushback.py sample` lets you check it on your own history: it writes a new file to label
+  each time, and weighs the score back to how rare flagged prompts are in a real history). That is why pushback
   appears in `vibewrapped friction` and never on a card or a slide. Themes count pushback only:
   what you typed after stopping a turn is counted apart.
 - **Limit hits** come from the limit messages Claude Code and OpenCode log, and from Codex

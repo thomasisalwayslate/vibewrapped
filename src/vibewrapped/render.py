@@ -8,6 +8,7 @@ import shutil
 import sys
 from datetime import date, datetime, timedelta
 
+from . import typed
 from .brand import SOFT
 from .core import parse_ts
 
@@ -264,7 +265,7 @@ def note(st: Style, text: str, indent: int = 4) -> list[str]:
 def hint(st: Style, text: str) -> list[str]:
     """What to run next, once, at the end, for a person at a terminal. Not in the console's pages (they show
     their own keys), and not when the output goes to a file, a pipe or an agent."""
-    return [] if FRAME is not None or not sys.stdout.isatty() else ["", "  " + st.dim(text)]
+    return [] if FRAME is not None or not sys.stdout.isatty() else ["", "  " + st.dim(typed(text))]
 
 
 def period_label(p: dict) -> str:
@@ -471,7 +472,7 @@ def friction(st: Style, d: dict, period: dict) -> str:
     if d["rule_candidates"]:
         out += ["", f"  {st.accent('✦')} Recurring: {', '.join(d['rule_candidates'])}. Ask your agent to "
                 + st.bold("“turn my vibewrapped friction into rules”") + "."]
-    out += hint(st, "Next: vibewrapped profile --write, so every agent reads how you work.")
+    out += hint(st, "Next: vibewrapped human, to turn what is true into lines every agent reads.")
     return done(out)
 
 
@@ -485,7 +486,7 @@ def search(st: Style, rows_: list[dict], query: str) -> str:
         snip = " ".join((r["hit"] or "").split())
         snip = snip.replace("\x01", "\x1b[1;38;5;183m" if st.color else "[").replace("\x02", "\x1b[0m" if st.color else "]")
         out += [f"  {st.dim((r['timestamp'] or '')[:10])}  {who}  {st.dim(meta)}", f"      {snip}",
-                st.dim(f"      vibewrapped show {r['session_id']} {r['seq']}"), ""]
+                st.dim(typed(f"      vibewrapped show {r['session_id']} {r['seq']}")), ""]
     return done(out[:-1])
 
 

@@ -12,7 +12,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from . import human, render
+from . import human, render, typed
 from .config import Config, data_dir
 from .render import Style
 
@@ -124,7 +124,8 @@ def _connect(st: Style, path: Path, demo: bool = False) -> None:
         if not r["connected"] and r["found"]:
             where = human.tilde(r["file"]) if r["file"] else ""
             print(f"      {st.dim('add to ' + where + ':' if where else 'paste into:')} {r['line']}")
-    print("\n  " + st.dim("With `vibewrapped skill install`, an agent can also read it with `vibewrapped human --show`."))
+    print("\n  " + st.dim(typed("With `vibewrapped skill install`, an agent can also read it with "
+                                "`vibewrapped human --show`.")))
     claude = rows[0]
     if demo:
         print("\n  " + st.dim("This is the demo file: nothing is connected to your agents from here."))
@@ -248,14 +249,14 @@ def run(args, cfg: Config, st: Style, load: Load) -> None:
             for s in pend:
                 print("\n".join(_bullet(f"[{s['id']}] {s['rule']}")))
                 print("\n".join(st.dim(x) for x in _wrap("because " + s["why"], "      ")))
-            print("\n  " + st.dim("Add one with `vibewrapped human --accept ID`, or write your own with --add."))
+            print("\n  " + st.dim(typed("Add one with `vibewrapped human --accept ID`, or write your own with --add.")))
         print()
         return
     if not pend and not carry and not info["questions"]:
         print("\n  " + ("Nothing new to suggest." if suggestions or text.strip() else
                         "Not enough history yet to suggest anything. You can still write it yourself:"))
-        print("  " + st.dim("vibewrapped human --interview   answer a few questions"))
-        print("  " + st.dim("vibewrapped human --connect     hand it to your agents") + "\n")
+        print("  " + st.dim(typed("vibewrapped human --interview") + "   answer a few questions"))
+        print("  " + st.dim(typed("vibewrapped human --connect") + "     hand it to your agents") + "\n")
         return
     items, accepted, dismissed = _review(st, pend, questions, text)
     new = human.add_all(base, items)
@@ -266,7 +267,7 @@ def run(args, cfg: Config, st: Style, load: Load) -> None:
     if saved or dismissed:
         human.save_state(state_file, state)
     if saved:
-        print("  " + st.dim("Next: `vibewrapped human --connect` hands it to your agents.") + "\n")
+        print("  " + st.dim(typed("Next: `vibewrapped human --connect` hands it to your agents.")) + "\n")
 
 
 def _quiet(args, path: Path, old: str, new: str) -> bool:
