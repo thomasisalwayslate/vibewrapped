@@ -5,6 +5,7 @@ licensed, though: fork it, copy it, change it and make it yours. Only collaborat
 pull requests here.
 
 Found a bug? [Open an issue](https://github.com/thomasisalwayslate/vibewrapped/issues/new?template=bug.yml).
+Have an idea, or want to say how it went for you? [Tell me](https://github.com/thomasisalwayslate/vibewrapped/issues/new?template=idea.yml): I read everything, even though I build it alone.
 Privacy problems go through [SECURITY.md](SECURITY.md).
 
 ## Adding a tool in your fork
