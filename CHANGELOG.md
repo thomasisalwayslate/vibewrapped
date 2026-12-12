@@ -6,15 +6,22 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-12
+
+### Removed
+
+- "Run by an AI: at least N%" is gone from `vibewrapped voice`, `voice.md` and the commit rule. Matching a
+  commit to a git command an agent ran was a guess: `git log --grep=commit`, a dry run or a failed commit
+  all counted. vibewrapped no longer says who wrote or ran a commit. `voice --json` loses `by_ai`,
+  `unmatched` and `ai_share` under `commits`; how your commit messages read, and the share with an AI's
+  Co-authored-by line, stay.
+
 ### Fixed
 
 - `profile --write` and `voice --write` can no longer lose what you wrote. With too little history
   they used to replace the file, notes included, with a "not enough history" stub; now the file is
   left as it is and nothing is saved where there was none. A file without the "In my own words"
   section is never overwritten. The files say what a rewrite keeps, instead of "Edit freely".
-- A commit is no longer called AI-run because an agent ran some other git command at that moment,
-  such as `git status` in another repository. Only commands that commit count (`git commit`,
-  `git revert`, `gh pr merge`), and only in the repository they ran in.
 - Friction themes and the profile's "I pushed back on scope N times" counted what you typed after
   stopping a turn as pushback, sometimes twice. Themes now count pushback only; `friction --json`
   gives the rest as `after_stopping`.
@@ -123,7 +130,8 @@ last number, a new feature the middle one, and a change that breaks how you use 
   `search`, `show`, `sources`, `sql` and `skill install`, reading Claude Code, Codex, OpenCode, Ollama,
   LM Studio and JSONL.
 
-[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.1.0...v0.2.0
