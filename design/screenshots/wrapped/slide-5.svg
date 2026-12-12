@@ -59,8 +59,8 @@
 <g data-a="count">
 <text x="40.0" y="251.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="102" font-weight="800" fill="#C9B4EC" letter-spacing="-4.59">6 words.</text>
 </g>
-<text x="44.0" y="292.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="400" fill="#F2F2F2">Half your prompts are five words or fewer.</text>
-<text x="44.0" y="319.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="400" fill="#F2F2F2">You think out loud and let the AI fill the gaps.</text>
+<text x="44.0" y="292.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="400" fill="#F2F2F2">49% of your prompts are five words or</text>
+<text x="44.0" y="319.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="400" fill="#F2F2F2">fewer.</text>
 <g data-a="pop">
 <rect x="44.0" y="343.7" width="221.0" height="76.0" rx="16" fill="#141414"/>
 <text x="60.0" y="381.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#F2F2F2">97%</text>
@@ -118,6 +118,6 @@
 <text x="64.0" y="856.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#000000" letter-spacing="0.50">YOU HIT STOP</text>
 <text x="270.0" y="834.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#000000">7.7k</text>
 <text x="270.0" y="856.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#000000" letter-spacing="0.50">PROMPTS</text>
-<text x="64.0" y="885.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="400" fill="#000000">You step in to redirect it.</text>
+<text x="64.0" y="885.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="400" fill="#000000">About 0.6 stops a session.</text>
 </g>
 </svg>

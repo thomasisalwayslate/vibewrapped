@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+from collections import Counter
 from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
@@ -142,8 +143,8 @@ def collect(d: dict, lim: dict, fr: dict, sig: dict, rules: list[dict]) -> dict:
         if (total_calls := sum(m["calls"] for m in d["models"])) else [],
         "tokens": d["tokens"]["total"], "local_share": (d["tokens"]["local"] / d["tokens"]["total"])
         if d["tokens"]["total"] else 0, "fun_fact": d.get("fun_fact"),
-        "limits": {"hits": lim["hits_total"], "by_window": lim["hits"], "median_wait_minutes": lim["median_wait_minutes"],
-                   "blocked_hours": lim["blocked_hours"], "switched_tools": lim["switched_tools"],
+        "limits": {"hits": lim["hits_total"], "by_window": lim["hits"], "switched_tools": lim["switched_tools"],
+                   "median_minutes_until_next_prompt": lim["median_minutes_until_next_prompt"],
                    "by_hour": lim["hits_by_hour"], "windows": lim["windows"], "context": lim["context"]},
         "style": {
             "enough_data": ok,
@@ -453,12 +454,13 @@ def limits_slide(x: dict, n: int, total: int) -> Slide:
     with s.anim("count"):
         s.text(PAD - 6, 170 + 160, big, 180, 800, fg=APRICOT, ls=-7)
     if hits:
-        wait = lim["median_wait_minutes"]
-        each = " each time" if hits > 1 else ""
-        tail = f"and waited ~{dur(wait)}{each}." if wait else "and kept going."
+        back = lim["median_minutes_until_next_prompt"]  # the gap to the next prompt: it may hold a night's sleep, so it is not "waiting"
+        tail = f"Typically back after {dur(back)}." if back else "And kept going."
         y = s.para(PAD, 350, tail, 40, W - 2 * PAD, 800, lh=1.05, ls=-1, max_lines=2)
-        cells = [(f"{h['count']}×", f"{h['window']} limit") for h in lim["by_window"][:2]]
-        cells.append((dur(lim["blocked_hours"] * 60), "spent waiting"))
+        per_window = Counter()
+        for h in lim["by_window"]:
+            per_window[h["window"]] += h["count"]
+        cells = [(f"{c}×", f"{w} limit") for w, c in per_window.most_common(3)]
     else:
         y = s.para(PAD, 350, f"No usage limits {p['phrase']}. Smooth sailing.", 36, W - 2 * PAD, 800, lh=1.1,
                    ls=-1, max_lines=2)
@@ -527,9 +529,10 @@ def style_slide(x: dict, n: int, total: int) -> Slide:
         s.text(PAD - 4, 165 + size * 0.85, big, size, 800, fg=LILAC, ls=-size * 0.045)
     y = 175 + size * 0.85
     short = st["short_share"] or 0
-    line = ("Half your prompts are five words or fewer. You think out loud and let the AI fill the gaps."
-            if short >= 0.45 else "You write real briefs: context first, then the ask."
-            if words >= 25 else "Short and to the point, with context when it matters.")
+    # What was counted, and nothing about why: prompt length says little about how someone thinks.
+    line = f"{_pct(short)} of your prompts are five words or fewer." if st["short_share"] is not None else ""
+    if words >= 25:
+        line = f"A typical prompt of yours runs to a few sentences. {line}"
     y = s.para(PAD, y + 12, line, 20, W - 2 * PAD, lh=1.35, max_lines=3)
     ty = y + 18
     tw = (W - 2 * PAD - 10) / 2
@@ -561,7 +564,7 @@ def style_slide(x: dict, n: int, total: int) -> Slide:
         s.text(PAD + 20, cy + 66, "YOU HIT STOP", 12, fg=INK, mono=True, ls=0.5)
         s.text(PAD + 20 + half, cy + 44, num(x["prompts"]), 30, 800, fg=INK)
         s.text(PAD + 20 + half, cy + 66, "PROMPTS", 12, fg=INK, mono=True, ls=0.5)
-        s.para(PAD + 20, cy + 80, "You step in to redirect it." if per >= 0.5 else "You mostly let the AI run.", 16,
+        s.para(PAD + 20, cy + 80, f"About {per:.1f} stops a session." if per >= 0.05 else "", 16,
                W - 2 * PAD - 40, fg=INK, max_lines=1)
     return s
 
@@ -597,7 +600,7 @@ def archetype_slide(x: dict, n: int, total: int) -> Slide:
             s.text(cx + 14, ty + 54, v, min(24, fit_size(v, 24, tw - 28)), 800)
     ry = ty + 108
     if a["rules"]:
-        s.text(PAD, ry, "HOW YOUR AI SHOULD WORK WITH YOU", 12, fg=dim, mono=True, ls=0.5)
+        s.text(PAD, ry, "SUGGESTIONS FOR YOUR AI", 12, fg=dim, mono=True, ls=0.5)
         ry += 14
         for i, r in enumerate(a["rules"]):
             if ry > H - 100:
@@ -1119,7 +1122,7 @@ def share_text(x: dict) -> str:
 
 NOTE = (f'<p class="note"><b>Made-up data.</b> This is the page vibewrapped builds from your own history, on your '
         f'computer. <a href="https://{SITE}/">What is vibewrapped?</a></p>\n')
-NEXT = ("<strong>Next:</strong> the archetype slide says how an AI should work with you. Keep the lines you agree "
+NEXT = ("<strong>Next:</strong> the archetype slide ends with suggestions for your AI. Keep the ones you agree "
         "with in a HUMAN.md any AI can read: <code>vibewrapped human</code>")
 NEXT_DEMO = ("<strong>Make your own:</strong> <code>uvx vibewrapped</code> reads the history your AI coding tools "
              "already keep on your computer. Nothing is uploaded. Then <code>uvx vibewrapped human</code> turns what "

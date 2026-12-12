@@ -242,7 +242,9 @@ def suggestions(scope) -> tuple[list[dict], list[dict]]:
     """Everything a review needs from one history: the suggestions with what each was read from, and the questions
     only the person can answer. No terminal in it, so the command line, an agent and any later app ask the same way."""
     sig = signals(scope)
-    return with_evidence(adaptations(sig), insights.friction(scope)), questions(sig)
+    period = str(scope.year) if scope.year else "all your history" if scope.days is None else f"the last {scope.days} days"
+    rules = with_evidence(adaptations(sig), insights.friction(scope))
+    return [{**r, "period": period} for r in rules], questions(sig)  # a count means little without its period
 
 
 def questions(sig: dict) -> list[dict]:

@@ -54,8 +54,9 @@ def _top_model(d: dict) -> str:
     return d["models"][0]["model"] if d.get("models") else "—"
 
 
-def _stuck(lim: dict) -> str:
-    m = lim.get("median_wait_minutes")
+def _back(lim: dict) -> str:
+    """The typical gap between a limit and your next prompt: when you were back, not how long you waited."""
+    m = lim.get("median_minutes_until_next_prompt")
     if not m:
         return ""
     return f"~{m / 60:.0f}h" if m >= 90 else f"~{m:.0f}m"
@@ -132,7 +133,7 @@ def wrapped(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
         label("top model") + _top_model(d),
         label("longest streak") + f"{d['longest_streak']} days",
         label("peak hours") + peak,
-        label("limits hit") + f"{lim['hits_total']}×" + (st.dim(f"  {_stuck(lim)} stuck each") if _stuck(lim) else ""),
+        label("limits hit") + f"{lim['hits_total']}×" + (st.dim(f"  back after {_back(lim)}") if _back(lim) else ""),
         "",
         st.dim("you are ") + st.accent(st.bold(title.upper())),
         st.dim(" · ".join(facts)),
@@ -225,7 +226,7 @@ def tiles(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
     time_ = [st.bold(f"{d['hours']:,.0f}h") + st.dim(f" · {d['active_days']} days"),
              spark(st, _stretch(months, 2)), st.dim(f"streak {d['longest_streak']} days")]
     tools_ = [s["source"][:11].ljust(12) + bar(st, s["share"], 6) + f" {s['share']:.0%}" for s in d["sources"][:3]]
-    limits_ = [st.bold(f"hit {lim['hits_total']}×") + (st.dim(f" · {_stuck(lim)} stuck") if _stuck(lim) else ""),
+    limits_ = [st.bold(f"hit {lim['hits_total']}×") + (st.dim(f" · back {_back(lim)}") if _back(lim) else ""),  # 24 columns: keep it short
                f"switched tools {lim['switched_tools']}×",
                f"{lim['context']['compacted']} sessions compacted"]
     you_ = ([f"peak {sig['rhythm']['peak_hours']}", f"{sig['writing']['median_words']:.0f}-word prompts",

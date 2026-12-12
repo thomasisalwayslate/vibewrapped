@@ -255,6 +255,26 @@ class Reports(unittest.TestCase):
             self.assertIn('<g data-a="count">', slide2)
             self.assertIn('<g data-a="grow-y" data-each="1">', slide2)
 
+    def test_the_gap_after_a_limit_is_never_called_waiting(self):
+        # The time between a limit and the next prompt can hold a night's sleep: it is shown as when you were
+        # back, never as time spent waiting, and never added up.
+        lim = insights.limits(self.sc)
+        self.assertNotIn("blocked_hours", lim)
+        self.assertGreater(lim["median_minutes_until_next_prompt"], 0)
+        x = self._story(365)
+        shown = "\n".join([render.limits(render.Style(False), lim, {"label": "last 365 days"}), *lim["notes"],
+                           self.run_cli("card", "--style", "all"), *(sl.svg() for sl in story.slides(x)),
+                           story.share_text(x)]).lower()
+        for claim in ("waited", "waiting", "stuck", "while you wait"):
+            self.assertNotIn(claim, shown.replace("not time spent waiting", ""))
+        self.assertIn("typically back after", shown)
+
+    def test_the_prompting_slide_counts_and_does_not_interpret(self):
+        slide = story.slides(self._story(365))[4].svg().lower()
+        self.assertIn("of your prompts are five words", slide)  # the line wraps after "or"
+        for reading in ("think out loud", "fill the gaps", "let the ai run", "redirect it", "real briefs"):
+            self.assertNotIn(reading, slide)
+
     def test_wrapped_never_shows_projects_or_prompts(self):
         x = self._story(365)
         text = "\n".join(s.svg() for s in story.slides(x)) + story.share_text(x)

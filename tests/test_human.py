@@ -165,6 +165,7 @@ class Command(unittest.TestCase):
         self.assertIn("scope.no-extras", ids)
         self.assertNotIn("replies.plain", ids)  # typing in lowercase says nothing about the replies someone wants
         self.assertTrue(next(p for p in info["pending"] if p["id"] == "scope.no-extras")["evidence"])
+        self.assertEqual({p["period"] for p in info["pending"]}, {"all your history"})  # a count names its period; this runs with --all
         self.assertTrue(info["questions"])
 
         shown = self.run_cli("human", "--accept", "scope.no-extras", "--dry-run")

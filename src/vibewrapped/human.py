@@ -211,7 +211,7 @@ def summary(path: Path, text: str, suggestions: list[dict], questions: list[dict
     return {
         "schema_version": SCHEMA, "path": str(path), "exists": bool(text.strip()), "sections": sections(text),
         "pending": [{"id": s["id"], "section": s["section"], "text": s["rule"], "because": s["why"],
-                     "evidence": s.get("evidence", [])} for s in pending(suggestions, state, text)],
+                     "period": s.get("period"), "evidence": s.get("evidence", [])} for s in pending(suggestions, state, text)],
         "questions": [q for q in questions if not sections(text).get(q["section"])],
         "accepted": sorted(i for i, v in items.items() if v["status"] == "accepted"),
         "dismissed": sorted(i for i, v in items.items() if v["status"] == "dismissed"),

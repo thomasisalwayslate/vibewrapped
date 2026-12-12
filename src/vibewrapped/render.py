@@ -361,7 +361,7 @@ def limits(st: Style, d: dict, period: dict) -> str:
     c = d["context"]
     errors = sum(e["count"] for e in d["api_errors"])
     out += numbers(st, [("limit hits", f"{d['hits_total']:,}"),
-                        ("hours waiting", f"~{d['blocked_hours']:,.0f}h" if d["blocked_hours"] else "0h"),
+                        ("until your next prompt", dur(d["median_minutes_until_next_prompt"]) if d["median_minutes_until_next_prompt"] else "–"),
                         ("sessions compacted", f"{c['compacted'] / c['sessions']:.0%}" if c["sessions"] else "–"),
                         ("API errors", f"{errors:,}")])
     out += section(st, "Usage limits")
@@ -370,10 +370,10 @@ def limits(st: Style, d: dict, period: dict) -> str:
         for h in d["hits"]:
             by_src.setdefault(h["source"], []).append(f"{h['window']} ×{h['count']}")
         pairs = [(s, " · ".join(parts)) for s, parts in by_src.items()]
-        if d["median_wait_minutes"] is not None:
-            pairs.append(("Usually back in", dur(d["median_wait_minutes"])))
+        if d["median_minutes_until_next_prompt"] is not None:
+            pairs.append(("Typically back", f"after {dur(d['median_minutes_until_next_prompt'])}" + st.dim("  the gap to your next prompt, not time spent waiting")))
         if d["switched_tools"]:
-            pairs.append(("Switched tools", f"{d['switched_tools']}× while you waited"))
+            pairs.append(("Switched tools", f"{d['switched_tools']}× within 30 minutes"))
         wk = d["hits_by_weekday"]
         top_day = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][max(range(7), key=lambda i: wk[i])]
         pairs.append(("When", f"{spark(st, d['hits_by_hour'], code=WARN)}  {st.dim('most on ' + top_day)}"))
@@ -404,7 +404,7 @@ def limits(st: Style, d: dict, period: dict) -> str:
     if d["notes"]:
         out += section(st, "What it means", "rules of thumb, not verdicts")
         out += bullets(st, [(st.accent("•"), n, "") for n in d["notes"]])
-    out += hint(st, "Next: vibewrapped friction, for what you correct while you wait.")
+    out += hint(st, "Next: vibewrapped friction, for what you keep correcting.")
     return done(out)
 
 

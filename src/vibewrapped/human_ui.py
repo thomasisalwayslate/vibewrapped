@@ -242,7 +242,8 @@ def run(args, cfg: Config, st: Style, load: Load) -> None:
     print(f"\n  {st.accent(st.bold('HUMAN.md'))}  {st.dim(human.tilde(path))}")
     print("  " + st.dim("One file that tells any AI how to work with you. Yours to edit; nothing is added without a yes."))
     if pend and _tty():
-        print("  " + st.dim("A suggestion is a guess from what was observed. It is only yours once you add it."))
+        seen = f" in {pend[0]['period']}" if pend[0].get("period") else ""
+        print("  " + st.dim(f"A suggestion is a guess from what was observed{seen}. It is only yours once you add it."))
     if carry:
         print("\n".join(_wrap(f"Found your profile.md: the {len(carry)} line{'s' if len(carry) != 1 else ''} you wrote "
                               "yourself will be copied in, word for word. profile.md stays where it is.", "  ")))

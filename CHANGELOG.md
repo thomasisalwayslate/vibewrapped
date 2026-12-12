@@ -42,6 +42,12 @@ last number, a new feature the middle one, and a change that breaks how you use 
   observed, suggested or yours, and say what a connected cloud tool sees. Wrapped has its own page at
   vibewrapped.alt8.app/wrapped.
 - `human --connect` says what a tool that runs in the cloud does with the file.
+- The time after a usage limit is no longer called waiting. The gap until your next prompt can hold a night's
+  sleep or other work, so `limits`, the cards and the Wrapped slide now say "typically back after" with the
+  median gap, and the total of "hours waiting" is gone. In `limits --json` and the wrapped story,
+  `median_wait_minutes` is now `median_minutes_until_next_prompt` and `blocked_hours` is removed.
+- The Wrapped slide about how you prompt states what was counted and no longer says what it means about you.
+- A suggestion says which period its count covers: in the review, and as `period` in `human --json`.
 - Corrections about how something reads (too formal, emoji, exclamation marks) count as wording, where some
   were counted as scope.
 - Nothing made to be shared shows pushback any more: not the cards, the slides, the share text or

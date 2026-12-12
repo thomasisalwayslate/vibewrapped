@@ -240,17 +240,18 @@ def limits(sc: Scope) -> dict:
     usage_hits = [h for h in deduped if h["window"] != "context"]
     context_hits = [h for h in deduped if h["window"] == "context"]
 
-    # When did you get going again, and with which tool?
+    # How long until your next prompt in any tool, and was it in another tool? The gap can hold sleep, a meal or
+    # other work, so it is never reported as time spent waiting and never added up.
     typed = [(parse_ts(r["timestamp"]), r["source"]) for r in _human_messages(Scope(sc.con, None, None, None, sc.today))]
     typed = [(e, s) for e, s in typed if e]
-    waits, switched = [], 0
+    gaps, switched = [], 0
     stamps = [e for e, _ in typed]
     for h in usage_hits:
         e = parse_ts(h["timestamp"]) or 0
         i = bisect.bisect_right(stamps, e + 1)
         if i < len(typed):
             gap = typed[i][0] - e
-            waits.append(min(gap, 12 * 3600))
+            gaps.append(min(gap, 12 * 3600))
             if gap <= 1800 and typed[i][1] != h["source"]:
                 switched += 1
     by_hour = [0] * 24
@@ -292,8 +293,7 @@ def limits(sc: Scope) -> dict:
     out = {
         "hits": [{"source": s, "window": win, "count": n} for (s, win), n in per.most_common()],
         "hits_total": len(usage_hits),
-        "blocked_hours": round(sum(waits) / 3600, 1),
-        "median_wait_minutes": round(statistics.median(waits) / 60) if waits else None,
+        "median_minutes_until_next_prompt": round(statistics.median(gaps) / 60) if gaps else None,
         "switched_tools": switched,
         "hits_by_hour": by_hour, "hits_by_weekday": by_weekday,
         "windows": sorted(windows.values(), key=lambda d: (d["source"], d["window"])),
@@ -324,9 +324,9 @@ def _limit_notes(d: dict) -> list[str]:
         if d["switched_tools"]:
             notes.append(f"{d['switched_tools']} of {d['hits_total']} times you switched to another tool within "
                          "30 minutes: having a second tool set up is paying off.")
-        if d["median_wait_minutes"] and d["median_wait_minutes"] > 45:
-            notes.append(f"After a hit you were usually away ~{d['median_wait_minutes']} min. Queue small, "
-                         "cheap tasks (reviews, docs, planning) for that time, or a local model.")
+        if d["median_minutes_until_next_prompt"] and d["median_minutes_until_next_prompt"] > 45:
+            notes.append(f"After a hit your next prompt usually came ~{d['median_minutes_until_next_prompt']} min later. If you wanted to "
+                         "keep working then, queue small, cheap tasks (reviews, docs, planning) or a local model.")
     for wdw in d["windows"]:
         if wdw["days_over_90"] >= 3:
             notes.append(f"{wdw['source']} {wdw['window']} window went over 90% on {wdw['days_over_90']} of "
