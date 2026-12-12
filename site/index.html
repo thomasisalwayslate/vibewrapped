@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vibewrapped: teach every AI how you work</title>
-<meta name="description" content="vibewrapped reads the history Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Ollama already keep on your computer and turns it into a profile of how you work that every AI can read. Plus your hours, usage limits and a wrapped to share. Free, open source, and nothing leaves your machine.">
+<title>vibewrapped: your year in AI, wrapped, and a HUMAN.md every AI can read</title>
+<meta name="description" content="vibewrapped reads the history Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Ollama already keep on your computer and turns it into a recap of your year, then helps you write a HUMAN.md: one plain file that tells every AI how to work with you. Free, open source, and nothing leaves your machine.">
 <link rel="canonical" href="https://vibewrapped.alt8.app/">
 <meta name="theme-color" content="#FFFFFF">
-<meta property="og:title" content="vibewrapped: teach every AI how you work">
-<meta property="og:description" content="A profile of how you work, built from the AI history already on your computer, that Claude Code, Codex and OpenCode can all read. Local, free and open source.">
-<meta property="og:image" content="https://vibewrapped.alt8.app/media/og.png?v=0.4.0">
+<meta property="og:title" content="vibewrapped: your year in AI, wrapped">
+<meta property="og:description" content="A recap of your year with AI coding tools, and a HUMAN.md that tells every AI how to work with you. Built on your computer from the history already there. Free and open source.">
+<meta property="og:image" content="https://vibewrapped.alt8.app/media/og.png?v=0.5.0">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
-<meta property="og:image:alt" content="vibewrapped: teach every AI how you work. A terminal shows the rules vibewrapped profile wrote from your history.">
+<meta property="og:image:alt" content="vibewrapped: your year in AI, wrapped. A terminal shows the first lines of a HUMAN.md.">
 <meta property="og:url" content="https://vibewrapped.alt8.app/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -66,20 +66,18 @@ code,pre{font-family:var(--mono)}
 .gh .logo{width:20px;height:20px}
 .gh:hover span{text-decoration:underline;text-underline-offset:3px}
 
-/* hero: what's new, the line, the command, then the app in a terminal */
-.hero{padding-top:44px;padding-bottom:96px}
-.news{display:inline-flex;align-items:center;gap:10px;margin-bottom:36px;padding:6px 12px 6px 6px;border-radius:10px;
-  background:var(--paper-card);border:1px solid var(--paper-line);font-size:14px;color:var(--on-light);text-decoration:none}
-.news b{padding:3px 9px;border-radius:6px;background:var(--black);color:var(--white);font-size:12px;font-weight:600}
-.news:hover{border-color:#CFCFCF;color:var(--black)}
+/* hero: the line, what it is, the command, that it stays on your computer; the result plays beside it */
+.hero{display:flex;flex-wrap:wrap;align-items:center;gap:48px 72px;padding-top:64px;padding-bottom:96px}
+.hero-words{flex:1.5 1 420px;min-width:0}
+.hero .story{flex:1 1 240px;display:flex;justify-content:center}
+.hero .lead b{color:var(--black);font-weight:700}
 .run{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-.hero-tty{margin:64px 0 0;max-width:800px}
-.hero-tty video{width:100%;height:auto;aspect-ratio:var(--ratio);border-radius:10px;background:var(--black)}
-
-/* what is it: the one paragraph, right under the hero */
-.what{display:flex;flex-wrap:wrap;gap:16px 64px;padding-bottom:112px}
-.what h2{flex:1 1 220px;font-size:18px;letter-spacing:-.01em;padding-top:6px}
-.what p{flex:3 1 480px;min-width:0;max-width:26em;font-size:clamp(21px,2.3vw,26px);line-height:1.35;letter-spacing:-.015em}
+.btn{display:inline-flex;align-items:center;min-height:54px;padding:0 22px;border-radius:14px;border:1px solid #CFCFCF;
+  font-weight:600;font-size:16px;text-decoration:none}
+.btn:hover{border-color:var(--black)}
+.priv{margin-top:18px;font-size:15px;font-weight:600}
+.hero-tty{margin:56px 0 0;max-width:800px}
+.hero-tty video{width:100%;height:auto;aspect-ratio:var(--ratio);border-radius:10px;background:var(--black);border:1px solid var(--card-line)}
 .cmd{display:flex;align-items:center;gap:14px;background:var(--black);border-radius:14px;
   padding:6px 6px 6px 18px;min-height:54px;max-width:100%;font:500 16px/1 var(--mono);color:var(--white)}
 .cmd::before{content:"$";color:var(--sage)}
@@ -92,7 +90,7 @@ code,pre{font-family:var(--mono)}
 .copy span{display:none}
 .copy.done span{display:inline}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.reads{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-top:26px;font-size:14px;color:var(--on-light)}
+.reads{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-top:22px;font-size:14px;color:var(--on-light)}
 .reads li{display:inline-flex;align-items:center;gap:8px;font-weight:600}
 .reads .logo{width:18px;height:18px}
 
@@ -101,19 +99,54 @@ code,pre{font-family:var(--mono)}
 .light{background:var(--white);color:var(--black)}
 .light .lead{color:var(--on-light)}
 .sage{background:var(--sage)} .apricot{background:var(--apricot)} .mist{background:var(--mist)} .lilac{background:var(--lilac)}
+.sage,.apricot,.mist,.lilac{color:var(--black)}  /* black on the soft colours: white is too faint to read there */
 .sage .lead,.mist .lead,.lilac .lead,.apricot .lead{color:var(--on-colour)}
 
-/* why: the problem, in the words of the person who made it, next to corrections from a history */
-.why{display:flex;flex-wrap:wrap;gap:48px 72px;align-items:flex-start;margin-top:48px}
-.why .note{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:18px;font-size:clamp(17px,1.7vw,19px);color:var(--soft)}
-.why .sign{font-size:15px;font-weight:600;color:var(--white)}
-.said{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:14px}
+/* why: the problem, in the words of the person who made it */
+.why{margin-top:40px}
+.why .note{max-width:36em;display:flex;flex-direction:column;gap:18px;font-size:clamp(17px,1.7vw,19px);color:var(--on-colour)}
+.why .sign{font-size:15px;font-weight:600;color:var(--black)}
+/* what you keep repeating: your own words, as you typed them */
+.said{display:flex;flex-direction:column;gap:14px;margin-top:28px}
 .said div{align-self:flex-start;max-width:100%}
-.said q{display:block;quotes:none;color:var(--black);font-size:18px;line-height:1.35;padding:12px 18px;border-radius:20px 20px 20px 6px;background:var(--c)}
-.said small{display:block;margin:6px 0 0 8px;font-size:13px;color:var(--grey)}
+.said q{display:block;quotes:none;color:var(--white);font-size:18px;line-height:1.35;padding:12px 18px;border-radius:20px 20px 20px 6px;background:var(--black)}
+.said small{display:block;margin:6px 0 0 8px;font-size:13px;color:var(--on-colour)}
+.feature .words p.fine{margin-top:24px;font-size:14px}
+
+/* what your AI should know: the same reply without and with the file, then the file itself */
+.ba{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:48px}
+.ba h3{font-size:15px;letter-spacing:0;color:var(--on-light);margin-bottom:14px}
+.ba p{max-width:26em;font-size:16px;line-height:1.4;padding:12px 16px}
+.ba .ai{background:var(--white);border:1px solid var(--paper-line);border-radius:18px 18px 18px 6px}
+.ba .you{margin:10px 0 0 auto;width:fit-content;background:var(--black);color:var(--white);border-radius:18px 18px 6px 18px}
+.caption{margin-top:14px;font-size:14px;color:var(--on-light)}
+.file{display:flex;flex-wrap:wrap;gap:40px 64px;align-items:flex-start;margin-top:88px}
+.file-words{flex:1 1 340px;min-width:0}
+.file-words h3,.how-h{font-size:clamp(24px,2.6vw,30px);font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.ticks{display:flex;flex-direction:column;gap:16px;margin-top:24px;color:var(--on-light);font-size:16px}
+.ticks b{display:block;color:var(--black)}
+.ticks code{font-size:.9em;color:var(--black)}
+.credit{margin-top:24px;font-size:14px;color:var(--on-light)}
+.file-md{flex:1.2 1 400px;min-width:0;margin:0;border-radius:14px;overflow:hidden;background:var(--black);color:var(--white)}
+.file-md figcaption{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--card-line);
+  font:500 13px var(--mono);color:var(--grey)}
+pre.md{margin:0;padding:18px;font:400 14px/1.6 var(--mono);color:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
+pre.md b{color:var(--sage);font-weight:600}
+#how{margin-top:96px;scroll-margin-top:88px}
+.more-link{margin-top:24px;font-size:16px;color:var(--soft)}
+.more-link a{color:var(--white);font-weight:600}
+.tag{display:inline-block;margin:0 0 2px!important;padding:3px 10px;border-radius:999px;background:var(--c);color:var(--black)!important;
+  font-size:13px!important;font-weight:600}
+
+/* and there's more: the other reports, briefly */
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:44px}
+.more li{display:flex;flex-direction:column;gap:8px;color:var(--on-light);font-size:16px}
+.more b{color:var(--black);font-size:19px;letter-spacing:-.015em}
+.more b i{margin-left:8px;font:500 12px var(--sans);font-style:normal;padding:2px 8px;border-radius:999px;background:var(--paper-line)}
+.more code{margin-top:auto;padding-top:10px;font-size:13.5px;color:var(--black)}
 
 /* how it works: four steps, in order, as cards */
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:48px 0 0;padding:0;list-style:none;counter-reset:step}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:28px 0 0;padding:0;list-style:none;counter-reset:step}
 .steps li{color:var(--on-light);font-size:16px}
 .steps li::before{counter-increment:step;content:counter(step);display:block;margin-bottom:18px;color:var(--c);
   font:700 15px var(--mono)}
@@ -144,6 +177,7 @@ code,pre{font-family:var(--mono)}
 .connect h3,.installs h3{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:-.015em}
 .connect h3.inl{display:block}.inl .logo{vertical-align:-.17em;margin-right:8px}
 .connect p{margin:8px 0 14px;color:var(--soft);font-size:16px}
+.connect .card>h3{margin-bottom:12px}
 .ask{display:flex;flex-wrap:wrap;align-items:flex-start;gap:40px 56px;margin-top:80px}
 .ask .chat{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:12px}
 .ask h3{font-size:22px;letter-spacing:-.02em;margin-bottom:4px}
@@ -156,18 +190,19 @@ code,pre{font-family:var(--mono)}
 pre.code{margin:0;background:var(--black);border:1px solid var(--card-line);border-radius:12px;padding:14px 16px;
   font:500 14px/1.6 var(--mono);color:var(--sage);overflow-x:auto}
 pre.code i{font-style:normal;color:#8C8C8C}
+pre.code.wrap{white-space:pre-wrap}
 .card pre.code{background:var(--black)}
 
 /* wrapped */
 .wrapped{display:flex;flex-wrap:wrap;align-items:center;gap:48px 72px}
 .wrapped .words{flex:1.3 1 400px;min-width:0}
 .wrapped .story{flex:1 1 260px;display:flex;justify-content:center}
-.story video{width:min(270px,100%);aspect-ratio:9/16;border-radius:22px;background:var(--black);object-fit:cover}
+.story video,.story img{width:min(270px,100%);height:auto;aspect-ratio:9/16;border-radius:22px;background:var(--black);object-fit:cover}
 .slides{display:flex;gap:12px;overflow-x:auto;margin-top:56px;padding:4px 4px 12px;scroll-snap-type:x mandatory}
 .slides img{flex:none;width:136px;height:auto;aspect-ratio:9/16;border-radius:12px;scroll-snap-align:start}
 .formats{display:grid;gap:14px;margin-top:36px;max-width:440px;padding:20px 22px}
-.formats p{display:grid;grid-template-columns:8.5em 1fr;gap:12px;margin:0;font-size:15px;color:var(--on-light)}
-.formats b{font-weight:600;color:var(--black)}
+.formats p{display:grid;grid-template-columns:8.5em 1fr;gap:12px;margin:0;font-size:15px;color:var(--soft)}
+.formats b{font-weight:600;color:var(--white)}
 
 /* get started */
 .private{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:44px}
@@ -204,22 +239,20 @@ footer small{flex-basis:100%;font-size:13px}
 @media (max-width:820px){
   .wrap{padding:0 20px}
   .band{padding:80px 0}
-  .hero{padding-top:32px;padding-bottom:72px}
-  .news{margin-bottom:28px}
+  .hero{padding-top:36px;padding-bottom:72px}
+  .file{margin-top:64px} #how{margin-top:72px}
   .cmd{font-size:clamp(12.5px,3.6vw,16px);gap:10px;padding-left:14px}
   .hero-tty{margin-top:44px}
-  .what{padding-bottom:80px}
   .qa summary{font-size:17px}
   .said q,.chat p.b{font-size:17px}
   .card{padding:20px}
 }
 @media (max-width:600px){
   .segs{order:3;flex-basis:100%}
-  .segs a{font-size:0}
-  .segs a i{margin-bottom:0}
+  .feature .shot{display:none}  /* a terminal screenshot can't be read at this width; the words beside it say it */
+  pre.md{font-size:13px;padding:14px}
   pre.code{font-size:12.5px;padding:12px 14px}
   .card{padding:18px 16px}
-  .news{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.top,.segs a,.segs a i,.qa summary::after{transition:none}}
 </style>
@@ -232,16 +265,10 @@ footer small{flex-basis:100%;font-size:13px}
   <div class="wrap">
     <a class="mark" href="#top"><svg role="img" aria-label="vibewrapped" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 173.4 16.8" width="173.4" height="16.8" shape-rendering="crispEdges"><rect x="0.00" y="2.80" width="3.40" height="11.20" fill="#A8C3A0"/><rect x="10.20" y="2.80" width="3.40" height="11.20" fill="#A8C3A0"/><rect x="3.40" y="14.00" width="6.80" height="2.80" fill="#A8C3A0"/><rect x="17.00" y="0.00" width="3.40" height="2.80" fill="#9DB8C9"/><rect x="17.00" y="5.60" width="3.40" height="11.20" fill="#9DB8C9"/><rect x="23.80" y="0.00" width="3.40" height="2.80" fill="#C9B4EC"/><rect x="23.80" y="5.60" width="3.40" height="8.40" fill="#C9B4EC"/><rect x="23.80" y="2.80" width="13.60" height="2.80" fill="#C9B4EC"/><rect x="23.80" y="14.00" width="13.60" height="2.80" fill="#C9B4EC"/><rect x="34.00" y="5.60" width="3.40" height="8.40" fill="#C9B4EC"/><rect x="40.80" y="2.80" width="13.60" height="2.80" fill="#F0B27E"/><rect x="40.80" y="8.40" width="13.60" height="2.80" fill="#F0B27E"/><rect x="40.80" y="14.00" width="13.60" height="2.80" fill="#F0B27E"/><rect x="40.80" y="5.60" width="3.40" height="2.80" fill="#F0B27E"/><rect x="40.80" y="11.20" width="3.40" height="2.80" fill="#F0B27E"/><rect x="51.00" y="5.60" width="3.40" height="2.80" fill="#F0B27E"/><rect x="57.80" y="2.80" width="3.40" height="11.20" fill="#A8C3A0"/><rect x="71.40" y="2.80" width="3.40" height="11.20" fill="#A8C3A0"/><rect x="64.60" y="8.40" width="3.40" height="5.60" fill="#A8C3A0"/><rect x="61.20" y="14.00" width="3.40" height="2.80" fill="#A8C3A0"/><rect x="68.00" y="14.00" width="3.40" height="2.80" fill="#A8C3A0"/><rect x="78.20" y="2.80" width="10.20" height="2.80" fill="#9DB8C9"/><rect x="78.20" y="5.60" width="3.40" height="11.20" fill="#9DB8C9"/><rect x="91.80" y="2.80" width="13.60" height="2.80" fill="#C9B4EC"/><rect x="91.80" y="8.40" width="13.60" height="2.80" fill="#C9B4EC"/><rect x="91.80" y="14.00" width="13.60" height="2.80" fill="#C9B4EC"/><rect x="102.00" y="5.60" width="3.40" height="2.80" fill="#C9B4EC"/><rect x="102.00" y="11.20" width="3.40" height="2.80" fill="#C9B4EC"/><rect x="91.80" y="11.20" width="3.40" height="2.80" fill="#C9B4EC"/><rect x="108.80" y="2.80" width="13.60" height="2.80" fill="#F0B27E"/><rect x="108.80" y="8.40" width="13.60" height="2.80" fill="#F0B27E"/><rect x="108.80" y="5.60" width="3.40" height="2.80" fill="#F0B27E"/><rect x="108.80" y="11.20" width="3.40" height="5.60" fill="#F0B27E"/><rect x="119.00" y="5.60" width="3.40" height="2.80" fill="#F0B27E"/><rect x="125.80" y="2.80" width="13.60" height="2.80" fill="#A8C3A0"/><rect x="125.80" y="8.40" width="13.60" height="2.80" fill="#A8C3A0"/><rect x="125.80" y="5.60" width="3.40" height="2.80" fill="#A8C3A0"/><rect x="125.80" y="11.20" width="3.40" height="5.60" fill="#A8C3A0"/><rect x="136.00" y="5.60" width="3.40" height="2.80" fill="#A8C3A0"/><rect x="142.80" y="2.80" width="13.60" height="2.80" fill="#9DB8C9"/><rect x="142.80" y="8.40" width="13.60" height="2.80" fill="#9DB8C9"/><rect x="142.80" y="14.00" width="13.60" height="2.80" fill="#9DB8C9"/><rect x="142.80" y="5.60" width="3.40" height="2.80" fill="#9DB8C9"/><rect x="142.80" y="11.20" width="3.40" height="2.80" fill="#9DB8C9"/><rect x="153.00" y="5.60" width="3.40" height="2.80" fill="#9DB8C9"/><rect x="170.00" y="0.00" width="3.40" height="2.80" fill="#C9B4EC"/><rect x="170.00" y="5.60" width="3.40" height="8.40" fill="#C9B4EC"/><rect x="159.80" y="2.80" width="13.60" height="2.80" fill="#C9B4EC"/><rect x="159.80" y="14.00" width="13.60" height="2.80" fill="#C9B4EC"/><rect x="159.80" y="5.60" width="3.40" height="8.40" fill="#C9B4EC"/></svg></a>
     <div class="segs">
-      <a href="#why" style="--c:var(--white)"><i></i>Why</a>
-      <a href="#how" style="--c:var(--grey)"><i></i>How</a>
-      <a href="#profile" style="--c:var(--sage)"><i></i>Profile</a>
-      <a href="#rules" style="--c:var(--mist)"><i></i>Rules</a>
-      <a href="#voice" style="--c:var(--lilac)"><i></i>Voice</a>
-      <a href="#every" style="--c:var(--white)"><i></i>Every AI</a>
-      <a href="#numbers" style="--c:var(--apricot)"><i></i>Numbers</a>
-      <a href="#wrapped" style="--c:var(--grey)"><i></i>Wrapped</a>
-      <a href="#start" style="--c:var(--white)"><i></i>Start</a>
-      <a href="#faq" style="--c:var(--grey)"><i></i>FAQ</a>
+      <a href="#wrapped" style="--c:var(--apricot)"><i></i>Wrapped</a>
+      <a href="#human" style="--c:var(--sage)"><i></i>HUMAN.md</a>
+      <a href="#how" style="--c:var(--mist)"><i></i>How it works</a>
+      <a href="#start" style="--c:var(--lilac)"><i></i>Start</a>
     </div>
     <a class="gh" href="https://github.com/thomasisalwayslate/vibewrapped"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-github"/></svg><span>GitHub</span></a>
   </div>
@@ -249,151 +276,181 @@ footer small{flex-basis:100%;font-size:13px}
 
 <header id="top" class="light">
 <div class="wrap hero">
-  <a class="news" href="https://github.com/thomasisalwayslate/vibewrapped/blob/main/CHANGELOG.md"><b>New</b>v0.4.1</a>
-  <h1>Teach every AI how you work.</h1>
-  <div class="run">
-    <div class="cmd"><code id="cmd-hero">uvx vibewrapped</code><button class="copy" type="button" data-copy="cmd-hero" aria-label="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
+  <div class="hero-words">
+    <h1 id="hero-h">Your year in AI, wrapped.</h1>
+    <p class="lead" id="hero-p">vibewrapped turns the history your AI coding tools already keep into a recap of your year.
+      Then it helps you write a <b>HUMAN.md</b>: one file that tells every AI how to work with you.</p>
+    <div class="run">
+      <div class="cmd"><code id="cmd-hero">uvx vibewrapped</code><button class="copy" type="button" data-copy="cmd-hero" aria-label="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
+      <a class="btn" href="/wrapped">See an example</a>
+    </div>
+    <p class="priv">Runs on your computer. Nothing is uploaded. No account, no API key. Free and open source.</p>
+    <ul class="reads" aria-label="Reads the history of"><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg>Codex</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-cursor"/></svg>Cursor</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-opencode"/></svg>OpenCode</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-geminicli"/></svg>Gemini CLI</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-ollama"/></svg>Ollama</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-lmstudio"/></svg>LM Studio</li></ul>
   </div>
-  <ul class="reads" aria-label="Reads the history of"><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg>Codex</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-cursor"/></svg>Cursor</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-opencode"/></svg>OpenCode</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-geminicli"/></svg>Gemini CLI</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-ollama"/></svg>Ollama</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-lmstudio"/></svg>LM Studio</li></ul>
-  <figure class="hero-tty">
-    <video src="/media/terminal.mp4?v=0.4.0" poster="/media/terminal-poster.jpg?v=0.4.0" muted loop playsinline preload="metadata" width="1122" height="718" style="--ratio:1122/718"
-      aria-label="vibewrapped in a terminal: the menu opens, Profile opens as its own page and scrolls, then Limits"></video>
-  </figure>
+  <div class="story"><img src="/shots/wrapped/slide-7.svg" alt="A share card from made-up data: The Night-Shift Orchestrator, 841 hours, 463 sessions, a 16-day streak" width="270" height="480"></div>
 </div>
-<div id="what" class="wrap what" role="region" aria-labelledby="what-h">
-    <h2 id="what-h">What is vibewrapped?</h2>
-    <p>vibewrapped reads the history your AI tools already keep on your computer and writes down how you work.
-      Every agent you use can read it, so it adapts to you instead of the other way round. Nothing leaves your machine.</p>
-  </div>
 </header>
 
-<section id="why" class="band" aria-labelledby="why-h">
+<section id="wrapped" class="band" aria-labelledby="wrapped-h">
   <div class="wrap">
-    <h2 id="why-h" class="h-big" style="max-width:11em">You shouldn't have to adapt to AI.</h2>
-    <div class="why">
-      <div class="note">
-        <p>Working with AI kept costing me the same thing: explaining myself again. The step we'd already
-          decided. Doing more than I asked. Touching files I never mentioned. Every new session started from
-          zero, and every new tool too.</p>
-        <p>I'm neurodivergent, and it wore me out. You don't need to be to feel it, though: anyone who works
-          with AI all day gets tired of repeating themselves.</p>
-        <p>So I built vibewrapped to read my own history and write down how I work, once, for every AI I use. If
-          you know the feeling, it's for you too.</p>
-        <p class="sign"><a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a>, who made vibewrapped</p>
+    <div class="wrapped">
+      <div class="words">
+        <h2 id="wrapped-h" class="h-big" style="max-width:10em">Seven slides about how you work with AI.</h2>
+        <p class="lead">Your hours, tools, usage limits and prompting style, your archetype and its signature move.
+          For any day, week, month or year. Nothing on a slide names a project or quotes a prompt, so it's safe to
+          post.</p>
+        <div class="formats card">
+          <p><b>Story video</b>9:16, for Instagram, TikTok and Stories</p>
+          <p><b>Square or wide</b>1:1 and 16:9, with a caption</p>
+          <p><b>Images</b>one 1080×1920 PNG a slide</p>
+        </div>
+        <p class="more-link"><a href="/wrapped">Open the example wrapped</a>, built from made-up data.</p>
       </div>
-      <div class="said" aria-label="Corrections from an example history">
-        <div><q style="--c:var(--sage)">i said only the search screen</q><small>36 corrections about design</small></div>
-        <div><q style="--c:var(--apricot)">stop asking and just do it</q><small>28 about when to ask and when to act</small></div>
-        <div><q style="--c:var(--mist)">that's not what i asked, keep it simple</q><small>23 about scope</small></div>
-        <div><q style="--c:var(--lilac)">why did you change the settings file?</q><small>21 about touching the wrong files</small></div>
+      <div class="story">
+        <video src="/media/wrapped-story.mp4?v=0.5.0" poster="/shots/wrapped/slide-6.svg" muted loop playsinline preload="metadata"
+          aria-label="A year of AI coding as a story, from made-up data: hours, tools, usage limits, prompting style and archetype"></video>
       </div>
+    </div>
+    <div class="slides" tabindex="0" aria-label="The seven story slides, from made-up data">
+      <img src="/shots/wrapped/slide-1.svg" alt="2026, your year in AI, wrapped" loading="lazy" width="136" height="242">
+      <img src="/shots/wrapped/slide-2.svg" alt="841 hours at the keys, with a monthly chart" loading="lazy" width="136" height="242">
+      <img src="/shots/wrapped/slide-3.svg" alt="Your ride-or-die tool and top models" loading="lazy" width="136" height="242">
+      <img src="/shots/wrapped/slide-4.svg" alt="You hit the usage limit 31 times" loading="lazy" width="136" height="242">
+      <img src="/shots/wrapped/slide-5.svg" alt="Your typical prompt is 5 words" loading="lazy" width="136" height="242">
+      <img src="/shots/wrapped/slide-6.svg" alt="The Night-Shift Orchestrator, and how your AI should work with you" loading="lazy" width="136" height="242">
+      <img src="/shots/wrapped/slide-7.svg" alt="Share card with every key number" loading="lazy" width="136" height="242">
     </div>
   </div>
 </section>
 
-<section id="how" class="band light" aria-labelledby="how-h">
+<section id="human" class="band light" aria-labelledby="human-h">
   <div class="wrap">
-    <h2 id="how-h" class="h-big">How it works.</h2>
-    <ol class="steps">
-      <li class="card" style="--c:#5E7A59"><b>It reads your history</b>The logs your AI tools already keep, archived
-        sessions included. It never changes them.</li>
-      <li class="card" style="--c:#4F7389"><b>It finds your patterns</b>How you write, when you work, what you keep
-        correcting. Counted on your computer, with no AI involved.</li>
-      <li class="card" style="--c:#7B62A8"><b>It writes your profile</b>Rules for any AI, each with the pattern behind
-        it, in a file you can read and edit.</li>
-      <li class="card" style="--c:#A8643A"><b>Every agent reads it</b>One line in <code>CLAUDE.md</code>, a list in
-        <code>AGENTS.md</code>, or the plugin.</li>
-    </ol>
-  </div>
-</section>
-
-<section id="profile" class="band sage">
-  <div class="wrap feature">
-    <div class="words">
-      <p class="big">8</p>
-      <p class="unit">rules for your AI, each with its reason</p>
-      <h2>A profile of how you work.</h2>
-      <p>Built from how you write, when you work, how many things you juggle and how you steer. Every rule shows
-        the pattern behind it.</p>
-    </div>
-    <div class="shot"><img src="/shots/profile.svg" alt="Terminal profile: key numbers, how you write, rhythm, how you steer, what changed since last month, and how an AI could adapt to you" loading="lazy" width="1268" height="1328"></div>
-  </div>
-</section>
-
-<section id="own-words" class="band light">
-  <div class="wrap">
-    <h2 class="h-big" style="max-width:10em">In your own words.</h2>
-    <p class="lead">Your history shows how you work, not what helps you. Your agent can ask, and your answers go into
-      the profile next to the patterns.</p>
-    <div class="minds">
-      <div class="interview" aria-label="The interview your agent can run">
-        <h3>Your agent asks, you answer</h3>
-        <p>What helps you focus?</p>
-        <p>What derails you?</p>
-        <p>How do you like information: short bullets, step by step, big picture first?</p>
-        <p>What should an AI never do?</p>
+    <h2 id="human-h" class="h-big" style="max-width:11em">What your AI should know about you.</h2>
+    <p class="lead">The last slide says how an AI should work with you. Keep the lines you agree with in a
+      HUMAN.md and every session starts there, in every tool.</p>
+    <div class="ba" aria-label="An example of the same reply, without and with a HUMAN.md">
+      <div class="card">
+        <h3>Without it</h3>
+        <p class="ai">Great question! Before I start I have a few things to clarify. First, which screens should
+          change? Second, do you want tests? Third, should I update the docs? In the meantime I went ahead and
+          tidied the settings module while I was in there.</p>
+        <p class="you">i said only the search screen</p>
       </div>
-      <div class="principles">
-        <div class="card"><h3>Behaviour, never labels</h3><p>It describes how you work and never puts a label on you.
-          What you share about yourself is up to you.</p></div>
-        <div class="card"><h3>One question at a time</h3><p>A handful at most, and every one can be skipped.</p></div>
-        <div class="card"><h3>Yours alone</h3><p>A file on your computer. Edit it or delete it; your own words are kept
-          when it's rebuilt.</p></div>
+      <div class="card">
+        <h3>With your HUMAN.md</h3>
+        <p class="ai">Search screen only, nothing else touched. One question: keep the old filter (A) or remove
+          it (B)?</p>
+        <p class="you">b</p>
       </div>
     </div>
+    <p class="caption">An example to show the idea. How much an AI follows the file depends on the tool and the model.</p>
+
+    <div class="file">
+      <div class="file-words">
+        <h3>A plain Markdown file that is yours</h3>
+        <ul class="ticks">
+          <li><b>Suggested, never added for you.</b> Each suggestion comes with the pattern and the prompts behind
+            it. You add, edit or skip, and see the change before it's saved.</li>
+          <li><b>No permissions inferred.</b> Suggestions are about how to talk and work with you. What an AI may
+            do without asking is only ever written in your own words.</li>
+          <li><b>Useful without vibewrapped.</b> No markers, no statistics, no quotes from your history. Edit it by
+            hand; your edits are never rewritten.</li>
+          <li><b>No history? Answer seven questions.</b> <code>vibewrapped human --interview</code> writes it from
+            your answers alone.</li>
+        </ul>
+        <p class="credit">HUMAN.md is not our invention. The name and headings follow the convention proposed at
+          <a href="https://github.com/Informationlab/human.md">Informationlab/human.md</a> (CC0).</p>
+      </div>
+      <figure class="file-md">
+        <figcaption>~/.config/human/HUMAN.md <span>from made-up data</span></figcaption>
+        <pre class="md"><b># HUMAN.md</b>
+
+How to work with me. I wrote or approved every line of this file.
+Nothing here grants permission to act: the rules of the tool and the project come first.
+
+<b>## Communication</b>
+
+- When you need me, ask one short question with the options spelled out.
+- Explain the why in plain words, and define a technical term the first time it comes up.
+- I run several sessions at once. Start a reply with one line on where this task stands, and end with the single next step.
+
+<b>## Working style</b>
+
+- Do what I asked and no more. Propose extras instead of building them.
+
+<b>## Autonomy</b>
+
+- Ask before you push, deploy, delete or spend money.
+
+<b>## In my own words</b>
+
+- Long lists lose me. Three points at most, then ask.</pre>
+      </figure>
+    </div>
+
+    <div id="how">
+      <h3 class="how-h">How it works</h3>
+      <ol class="steps">
+        <li class="card" style="--c:#5E7A59"><b>It reads your history</b>The logs your AI tools already keep, archived
+          sessions included. It never changes them.</li>
+        <li class="card" style="--c:#4F7389"><b>It finds your patterns</b>How you write, when you work, what you keep
+          repeating. Counted on your computer, with no AI involved.</li>
+        <li class="card" style="--c:#7B62A8"><b>It suggests, you decide</b>Each line for your HUMAN.md is shown with its
+          evidence. Nothing is added without a yes.</li>
+        <li class="card" style="--c:#A8643A"><b>Your agents read the file</b>One line in <code>CLAUDE.md</code> or
+          <code>AGENTS.md</code> points every session to it.</li>
+      </ol>
+    </div>
   </div>
 </section>
 
-<section id="rules" class="band mist">
+<section id="repeating" class="band mist" aria-labelledby="repeating-h">
   <div class="wrap feature flip">
     <div class="words">
-      <p class="big">10.4%</p>
-      <p class="unit">of replies you pushed back on</p>
-      <h2>Stop correcting the same thing twice.</h2>
-      <p>It finds what you keep correcting, in your own words, for all your work or one project. Your agent turns it
-        into a few rules for that repo, and adds nothing until you say yes.</p>
+      <h2 id="repeating-h" class="h-big" style="max-width:9em">What you keep repeating.</h2>
+      <p>vibewrapped finds the things you say to your AI again and again, in your own words, for all your work or
+        one project. They become suggestions for your HUMAN.md, or rules for one repository.</p>
+      <div class="said" aria-label="Corrections from a made-up history">
+        <div><q>i said only the search screen</q><small>31 about design</small></div>
+        <div><q>stop asking and just do it</q><small>26 about when to ask and when to act</small></div>
+        <div><q>that's not what i asked, keep it simple</q><small>24 about scope</small></div>
+      </div>
+      <p class="fine">Finding these is English keyword matching, so it's a signal and not a score: it stays in your
+        terminal and never appears on a card or slide.</p>
     </div>
-    <div class="shot"><img src="/shots/friction.svg" alt="Terminal friction report: pushback, what you correct most with your own words, and failing commands" loading="lazy" width="1268" height="621"></div>
+    <div class="shot"><img src="/shots/friction.svg" alt="Terminal friction report from made-up data: what you correct most with your own words, stopped turns and failing commands" loading="lazy" width="1268" height="621"></div>
   </div>
 </section>
 
-<section id="voice" class="band lilac">
-  <div class="wrap feature">
-    <div class="words">
-      <p class="big">0</p>
-      <p class="unit">em dashes in everything you wrote</p>
-      <h2>It writes like you.</h2>
-      <p>How long your sentences are, the words you never use, how you open and sign off. Anything an
-        agent drafts in your name follows it.</p>
-    </div>
-    <div class="shot"><img src="/shots/voice.svg" alt="Terminal voice report: how you write with AI and to people" loading="lazy" width="1268" height="840"></div>
-  </div>
-</section>
-
-<section id="every" class="band">
+<section id="every" class="band" aria-labelledby="every-h">
   <div class="wrap">
-    <h2 class="h-big" style="max-width:9em">One profile. Every AI.</h2>
-    <p class="lead">Each AI tool only knows its own history. vibewrapped reads all of them and hands every agent the
-      same picture of you.</p>
+    <h2 id="every-h" class="h-big" style="max-width:9em">One HUMAN.md. Every AI.</h2>
+    <p class="lead">Each tool only knows its own history. <code>vibewrapped human --connect</code> shows how every
+      tool on your computer can read your file, and says plainly which steps are yours.</p>
     <div class="connect">
       <div class="card">
         <div class="head"><h3><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</h3><button class="copy" type="button" data-copy="cmd-import" aria-label="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
-        <p>One line in <code>~/.claude/CLAUDE.md</code> and every session starts knowing how you work.</p>
-        <pre class="code" id="cmd-import">@~/.local/share/vibewrapped/profile.md</pre>
+        <p class="tag" style="--c:var(--sage)">Loaded every session</p>
+        <p>One line in <code>~/.claude/CLAUDE.md</code>. vibewrapped offers to add it and shows the change first.</p>
+        <pre class="code" id="cmd-import">@~/.config/human/HUMAN.md</pre>
       </div>
       <div class="card">
-        <h3 class="inl"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-cursor"/></svg><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-geminicli"/></svg>Codex, Cursor, Gemini CLI and others</h3>
-        <p>Paste the <b>Adapt to me</b> list from your profile into <code>AGENTS.md</code>, Cursor's User Rules
-          or <code>GEMINI.md</code>.</p>
-        <pre class="code"><i>## Adapt to me</i>
-- Do what I asked and no more.
-- Explain the why in plain words.</pre>
+        <div class="head"><h3 class="inl"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-opencode"/></svg><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-geminicli"/></svg>Codex, OpenCode, Gemini CLI</h3><button class="copy" type="button" data-copy="cmd-pointer" aria-label="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
+        <p class="tag" style="--c:var(--apricot)">One line you add</p>
+        <p>In your global <code>AGENTS.md</code> or <code>GEMINI.md</code>. It works when the agent opens the file.</p>
+        <pre class="code wrap" id="cmd-pointer">Before you start, read ~/.config/human/HUMAN.md: it says how to work with me.</pre>
+      </div>
+      <div class="card">
+        <h3><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-cursor"/></svg>Cursor</h3>
+        <p class="tag" style="--c:var(--mist)">Paste by hand</p>
+        <p>Copy the file into Cursor Settings → Rules → User Rules. It won't update on its own, so paste it again
+          after you change the file.</p>
       </div>
     </div>
     <div class="ask">
       <div class="chat">
         <h3>Or ask your agent</h3>
-        <p class="b" style="background:var(--sage)">Build my vibewrapped profile and interview me for the rest.</p>
+        <p class="b" style="background:var(--sage)">Build my HUMAN.md and interview me for the rest.</p>
         <p class="b" style="background:var(--apricot)">What did we decide about the auth flow last week?</p>
         <p class="b" style="background:var(--mist)">Turn my vibewrapped friction for this repo into AGENTS.md rules.</p>
       </div>
@@ -417,45 +474,35 @@ codex plugin add vibewrapped@vibewrapped</pre>
   </div>
 </section>
 
-<section id="numbers" class="band apricot">
-  <div class="wrap feature flip">
-    <div class="words">
-      <p class="big">31×</p>
-      <p class="unit">hit the usage limit</p>
-      <h2>And the numbers behind it.</h2>
-      <p>Where your hours go, per project and tool. How often the 5-hour or weekly limit stopped you,
-        how long you waited, and how often a session ran out of context.</p>
-    </div>
-    <div class="shot"><img src="/shots/limits.svg" alt="Terminal limits report: hits, hours waiting, window readings and context compactions" loading="lazy" width="1268" height="767"></div>
+<section id="more" class="band light" aria-labelledby="more-h">
+  <div class="wrap">
+    <h2 id="more-h" class="h-big">And there's more.</h2>
+    <ul class="more">
+      <li class="card"><b>Limits</b>How often the 5-hour or weekly limit stopped you, how long you waited, and how
+        often a session ran out of context.<code>vibewrapped limits</code></li>
+      <li class="card"><b>Projects</b>Where your hours go, per project and per tool.<code>vibewrapped projects</code></li>
+      <li class="card"><b>Search</b>Every session from every tool in one search, so "what did we decide?" has an
+        answer.<code>vibewrapped search "auth flow"</code></li>
+      <li class="card"><b>Voice <i>optional</i></b>A second file for agents that draft in your name: how long your
+        sentences are, the words you never use, how you open and sign off.<code>vibewrapped voice --write</code></li>
+    </ul>
   </div>
 </section>
 
-<section id="wrapped" class="band light">
+<section id="why" class="band sage" aria-labelledby="why-h">
   <div class="wrap">
-    <div class="wrapped">
-      <div class="words">
-        <h2 class="h-big" style="max-width:9em">And yes, it makes you a wrapped.</h2>
-        <p class="lead">Your hours, tools, limits and prompting style as a story, for any day, week, month or year.
-          Nothing on a slide names a project or quotes a prompt, so it's safe to post.</p>
-        <div class="formats card">
-          <p><b>Story video</b>9:16, for Instagram, TikTok and Stories</p>
-          <p><b>Square or wide</b>1:1 and 16:9, with a caption</p>
-          <p><b>Images</b>one 1080×1920 PNG a slide</p>
-        </div>
+    <h2 id="why-h" class="h-big" style="max-width:11em">Why I built this.</h2>
+    <div class="why">
+      <div class="note">
+        <p>Working with AI kept costing me the same thing: explaining myself again. The step we'd already
+          decided. Doing more than I asked. Touching files I never mentioned. Every new session started from
+          zero, and every new tool too.</p>
+        <p>I'm neurodivergent, and it wore me out. You don't need to be to feel it, though: anyone who works
+          with AI all day gets tired of repeating themselves.</p>
+        <p>So I built vibewrapped to read my own history and help me write down how I work, once, for every AI I
+          use. If you know the feeling, it's for you too.</p>
+        <p class="sign"><a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a>, who made vibewrapped</p>
       </div>
-      <div class="story">
-        <video src="/media/wrapped-story.mp4?v=0.4.0" poster="/media/story-poster.jpg?v=0.4.0" muted loop playsinline preload="metadata"
-          aria-label="A year of AI coding as a story: hours, tools, usage limits, prompting style and archetype"></video>
-      </div>
-    </div>
-    <div class="slides" tabindex="0" aria-label="The seven story slides">
-      <img src="/shots/wrapped/slide-1.svg" alt="2026, your year in AI, wrapped" loading="lazy" width="136" height="242">
-      <img src="/shots/wrapped/slide-2.svg" alt="841 hours at the keys, with a monthly chart" loading="lazy" width="136" height="242">
-      <img src="/shots/wrapped/slide-3.svg" alt="Your ride-or-die tool and top models" loading="lazy" width="136" height="242">
-      <img src="/shots/wrapped/slide-4.svg" alt="You hit the usage limit 31 times" loading="lazy" width="136" height="242">
-      <img src="/shots/wrapped/slide-5.svg" alt="Your typical prompt is 5 words" loading="lazy" width="136" height="242">
-      <img src="/shots/wrapped/slide-6.svg" alt="The Night-Shift Orchestrator, and how your AI should work with you" loading="lazy" width="136" height="242">
-      <img src="/shots/wrapped/slide-7.svg" alt="Share card with every key number" loading="lazy" width="136" height="242">
     </div>
   </div>
 </section>
@@ -473,13 +520,14 @@ codex plugin add vibewrapped@vibewrapped</pre>
       <li class="card" style="--c:var(--sage)">
         <div class="head"><h3>Open it</h3><button class="copy" type="button" data-copy="cmd-menu" aria-label="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
         <pre class="code" id="cmd-menu">uvx vibewrapped</pre>
-        <p>Pick a report with the arrow keys; each opens as its own page. Needs <a href="https://docs.astral.sh/uv/">uv</a>,
-          nothing else.</p>
+        <p>The first run offers your Wrapped, how you work, or made-up data to look around first. Needs
+          <a href="https://docs.astral.sh/uv/">uv</a>, nothing else.</p>
       </li>
       <li class="card" style="--c:var(--lilac)">
-        <div class="head"><h3>Save your profile</h3><button class="copy" type="button" data-copy="cmd-write" aria-label="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
-        <pre class="code" id="cmd-write">uvx vibewrapped profile --write</pre>
-        <p>Then hand it to your agents, <a href="#every">as above</a>. Run it again now and then to see what changed.</p>
+        <div class="head"><h3>Write your HUMAN.md</h3><button class="copy" type="button" data-copy="cmd-write" aria-label="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
+        <pre class="code" id="cmd-write">uvx vibewrapped human</pre>
+        <p>Go through the suggestions, keep the ones that are true, then hand the file to your agents with
+          <code>--connect</code>.</p>
       </li>
       <li class="card" style="--c:var(--apricot)">
         <div class="head"><h3>Keep it around</h3><button class="copy" type="button" data-copy="cmd-tool" aria-label="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
@@ -488,7 +536,12 @@ codex plugin add vibewrapped@vibewrapped</pre>
       </li>
     </ol>
     <p class="flags">Every report takes <code>--today</code>, <code>--week</code>, <code>--month</code> or
-      <code>--year</code>, and <code>--json</code> for scripts and agents.</p>
+      <code>--year 2025</code>, and <code>--json</code> for scripts and agents. <code>--demo</code> shows everything on
+      made-up data.</p>
+    <figure class="hero-tty">
+      <video src="/media/terminal.mp4?v=0.5.0" poster="/media/terminal-poster.jpg?v=0.5.0" muted loop playsinline preload="metadata" width="1122" height="718" style="--ratio:1122/718"
+        aria-label="vibewrapped in a terminal, on made-up data: the menu opens, a report opens as its own page and scrolls"></video>
+    </figure>
   </div>
 </section>
 
@@ -498,19 +551,37 @@ codex plugin add vibewrapped@vibewrapped</pre>
     <div class="qa">
       <details><summary>Does it send my history anywhere?</summary>
         <p>No. It makes no network calls at all: no analytics, no update checks, no AI, no GitHub. It reads your tools'
-          logs and git history and keeps one index file, and your profile when you ask for it, in
-          <code>~/.local/share/vibewrapped</code>.</p></details>
+          logs and keeps one index file in <code>~/.local/share/vibewrapped</code>, and your HUMAN.md, once you save
+          one, in <code>~/.config/human</code>.</p></details>
+      <details><summary>What is HUMAN.md? Did you invent it?</summary>
+        <p>No. A HUMAN.md is a plain Markdown file that says how you want AI to work with you. The name and the
+          headings follow the convention proposed at
+          <a href="https://github.com/Informationlab/human.md">Informationlab/human.md</a> (CC0). vibewrapped helps
+          you write one from your own history, and the file works without vibewrapped.</p></details>
+      <details><summary>Can it give an AI more permissions?</summary>
+        <p>No. Suggestions are only about how to talk and work with you. What an AI may do without asking is only
+          ever written in your own words, and the file says at the top that it grants no permission: the rules of
+          the tool and the project come first.</p></details>
+      <details><summary>How accurate is it?</summary>
+        <p>Hours, tools, limits and stopped turns come from what your tools log. What you keep correcting is found
+          by English keyword matching, which is wrong often enough that it never appears on a card or a slide; the
+          <a href="https://github.com/thomasisalwayslate/vibewrapped#how-the-numbers-work">README</a> says how
+          it scores on labelled examples.</p></details>
       <details><summary>Which AI tools does it read?</summary>
         <p>Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Ollama and LM Studio, plus any tool you can export to JSONL.
           Run <code>vibewrapped doctor</code> to see what it found on your computer.</p></details>
+      <details><summary>I have no history yet. Can I still use it?</summary>
+        <p>Yes. <code>vibewrapped human --interview</code> writes a HUMAN.md from seven questions, each of which you
+          can skip.</p></details>
       <details><summary>Does it work on Windows and Linux?</summary>
         <p>Yes. It needs Python 3.12 or newer, which uv installs for you, and it looks for each tool's history where that
           tool keeps it on each system.</p></details>
       <details><summary>Do I need an API key or an AI subscription?</summary>
         <p>No. vibewrapped counts your patterns itself, with no model involved.</p></details>
       <details><summary>How do I delete everything?</summary>
-        <p>Delete the folder <code>~/.local/share/vibewrapped</code>: the index, your profile and your voice file are all
-          in it. <code>uv tool uninstall vibewrapped</code> removes the program.</p></details>
+        <p>Delete the folder <code>~/.local/share/vibewrapped</code> (the index and anything you saved there) and
+          <code>~/.config/human/HUMAN.md</code> if you no longer want it. <code>uv tool uninstall vibewrapped</code>
+          removes the program.</p></details>
     </div>
   </div>
 </section>
@@ -518,14 +589,20 @@ codex plugin add vibewrapped@vibewrapped</pre>
 <footer>
   <div class="wrap">
     <span>© 2026 <a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a>. MIT licence. No telemetry.</span>
-    <nav aria-label="Links"><a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a> <a href="https://github.com/thomasisalwayslate/vibewrapped/blob/main/CHANGELOG.md">Changelog</a>
+    <nav aria-label="Links"><a href="/wrapped">Example wrapped</a> <a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a> <a href="https://github.com/thomasisalwayslate/vibewrapped/blob/main/CHANGELOG.md">Changelog</a>
       <a href="https://pypi.org/project/vibewrapped/">PyPI</a></nav>
-    <small>Tool logos from <a href="https://github.com/lobehub/lobe-icons">LobeHub Icons</a> (MIT). The names and logos belong to their owners.</small>
+    <small>Tool logos from <a href="https://github.com/lobehub/lobe-icons">LobeHub Icons</a> (MIT). The names and logos belong to their owners. Everything shown on this page is made-up data.</small>
   </div>
 </footer>
 <p class="sr" id="copied" aria-live="polite"></p>
 
 <script>
+// ?hero=b shows the other headline, to compare the two before choosing. Remove once one is picked.
+if (new URLSearchParams(location.search).get('hero') === 'b') {
+  document.getElementById('hero-h').textContent = 'Stop explaining yourself to AI.';
+  document.getElementById('hero-p').innerHTML = 'vibewrapped reads the history your AI coding tools already keep and helps you write a <b>HUMAN.md</b>: one file that tells every AI how to work with you. It also wraps your year.';
+}
+
 // Copy buttons: copy the command text, without the # comment lines, then say "Copied" for a moment.
 const said = document.getElementById('copied');
 document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
