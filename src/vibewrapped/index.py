@@ -17,11 +17,11 @@ from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from .config import Config, data_dir
+from .config import Config, data_dir, keep_private
 from .core import iso
 from .sources import Ctx, all_sources
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"
 
 SCHEMA = """
 CREATE TABLE sessions (
@@ -192,10 +192,25 @@ def build(db: Path, cfg: Config | None = None, home: Path | None = None, workers
     cfg = cfg or Config.load()
     workers = workers if workers is not None else max(1, (os.cpu_count() or 4) - 1)
     db.parent.mkdir(parents=True, exist_ok=True)
-    tmp = db.with_name(db.name + ".building")
-    for p in (tmp, Path(str(tmp) + "-journal")):
-        p.unlink(missing_ok=True)
+    for left in db.parent.glob(db.name + ".building*"):  # left by a build that was killed
+        try:
+            if time.time() - left.stat().st_mtime > 3600:
+                left.unlink(missing_ok=True)
+        except OSError:
+            pass
+    tmp = db.with_name(f"{db.name}.building-{os.getpid()}")  # its own file, so two builds at once can't collide
+    tmp.unlink(missing_ok=True)
+    try:
+        info = _fill(tmp, cfg, home, workers, quiet, results)
+        os.replace(tmp, db)
+    finally:
+        tmp.unlink(missing_ok=True)
+    return info
+
+
+def _fill(tmp: Path, cfg: Config, home: Path | None, workers: int, quiet: bool, results: Iterable[dict] | None) -> dict:
     con = sqlite3.connect(tmp)
+    keep_private(tmp)
     con.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;" + SCHEMA)
     totals: Counter = Counter()
     t0 = time.time()
@@ -232,7 +247,6 @@ def build(db: Path, cfg: Config | None = None, home: Path | None = None, workers
     con.commit()
     con.execute("VACUUM")
     con.close()
-    os.replace(tmp, db)
     return info
 
 

@@ -72,22 +72,40 @@ class Commits(unittest.TestCase):
     def test_an_ai_ran_it_by_time_or_text(self):
         con = sqlite3.connect(":memory:")
         con.row_factory = sqlite3.Row
-        con.execute("CREATE TABLE tool_calls (timestamp TEXT, duration_s REAL, command TEXT)")
-        con.executemany("INSERT INTO tool_calls VALUES (?, ?, ?)", [
-            ("2026-03-01T10:00:00Z", 20, "cd app && git add -A && git commi"),  # cut before the message
-            ("2026-03-02T09:00:00Z", 1, 'git commit -m "Fix the login redirect on Safari"'),
-            ("2026-03-03T09:00:00Z", 600, "npm run dev")])  # not git: a commit made meanwhile is not matched
+        con.execute("CREATE TABLE sessions (id TEXT, project TEXT)")
+        con.execute("CREATE TABLE tool_calls (session_id TEXT, timestamp TEXT, duration_s REAL, command TEXT)")
+        con.executemany("INSERT INTO sessions VALUES (?, ?)",
+                        [("s-app", "app"), ("s-other", "other"), ("s-home", None), ("s-old", "old-name")])
+        cut = ("cd app && uv run python -m unittest && " + "git add src/file.py " * 20)[:296] + " …[t"
+        self.assertGreaterEqual(len(cut), commits.CUT_AT)
+        con.executemany("INSERT INTO tool_calls VALUES (?, ?, ?, ?)", [
+            ("s-app", "2026-03-01T10:00:00Z", 20, cut),  # cut off before `git commit`: still counts, in its repository
+            ("s-app", "2026-03-02T09:00:00Z", 1, 'git commit -m "Fix the login redirect on Safari"'),
+            ("s-app", "2026-03-03T09:00:00Z", 600, "npm run dev"),  # not git
+            ("s-other", "2026-03-05T09:00:00Z", 5, "git status"),  # another repository, and not a commit
+            ("s-other", "2026-03-06T09:00:00Z", 5, 'git commit -m "Something of its own over there"'),  # another repository
+            ("s-app", "2026-03-07T09:00:00Z", 5, "git status && git diff --stat"),  # this repository, but not a commit
+            ("s-home", "2026-03-08T09:00:00Z", 5, "cd /work/app && git add -A && git commit -m wip"),  # names the folder
+            ("s-old", "2026-03-10T09:00:00Z", 5, "git add -A && git commit -q -m tidy"),  # the folder was renamed since
+            ("s-home", "2026-03-11T09:00:00Z", 5, "cd /work/other && git commit -q -m theirs")])  # names another one
 
         class Scope:
             def q(self, sql, *args):
                 return con.execute(sql, args).fetchall()
 
-        items = [commits._commit("a", "p", "2026-03-01T11:00:10+01:00", "The menu opens on the last report"),
-                 commits._commit("b", "p", "2026-03-09T12:00:00Z", "Fix the login redirect on Safari"),  # rebased later
-                 commits._commit("c", "p", "2026-03-03T09:05:00Z", "Typed while the dev server ran"),
-                 commits._commit("d", "p", "2026-03-04T09:00:00Z", "Update\n\nCo-Authored-By: Claude <noreply@anthropic.com>")]
-        commits._mark(items, Scope())  # type: ignore[arg-type]
-        self.assertEqual([c["ai"] for c in items], [True, True, False, True])
+        items = [commits._commit("a", "app", "2026-03-01T11:00:10+01:00", "The menu opens on the last report"),
+                 commits._commit("b", "app", "2026-03-09T12:00:00Z", "Fix the login redirect on Safari"),  # rebased later
+                 commits._commit("c", "app", "2026-03-03T09:05:00Z", "Typed while the dev server ran"),
+                 commits._commit("d", "app", "2026-03-04T09:00:00Z", "Update\n\nCo-Authored-By: Claude <noreply@anthropic.com>"),
+                 commits._commit("e", "app", "2026-03-05T09:00:02Z", "Typed by hand while an agent was busy elsewhere"),
+                 commits._commit("f", "app", "2026-03-06T09:00:02Z", "Typed by hand during a commit elsewhere"),
+                 commits._commit("g", "app", "2026-03-07T09:00:02Z", "Typed by hand while an agent looked at the diff"),
+                 commits._commit("h", "app", "2026-03-08T09:00:03Z", "wip from a session started in another folder"),
+                 commits._commit("i", "app", "2026-03-10T09:00:03Z", "tidy, from before the folder was renamed"),
+                 commits._commit("j", "app", "2026-03-11T09:00:03Z", "Typed by hand during a commit named elsewhere")]
+        repos = {"app": Path("/work/app"), "other": Path("/work/other")}
+        commits._mark(items, Scope(), repos)  # type: ignore[arg-type]
+        self.assertEqual([c["ai"] for c in items], [True, True, False, True, False, False, False, True, True, False])
 
     def test_ai_written(self):
         ran = commits._flat('cd ~/p ⏎ git add . ⏎ git commit -q -m "Fix the login redirect on Safari ⏎ ⏎ Because"')

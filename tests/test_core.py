@@ -45,8 +45,9 @@ class Helpers(unittest.TestCase):
 
     def test_pushback(self):
         yes = ["no that's not it", "why did you change the readme", "stop asking me", "dont add a gif",
-               "you forgot the tests", "revert that"]
+               "you forgot the tests", "revert that", "hm that's not what i meant", "this is not working"]
         no = ["looks great, ship it", "Stop before updating the registry.", "i dont understand this part",
+              "weekly reports too, so this is not a once in a lifetime event", "that's not a problem for now",
               "<pasted_content id=\"a\">don't do this, it's wrong</pasted_content>", "x" * 700 + " don't"]
         for t in yes:
             self.assertIsNotNone(pushback_trigger(t), t)

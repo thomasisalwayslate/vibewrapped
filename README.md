@@ -74,7 +74,8 @@ optional, for when you'd rather ask your agent about your own history.
 
 `vibewrapped profile --write` saves it as Markdown (`~/.local/share/vibewrapped/profile.md`) with an
 **In my own words** section for what numbers can't see: what helps you focus, what derails you,
-how you like information. That section is kept every time the profile is regenerated.
+how you like information. That section is kept every time the profile is regenerated; everything
+else is rewritten. With too little history, or a file without that section, nothing is overwritten.
 
 Run it again later and it shows what changed: the last 30 days against the 30 before, such as
 "You push back less on scope: 4 times this month, 8 the month before."
@@ -257,8 +258,8 @@ archived sessions.
   one (in any tool), capped at 15 minutes. Parallel sessions don't double count, and an hour
   of letting an agent run counts only up to when you last typed.
 - **Pushback** is English keyword matching ("no", "that's wrong", "I said", "undo", "you forgot",
-  …). It misses some and catches a few false ones; treat it as a signal. PRs for other languages
-  are welcome.
+  …). It misses some and catches false ones; treat it as a signal. Themes count pushback only:
+  what you typed after stopping a turn is counted apart.
 - **Limit hits** come from the limit messages Claude Code and OpenCode log, and from Codex
   windows reaching 100%. **Time until back** is the gap to your next typed message, capped at
   12 hours.

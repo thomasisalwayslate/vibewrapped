@@ -39,7 +39,7 @@ from importlib import resources
 from pathlib import Path
 
 from . import CREDIT, __version__, cards, commits, console, doctor, insights, profile, render, story, voice
-from .config import Config, config_path, data_dir, default_db
+from .config import Config, config_path, data_dir, default_db, write_private
 from .index import build, is_stale, make_ctx
 from .sources import all_sources
 
@@ -325,9 +325,9 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             if args.demo and not args.write:
                 path = data_dir() / "demo-profile.md"
             voice_md = _default_voice(args)
-            text = profile.markdown(sig, rules, profile.read_own_words(path), _short(voice_md))
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text)
+            if why := profile.refusal(path, bool(sig.get("enough_data"))):
+                raise SystemExit(why)
+            write_private(path, profile.markdown(sig, rules, profile.read_own_words(path), _short(voice_md)))
             if args.json:
                 _print_json({"path": str(path), "signals": sig, "adaptations": rules, "changes": moved})
             else:
@@ -368,9 +368,9 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         v = voice.collect(sc, samples, where, examples=args.examples, commits=mine)
         if args.write is not None:
             path = Path(args.write).expanduser() if args.write else _default_voice(args)
-            text = voice.markdown(v, profile.read_own_words(path))
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text)
+            if why := profile.refusal(path, bool(v.get("enough_data")), "voice file"):
+                raise SystemExit(why)
+            write_private(path, voice.markdown(v, profile.read_own_words(path)))
             if args.json:
                 _print_json({"path": str(path), "voice": v})
             else:
@@ -393,6 +393,9 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
                 print(cards.render(style, st, d, lim, fr, sig))
     elif cmd == "wrapped":
         sc = _scope(args, con, "wrapped")
+        if not insights.overview(sc)["sessions"]:  # never a story of zeros
+            raise SystemExit("Nothing to wrap: no AI sessions in this period. Try a longer one (--year, --all), "
+                             "or run `vibewrapped doctor` to see which tools were found.")
         sig = profile.signals(sc)
         x = story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig,
                           profile.adaptations(sig))

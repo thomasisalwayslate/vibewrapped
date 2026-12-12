@@ -128,6 +128,43 @@ class Reports(unittest.TestCase):
         self.run_cli("profile", "--write", str(path), "--all")
         self.assertIn("surprise refactors", path.read_text())
 
+    def test_writing_never_loses_what_you_wrote(self):
+        for view, what in (("profile", "profile"), ("voice", "voice file")):
+            path = Path(self.tmp.name) / f"kept-{view}.md"
+            self.run_cli(view, "--write", str(path), "--all")
+            if os.name == "posix":
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)  # only you can read it
+            mine = path.read_text().replace("- What", "- surprise refactors. What", 1).replace("- Who", "- my team. Who", 1)
+            path.write_text(mine)
+            # a period with too little history must not replace the file with a stub
+            with self.assertRaises(SystemExit) as stop:
+                self.run_cli(view, "--write", str(path), "--project", "no-such-project")
+            self.assertIn("left as it is", str(stop.exception))
+            self.assertEqual(path.read_text(), mine)
+            # and nothing is saved where there was no file
+            empty = Path(self.tmp.name) / f"none-{view}.md"
+            with self.assertRaises(SystemExit):
+                self.run_cli(view, "--write", str(empty), "--project", "no-such-project")
+            self.assertFalse(empty.exists())
+            # a file of your own, without the section vibewrapped keeps, is never overwritten
+            own = Path(self.tmp.name) / f"own-{view}.md"
+            own.write_text("# My notes\n\nWritten by hand.\n")
+            with self.assertRaises(SystemExit) as stop:
+                self.run_cli(view, "--write", str(own), "--all")
+            self.assertIn("left as it is", str(stop.exception))
+            self.assertEqual(own.read_text(), "# My notes\n\nWritten by hand.\n")
+            self.assertEqual(what in profile.refusal(own, False, what), True)
+
+    def test_themes_count_pushback_only(self):
+        fr = insights.friction(self.sc)
+        rows = insights.corrections(self.sc)
+        for t in fr["themes"]:
+            said = sum(1 for r in rows if r["kind"] == "pushback" and (r["theme"] or "other") == t["theme"])
+            self.assertEqual(t["count"], said)
+            self.assertGreater(t["count"], 0)
+        self.assertEqual(sum(t["count"] for t in insights.friction(self.sc)["themes"]) <= fr["pushbacks"], True)
+        self.assertTrue(any(t["after_stopping"] for t in fr["themes"]))  # counted apart, not as pushback
+
     def test_cli_views(self):
         for view in ("stats", "limits", "friction", "projects", "profile", "voice", "card"):
             out = self.run_cli(view, "--all")
@@ -167,6 +204,14 @@ class Reports(unittest.TestCase):
         self.assertEqual(self._story(365)["period"]["big"], "2026")
         self.assertEqual(self._story(7)["period"]["big"], "This week")
         self.assertEqual(self._story(1)["period"]["big"], DEMO_END.strftime("%A"))
+
+    def test_wrapped_of_nothing_makes_no_slides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "none"
+            with self.assertRaises(SystemExit) as stop:
+                self.run_cli("wrapped", "--project", "no-such-project", "--no-open", "--out", str(out))
+            self.assertIn("Nothing to wrap", str(stop.exception))
+            self.assertFalse(out.exists())
 
     def test_wrapped_writes_slides_and_page(self):
         with tempfile.TemporaryDirectory() as out:

@@ -371,16 +371,21 @@ def friction(sc: Scope) -> dict:
     rows = corrections(sc)
     prompts = len(_human_messages(sc))
     pushback = [r for r in rows if r["kind"] == "pushback"]
+    # A theme counts pushback only: words you typed against a reply. What you typed after stopping a turn or
+    # rejecting a tool call is often just the next instruction, so it is counted apart, never as pushback.
     themes: dict[str, dict] = {}
     for r in rows:
-        if r["kind"] == "tool_rejected" and not r["text"]:
+        if not r["text"]:
             continue
         t = r["theme"] or "other"
-        d = themes.setdefault(t, {"theme": t, "count": 0, "examples": []})
-        d["count"] += 1
-        if r["text"] and len(d["examples"]) < 50:
-            d["examples"].append(_quote(r["text"]))
-    theme_list = sorted(themes.values(), key=lambda d: (d["theme"] == "other", -d["count"]))
+        d = themes.setdefault(t, {"theme": t, "count": 0, "after_stopping": 0, "examples": []})
+        if r["kind"] == "pushback":
+            d["count"] += 1
+            if len(d["examples"]) < 50:
+                d["examples"].append(_quote(r["text"]))
+        else:
+            d["after_stopping"] += 1
+    theme_list = sorted((d for d in themes.values() if d["count"]), key=lambda d: (d["theme"] == "other", -d["count"]))
     for d in theme_list:
         d["examples"] = d["examples"][-3:][::-1]  # the most recent ones
 

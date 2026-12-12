@@ -17,6 +17,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
       - run: uv run --python ${{ matrix.python }} python -m unittest discover tests -v
+  windows:  # reports how the tests do on Windows without blocking a merge, until it has passed for a while
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run --python 3.13 python -m unittest discover tests -v
   lint:
     runs-on: ubuntu-latest
     steps:

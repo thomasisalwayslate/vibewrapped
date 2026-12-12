@@ -6,6 +6,28 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+### Fixed
+
+- `profile --write` and `voice --write` can no longer lose what you wrote. With too little history
+  they used to replace the file, notes included, with a "not enough history" stub; now the file is
+  left as it is and nothing is saved where there was none. A file without the "In my own words"
+  section is never overwritten. The files say what a rewrite keeps, instead of "Edit freely".
+- A commit is no longer called AI-run because an agent ran some other git command at that moment,
+  such as `git status` in another repository. Only commands that commit count (`git commit`,
+  `git revert`, `gh pr merge`), and only in the repository they ran in.
+- Friction themes and the profile's "I pushed back on scope N times" counted what you typed after
+  stopping a turn as pushback, sometimes twice. Themes now count pushback only; `friction --json`
+  gives the rest as `after_stopping`.
+- "this is not a once in a lifetime event" no longer counts as pushback: "this is not" and
+  "that's not" only count when they are about the reply ("that's not what I asked").
+- `vibewrapped wrapped` with no sessions in the period says so, instead of making slides of zeros.
+- Two index builds at the same time no longer write to the same temporary file.
+
+### Changed
+
+- The index, `profile.md` and `voice.md` are readable only by you (mode 600), and the two files
+  are written whole or not at all.
+
 ## [0.4.0] - 2026-12-12
 
 ### Added

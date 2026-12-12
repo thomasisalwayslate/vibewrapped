@@ -22,6 +22,26 @@ def data_dir() -> Path:
     return Path(base) / "vibewrapped"
 
 
+def keep_private(path: Path) -> None:
+    """Only you can read it: the index and your profile hold what you typed. (No effect on Windows.)"""
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def write_private(path: Path, text: str) -> None:
+    """Write a file only you can read, whole or not at all (never a half-written profile)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        keep_private(tmp)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def config_path() -> Path:
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return Path(base) / "vibewrapped" / "config.toml"

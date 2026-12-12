@@ -224,7 +224,9 @@ PUSHBACK = [
     ("undo", re.compile(r"\b(undo|revert|roll ?back|put it back)\b")),
     ("stop", re.compile(r"\bstop\b(?! (if|before|when|after|at|once|there|here|and (wait|report|ask)))")),
     ("don't", re.compile(r"^.{0,120}?\b(don'?t|do not|never)\b(?! (know|understand|think|get|mind|care|really))", re.S)),
-    ("not what i", re.compile(r"\bnot what i\b|\bthat'?s not\b|\bthis is not\b")),
+    # "this is not a once in a lifetime event" is an explanation: only "not" about the reply itself counts
+    ("not what i", re.compile(r"\bnot what i\b|\b(that'?s|that is|this is|it'?s|it is) not "
+                              r"(what|how|right|correct|true|it|working|good|ok|okay|the (same|point|issue|problem))\b")),
     ("still", re.compile(r"\bstill (not|doesn'?t|isn'?t|broken|wrong|the same|there)\b|\bagain\?")),
     ("you forgot", re.compile(r"\byou (forgot|missed|ignored|didn'?t|did not|keep)\b")),
 ]

@@ -86,8 +86,9 @@ and to adapt to them. Many people who ask for this are neurodivergent. Follow th
    never do, and anything about how their mind works they want to share. Use their words.
    Never guess at or name a diagnosis; only write what they tell you.
 3. Run `vibewrapped profile --write` (saves `~/.local/share/vibewrapped/profile.md`), then put
-   their answers between the `vibewrapped:own-words` markers. Text between those markers is kept
-   when the profile is regenerated.
+   their answers between the `vibewrapped:own-words` markers. Only text between those markers is
+   kept when the profile is regenerated. If it refuses to write (too little history, or a file
+   without the markers), tell the user; never delete or move their file to get past it.
 4. Ask before connecting it to their agents, and offer the lightest option:
    - Claude Code: one line in `~/.claude/CLAUDE.md`: `@~/.local/share/vibewrapped/profile.md`
    - Codex, OpenCode and others: paste the "Adapt to me" bullets and their own words into

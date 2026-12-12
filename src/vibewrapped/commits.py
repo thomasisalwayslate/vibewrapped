@@ -5,8 +5,9 @@ keeps the commits made with your git email, or with any GitHub no-reply address 
 renamed account still counts). It never contacts GitHub or any other server.
 
 Who typed a commit message cannot be known. What can: an AI ran the commit when its time falls inside a
-git command an AI ran in one of your sessions, when its message is in such a command, or when it carries
-an AI's Co-authored-by or "Generated with" line. That is a floor ("at least"); the rest are not called yours.
+commit command an AI ran in that repository in one of your sessions, when its message is in such a command,
+or when it carries an AI's Co-authored-by or "Generated with" line. That is a floor ("at least"); the rest
+are not called yours.
 """
 
 from __future__ import annotations
@@ -27,6 +28,8 @@ MAX_PER_REPO = 5000
 NOREPLY = re.compile(r"^(\d+)\+[^@]+@users\.noreply\.github\.com$")
 AI_LINE = re.compile(r"^(co-authored-by:.*\b(claude|codex|copilot|cursor|gemini|anthropic|openai|aider|devin|jules)\b"
                      r"|.*generated with.*\b(claude|codex|cursor|copilot|gemini)\b)", re.I | re.M)
+COMMITS = re.compile(r"\bgit\b.*\b(commit|revert)\b|\bgh pr merge\b")  # commands that leave a commit behind
+CUT_AT = 299  # stored commands are cut at 300 characters
 PREFIX = re.compile(r"^([a-z]+)(\([^)]*\))?!?:\s*")
 VERBS = set("""add allow adjust align avoid build bump cache change check clean clarify close collapse copy create cut
 default delete deploy describe disable document drop enable ensure explain expose extract fix format guard handle hide
@@ -120,29 +123,63 @@ def _flat(text: str) -> str:
     return " ".join(re.sub(r"[\"'`\\]", "", text.replace("⏎", " ")).lower().split())
 
 
-def _ai_runs(sc: insights.Scope) -> tuple[list[tuple[float, float]], str]:
-    """When an AI ran a git command in your sessions (start, end), and the text of every `git commit` it ran."""
-    spans, text = [], []
-    for r in sc.q("SELECT t.timestamp, t.duration_s, t.command FROM tool_calls t WHERE t.command LIKE '%git %'"):
+ANYWHERE = ""  # runs in a folder that is no repository of this period: renamed since, or outside any project
+
+
+def _ai_runs(sc: insights.Scope, repos: dict[str, Path]) -> dict[str, tuple[list[tuple[float, float]], str]]:
+    """Per project: when an AI ran a command that makes a commit there (start, end), and the text of those commands.
+
+    Only commands that commit count (`git commit`, `git revert`, `gh pr merge`); a `git status` at the same moment
+    says nothing about who made a commit. A command cut off at the storage limit that mentions git counts too,
+    because the commit is often at its end. Each run belongs to the repository it ran in: the session's project,
+    or a repository whose folder the command names. A run in another of your repositories never counts here. A
+    run in a folder that is none of them (a project renamed since, or a session started in your home folder) is
+    kept under ANYWHERE and can match any repository.
+    """
+    paths = [(name, str(root), _tilde(root)) for name, root in repos.items()]
+    spans: dict[str, list[tuple[float, float]]] = {name: [] for name in [*repos, ANYWHERE]}
+    text: dict[str, list[str]] = {name: [] for name in [*repos, ANYWHERE]}
+    for r in sc.q("""SELECT t.timestamp, t.duration_s, t.command, s.project FROM tool_calls t
+                     JOIN sessions s ON s.id = t.session_id
+                     WHERE t.command LIKE '%git %' OR t.command LIKE '%gh pr merge%'"""):
+        cmd = r["command"]
+        commits_here = bool(COMMITS.search(cmd))
+        if not (commits_here or len(cmd) >= CUT_AT):
+            continue
+        where = {name for name, full, short in paths if full in cmd or short in cmd}
+        if r["project"] in repos:
+            where.add(r["project"])
         start = _when(r["timestamp"] or "")
-        if start is not None:
-            spans.append((start, start + min(r["duration_s"] or 120, 1800)))
-        if "git commit" in r["command"]:
-            text.append(_flat(r["command"]))
-    return sorted(spans), "\n".join(text)
+        for name in where or {ANYWHERE}:
+            if start is not None:
+                spans[name].append((start, start + min(r["duration_s"] or 120, 1800)))
+            if commits_here:
+                text[name].append(_flat(cmd))
+    return {name: (sorted(spans[name]), "\n".join(text[name])) for name in spans}
 
 
-def _mark(items: list[dict], sc: insights.Scope) -> None:
+def _tilde(root: Path) -> str:
+    try:
+        return "~/" + root.relative_to(Path.home()).as_posix()
+    except ValueError:
+        return str(root)
+
+
+def _during(spans: list[tuple[float, float]], starts: list[float], t: float) -> bool:
+    i = bisect.bisect_right(starts, t + 3)
+    return any(end >= t - 3 for _, end in spans[max(0, i - 40):i])
+
+
+def _mark(items: list[dict], sc: insights.Scope, repos: dict[str, Path]) -> None:
     """Set `ai` on each commit: True when an AI ran it, as far as your sessions show."""
-    spans, ran = _ai_runs(sc)
-    starts = [a for a, _ in spans]
+    runs = _ai_runs(sc, repos)
+    starts = {name: [a for a, _ in spans] for name, (spans, _) in runs.items()}
     for c in items:
         s, t = _flat(c["subject"]), c.get("t")
-        timed = False
-        if t is not None:
-            i = bisect.bisect_right(starts, t + 3)
-            timed = any(end >= t - 3 for _, end in spans[max(0, i - 40):i])
-        c["ai"] = timed or bool(AI_LINE.search(c["body"])) or (len(s) >= 12 and s in ran)
+        places = [name for name in (c["project"], ANYWHERE) if name in runs]
+        timed = t is not None and any(_during(runs[name][0], starts[name], t) for name in places)
+        said = len(s) >= 12 and any(s in runs[name][1] for name in places)
+        c["ai"] = timed or said or bool(AI_LINE.search(c["body"]))
 
 
 def collect(sc: insights.Scope) -> dict | None:
@@ -154,7 +191,7 @@ def collect(sc: insights.Scope) -> dict | None:
         return None
     since = sc.start.isoformat() if sc.start else None
     items = [c for name, root in repos.items() for c in _log(root, name, since, who)]
-    _mark(items, sc)
+    _mark(items, sc, repos)
     return summarize(items)
 
 
