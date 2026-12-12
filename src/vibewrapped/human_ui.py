@@ -80,10 +80,12 @@ def _review(st: Style, pend: list[dict], questions: list[dict], text: str) -> tu
     dismissed: list[str] = []
     for n, s in enumerate(pend, 1):
         print(f"\n  {st.dim(f'{n} of {len(pend)} · {s['section']}')}")
-        print("\n".join(st.bold(x) if i == 0 else x for i, x in enumerate(_wrap(s["rule"], "  "))))
-        print("\n".join(st.dim(x) for x in _wrap("because " + s["why"])))
+        seen = _wrap(s["why"], "", 78)
+        print("\n".join(st.dim(("  Observed    " if i == 0 else " " * 14) + x) for i, x in enumerate(seen)))
         for q in s.get("evidence", [])[:3]:
-            print("\n".join(st.dim(x) for x in _wrap(f"“{q}”")))
+            print("\n".join(st.dim(x) for x in _wrap(f"“{q}”", " " * 14)))
+        rule = _wrap(s["rule"], "", 78)
+        print("\n".join((st.dim("  Suggested   ") if i == 0 else " " * 14) + st.bold(x) for i, x in enumerate(rule)))
         keys = " · ".join(f"{st.accent(k)} {what}" for k, what in (("a", "add"), ("e", "edit"), ("s", "skip"),
                                                                     ("n", "never again"), ("q", "stop")))
         a = _ask(f"  {keys}, then Enter  > ").lower()[:1]
@@ -126,6 +128,8 @@ def _connect(st: Style, path: Path, demo: bool = False) -> None:
             print(f"      {st.dim('add to ' + where + ':' if where else 'paste into:')} {r['line']}")
     print("\n  " + st.dim(typed("With `vibewrapped skill install`, an agent can also read it with "
                                 "`vibewrapped human --show`.")))
+    print("  " + st.dim("A tool that runs in the cloud sends this file to its provider with your conversation, like any"))
+    print("  " + st.dim("other instruction you give it. Write nothing in it you would not type into that tool."))
     claude = rows[0]
     if demo:
         print("\n  " + st.dim("This is the demo file: nothing is connected to your agents from here."))
@@ -237,6 +241,8 @@ def run(args, cfg: Config, st: Style, load: Load) -> None:
     pend = human.pending(suggestions, state, text)
     print(f"\n  {st.accent(st.bold('HUMAN.md'))}  {st.dim(human.tilde(path))}")
     print("  " + st.dim("One file that tells any AI how to work with you. Yours to edit; nothing is added without a yes."))
+    if pend and _tty():
+        print("  " + st.dim("A suggestion is a guess from what was observed. It is only yours once you add it."))
     if carry:
         print("\n".join(_wrap(f"Found your profile.md: the {len(carry)} line{'s' if len(carry) != 1 else ''} you wrote "
                               "yourself will be copied in, word for word. profile.md stays where it is.", "  ")))
@@ -248,7 +254,7 @@ def run(args, cfg: Config, st: Style, load: Load) -> None:
             print(f"\n  {st.bold('Suggested, not in the file')}")
             for s in pend:
                 print("\n".join(_bullet(f"[{s['id']}] {s['rule']}")))
-                print("\n".join(st.dim(x) for x in _wrap("because " + s["why"], "      ")))
+                print("\n".join(st.dim(x) for x in _wrap("observed: " + s["why"], "      ")))
             print("\n  " + st.dim(typed("Add one with `vibewrapped human --accept ID`, or write your own with --add.")))
         print()
         return

@@ -262,12 +262,14 @@ THEMES = [
     ("git & releases", r"\b(commit|push|branch|merge|pr|pull request|rebase|release)\b"),
     ("deploys & infra", r"\b(deploy|prod|production|database|migration|domain|dns|server|docker)\b"),
     ("secrets", r"\b(key|secret|token|\.env|password|credential)\b"),
+    # before scope: "too many exclamation marks" is about how something reads, not how much was built
+    ("wording & tone", r"\b(tone|wording|word|copy|language|sentence|text|formal|jargon|corporate|emoji|"
+                       r"exclamation marks?|em dash(es)?|bullet points?)\b"),
     ("scope & overbuilding", r"\b(simple|simpler|simplify|too (much|many|big|long)|overkill|unnecessary|scope|extra|"
                              r"minimal|not ask(ed|ing)|didn'?t ask|i never asked|remove (this|that|it))\b"),
     ("asking vs doing", r"\b(ask(ing)?|go ahead|just do|permission|confirm)\b"),
     ("files & cleanup", r"\b(delete|remove|folder|file|move|rename|trash)\b"),
     ("design & ui", r"\b(colou?r|font|layout|design|ui|spacing|logo|icon|style|animation|screen)\b"),
-    ("wording & tone", r"\b(tone|wording|word|copy|language|sentence|text)\b"),
     ("facts & research", r"\b(research|source|evidence|true|actually|data|hallucinat\w*)\b"),
     ("testing & verifying", r"\b(test|verify|check|build|simulator|browser|screenshot)\b"),
 ]

@@ -432,18 +432,20 @@ class Reports(unittest.TestCase):
         self.assertIn("usage: vibewrapped limits", buf.getvalue())
 
     def test_menu_keys_and_commands(self):
-        self.assertEqual([g for g, _ in console.GROUPS], ["Discover", "Understand", "Improve"])
-        self.assertEqual(console.MENU[0][0], "Your Wrapped")  # the first thing on the menu
+        self.assertEqual([g for g, _ in console.GROUPS], ["Your profile", "Your activity", "Wrapped"])
+        self.assertEqual([m[0] for m in console.MENU[:2]], ["How I work", "HUMAN.md"])  # what the app opens on
+        self.assertEqual(console.MENU[-2][0], "Your Wrapped")  # a feature, after the rest
         s, action = console.step(console.State(), "up")
         self.assertEqual((s.sel, action), (len(console.MENU) - 1, None))  # wraps around
-        s, _ = console.step(console.State(sel=2), "down")
+        s, _ = console.step(console.State(sel=len(console.MENU) - 1), "down")
         s, _ = console.step(s, "right")
         s, _ = console.step(s, "right")
         self.assertEqual(console.argv_for(s, ["--demo"]), ["profile", "--week", "--demo"])
-        s, action = console.step(console.State(period=2), "8")  # number keys run that item
+        s, action = console.step(console.State(period=2), "2")  # number keys run that item
         self.assertEqual((console.MENU[s.sel][0], action), ("HUMAN.md", "run"))
         self.assertEqual(console.argv_for(s, []), ["human"])  # not a report: no period
-        self.assertEqual(console.argv_for(console.State(period=4), []), ["wrapped", "--year"])
+        wrapped = next(i for i, m in enumerate(console.MENU) if m[0] == "Your Wrapped")
+        self.assertEqual(console.argv_for(console.State(sel=wrapped, period=4), []), ["wrapped", "--year"])
         search = next(i for i, m in enumerate(console.MENU) if m[0] == "Search")
         self.assertEqual(console.argv_for(console.State(sel=search), [], "auth bug"), ["search", "auth", "bug"])
         self.assertEqual(console.step(console.State(), "q")[1], "quit")
@@ -459,12 +461,15 @@ class Reports(unittest.TestCase):
         found = ["Claude Code", "Codex"]
         text = console.welcome(st, 0, found, 2026, 100)
         for want in ("Welcome to vibewrapped.", "● Claude Code", "● Codex", "only read: never changed, never sent",
-                     "❯ Discover my 2026 Wrapped", "Understand how I work", "Explore with made-up data first"):
+                     "❯ Discover how I work, from my AI history", "Answer a few questions about how I like to work",
+                     "Explore with made-up data first", "See my 2026 Wrapped"):
             self.assertIn(want, text)
-        self.assertEqual([w for _, w in console.welcome_choices(found, 2026)], ["wrapped", "profile", "demo"])
+        self.assertEqual([w for _, w in console.welcome_choices(found, 2026)], ["profile", "interview", "demo", "wrapped"])
         none = console.welcome(st, 0, [], 2026, 100)
         self.assertIn("No AI tool history found", none)
-        self.assertEqual([w for _, w in console.welcome_choices([], 2026)], ["demo", "doctor"])  # nothing of yours to read
+        # nothing of yours to read: the questions still work, and come first
+        self.assertEqual([w for _, w in console.welcome_choices([], 2026)], ["interview", "demo", "doctor"])
+        self.assertIn("❯ Answer a few questions", none)
         for cols in (100, 60, 40):
             self.assertTrue(all(render.vlen(x) <= cols for x in console.welcome(st, 1, found, 2026, cols).split("\n")))
 
@@ -476,7 +481,7 @@ class Reports(unittest.TestCase):
             screen = console.screen(st, console.State(), "info", cols)
             self.assertTrue(all(render.vlen(line) <= cols for line in screen.split("\n")), cols)
         self.assertLessEqual(len(console.screen(st, console.State(), "info", 80, 24).split("\n")), 24)  # fits 80×24
-        for group in ("DISCOVER", "UNDERSTAND", "IMPROVE"):
+        for group in ("YOUR PROFILE", "YOUR ACTIVITY", "WRAPPED"):
             self.assertIn(group, console.screen(st, console.State(), "info", 80, 24))
         self.assertIn("▄", console.screen(st, console.State(), "info", 100))
         self.assertNotIn("▄", console.screen(st, console.State(), "info", 40))  # plain name when narrow

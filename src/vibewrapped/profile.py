@@ -168,7 +168,10 @@ def signals(sc: insights.Scope) -> dict:
 
 
 def adaptations(sig: dict) -> list[dict]:
-    """Suggestions for how an AI should work with this person, each with the evidence behind it.
+    """Suggestions for how an AI could work with this person: guesses, each with the number it was read from.
+
+    A suggestion is not a fact about the person. It needs a pattern in what they ask for or correct; how they
+    type (lowercase, short, fast) is reported as an observation and never turned into a wish about replies.
 
     Each has a stable `id`, the HUMAN.md `section` it belongs in, and the friction `theme` it came from, if any.
     None of them gives an AI more authority: what an AI may do without asking is never inferred from behaviour
@@ -202,10 +205,6 @@ def adaptations(sig: dict) -> list[dict]:
         add("asks.in-order", talk, "Answer each ask, in order.",
             "My messages often bundle several asks. Answer each one in order, and say which you skipped and why.",
             f"{w['multi_ask_share']:.0%} of my prompts contain more than one ask")
-    if w["lowercase_share"] >= 0.6:
-        add("replies.plain", talk, "Keep replies plain and concrete.",
-            "I type fast and casually. Reply plainly and concretely; skip formalities and heavy formatting.",
-            f"{w['lowercase_share']:.0%} of my prompts are all lowercase")
     if w["long_share"] >= 0.1:
         add("brief.restate", talk, "Restate my brief in one line.",
             "When I write a long brief, read all of it and restate the goal in one line before you start.",
@@ -235,7 +234,8 @@ def with_evidence(rules: list[dict], friction: dict) -> list[dict]:
     """The same suggestions, each with up to three recent things the person typed that led to it. Evidence is
     shown when a suggestion is reviewed; it is never written into a file an AI reads."""
     examples = {t["theme"]: t["examples"] for t in friction.get("themes", [])}
-    return [{**r, "evidence": examples.get(r.get("theme") or "", [])[:3]} for r in rules]
+    out = [{**r, "evidence": examples.get(r.get("theme") or "", [])[:3]} for r in rules]
+    return sorted(out, key=lambda r: not r["evidence"])  # what you said yourself comes before what was counted
 
 
 def questions(sig: dict) -> list[dict]:

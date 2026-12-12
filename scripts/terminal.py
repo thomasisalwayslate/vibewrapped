@@ -75,8 +75,8 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         os.environ.update(XDG_DATA_HOME=tmp, XDG_CONFIG_HOME=tmp, COLUMNS=str(COLS))
         os.environ.pop("NO_COLOR", None)
-        pages = {label: menu.capture(["profile" if label == "Profile" else "limits", "--demo"], True)
-                 for label in ("Profile", "Limits")}
+        pages = {label: menu.capture(["profile" if label == "How I work" else "limits", "--demo"], True)
+                 for label in ("How I work", "Limits")}
         info = menu._info(Path(tmp) / "vibewrapped" / "demo.db")
 
     def screen(sel: int) -> list[str]:
@@ -96,15 +96,15 @@ def main() -> None:
     show([PROMPT + word], 0.35)
     sel = 0
     show(screen(sel), 1.4)
-    for label in ("Profile", "Limits"):
+    for label in ("How I work", "Limits"):
         target = next(i for i, m in enumerate(menu.MENU) if m[0] == label)
         while sel != target:  # the selection moves down, one key press at a time
             sel += 1
             show(screen(sel), 0.3)
         show(screen(sel), 0.6)
         lines, _ = page(label, 0)  # enter: the report opens as a page of its own
-        show(lines, 2.6 if label == "Profile" else 4.6)
-        if label == "Profile":  # scroll down through it, a line at a time, then a page
+        show(lines, 2.6 if label == "How I work" else 4.6)
+        if label == "How I work":  # scroll down through it, a line at a time, then a page
             top = 0
             for _ in range(14):
                 lines, top = page(label, top + 1)

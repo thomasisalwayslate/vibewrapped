@@ -163,6 +163,7 @@ class Command(unittest.TestCase):
         self.assertEqual(info["carried_from_profile"], ["What derails me: long preambles"])
         ids = [p["id"] for p in info["pending"]]
         self.assertIn("scope.no-extras", ids)
+        self.assertNotIn("replies.plain", ids)  # typing in lowercase says nothing about the replies someone wants
         self.assertTrue(next(p for p in info["pending"] if p["id"] == "scope.no-extras")["evidence"])
         self.assertTrue(info["questions"])
 
@@ -171,15 +172,15 @@ class Command(unittest.TestCase):
         self.assertIn("+ - What derails me: long preambles", shown)  # the migration is part of the preview
         self.assertFalse(self.human.exists())
 
-        self.run_cli("human", "--accept", "scope.no-extras", "--dismiss", "replies.plain")
+        self.run_cli("human", "--accept", "scope.no-extras", "--dismiss", "status.first-line")
         text = self.human.read_text()
         self.assertIn("## Working style\n\n- Do what I asked and no more.", text)
         self.assertIn("## In my own words\n\n- What derails me: long preambles", text)
         self.assertNotIn("44 times", text)  # no statistics or evidence in the portable file
         self.assertEqual(old.read_text().count("long preambles"), 1)  # the old profile is untouched
         info = json.loads(self.run_cli("human", "--json"))
-        self.assertEqual((info["accepted"], info["dismissed"]), (["scope.no-extras"], ["replies.plain"]))
-        self.assertFalse({"scope.no-extras", "replies.plain"} & {p["id"] for p in info["pending"]})
+        self.assertEqual((info["accepted"], info["dismissed"]), (["scope.no-extras"], ["status.first-line"]))
+        self.assertFalse({"scope.no-extras", "status.first-line"} & {p["id"] for p in info["pending"]})
 
         self.human.write_text(text.replace("- Do what I asked and no more. Propose extras instead of building them.\n", "- my wording\n"))
         out = json.loads(self.run_cli("human", "--add", "Push only when I say so.", "--section", "boundaries", "--json"))

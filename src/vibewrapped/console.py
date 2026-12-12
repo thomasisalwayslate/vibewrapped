@@ -27,35 +27,35 @@ def banner(st: Style, word: str = "vibewrapped") -> list[str]:
 
 HELP = [
     ("Start here", [
-        ("vibewrapped", "open the menu and pick a report with the arrow keys"),
+        ("vibewrapped", "open the app and pick with the arrow keys"),
         ("vibewrapped --demo", "the same on made-up data, before it reads your history"),
         ("vibewrapped doctor", "which AI tools were found, and what to fix"),
     ]),
-    ("Discover", [
-        ("vibewrapped wrapped", "your year as slides to share; --year 2025, --video for an MP4"),
-        ("vibewrapped stats", "your overview: activity, streaks, tools, models, tokens"),
-        ("vibewrapped card", "a summary with no project names or prompts"),
-    ]),
-    ("Understand", [
+    ("How you work", [
         ("vibewrapped profile", "how you work, what changed, and what an AI could do differently"),
         ("vibewrapped friction", "what you correct, interrupt and reject"),
-        ("vibewrapped limits", "where usage limits, context and errors slow you down"),
-        ("vibewrapped projects", "where your hours go, per project"),
-    ]),
-    ("Improve", [
-        ("vibewrapped human", "your HUMAN.md: keep the suggestions you agree with, for every AI"),
+        ("vibewrapped friction --project NAME", "the same for one project"),
+        ("vibewrapped human", "your HUMAN.md: keep the suggestions you agree with, for every AI tool"),
         ("vibewrapped human --interview", "write it by answering a few questions, with or without history"),
         ("vibewrapped human --connect", "hand it to Claude Code, Codex, Cursor and others"),
+    ]),
+    ("Your activity", [
+        ("vibewrapped stats", "your overview: activity, streaks, tools, models, tokens"),
+        ("vibewrapped limits", "where usage limits, context and errors slow you down"),
+        ("vibewrapped projects", "where your hours go, per project"),
         ("vibewrapped voice --write", "optional: how you write, so an AI can write in your name"),
-        ("vibewrapped friction --project NAME", "what you keep correcting in one project"),
-        ("vibewrapped skill install", "let your agents ask about your history"),
     ]),
     ("Your history", [
         ("vibewrapped search QUERY", "find anything you or an AI said"),
         ("vibewrapped show SESSION", "read part of a past conversation"),
         ('vibewrapped sql "SELECT …"', "query the index directly, read-only"),
     ]),
+    ("Wrapped", [
+        ("vibewrapped wrapped", "your year as slides to share; --year 2025, --video for an MP4"),
+        ("vibewrapped card", "the same as a card, with no project names or prompts"),
+    ]),
     ("Setup", [
+        ("vibewrapped skill install", "let your agents ask about your history"),
         ("vibewrapped sources", "which tools were found, and where"),
         ("vibewrapped index", "rebuild the index now"),
         ("vibewrapped help COMMAND", "every option of one command"),
@@ -64,7 +64,7 @@ HELP = [
 
 
 def help_text(st: Style) -> str:
-    out = render.header(st, "help", f"{__version__} · teach every AI how you work")
+    out = render.header(st, "help", f"{__version__} · teach AI how to work with you")
     how = command()  # `uvx vibewrapped` for someone who has not installed it
     w = max(len(cmd) for _, rows in HELP for cmd, _ in rows) + len(how) - len(NAME) + 3
     for group, rows in HELP:
@@ -83,21 +83,21 @@ def help_text(st: Style) -> str:
 
 # The menu, in three groups: label, what it does, and the command it runs. Reports take the period.
 GROUPS = [
-    ("Discover", [
-        ("Your Wrapped", "your year with AI, as slides to share", ["wrapped"]),
-        ("Overview", "your activity, streaks, tools and tokens", ["stats"]),
-        ("Card", "your personality card", ["card", "--style", "character"]),
-    ]),
-    ("Understand", [
-        ("Profile", "how you work, and what changed since last month", ["profile"]),
+    ("Your profile", [
+        ("How I work", "your habits with AI, and what an AI could do differently", ["profile"]),
+        ("HUMAN.md", "review the suggestions, keep the ones that are true", ["human"]),
         ("Friction", "what you keep correcting", ["friction"]),
+    ]),
+    ("Your activity", [
+        ("Overview", "your activity, streaks, tools and tokens", ["stats"]),
         ("Limits", "where usage limits slow you down", ["limits"]),
         ("Projects", "where your hours go, per project", ["projects"]),
-    ]),
-    ("Improve", [
-        ("HUMAN.md", "what every AI should know about you", ["human"]),
-        ("Voice", "optional: how you write, so an AI can write like you", ["voice"]),
         ("Search", "find anything you or an AI said", ["search"]),
+        ("Voice", "optional: how you write, so an AI can write like you", ["voice"]),
+    ]),
+    ("Wrapped", [
+        ("Your Wrapped", "your year with AI, as slides to share", ["wrapped"]),
+        ("Card", "the same, as a card for your terminal", ["card", "--style", "character"]),
     ]),
 ]
 MENU = [item for _, items in GROUPS for item in items]
@@ -176,14 +176,17 @@ def screen(st: Style, s: State, info: str, cols: int, rows: int = 40) -> str:
 
 
 def welcome_choices(found: list[str], year: int) -> list[tuple[str, str]]:
-    """What a first run offers: the label, and what it does ('wrapped', 'profile', 'demo', 'doctor')."""
-    mine = [(f"Discover my {year} Wrapped", "wrapped"), ("Understand how I work", "profile")] if found else []
-    return [*mine, ("Explore with made-up data first" if found else "Explore with made-up data", "demo"),
-            *([] if found else [("See where it looked", "doctor")])]
+    """What a first run offers: the label, and what it does ('profile', 'interview', 'demo', 'wrapped', 'doctor').
+    With no history there is still a way to start: the questions need none."""
+    ask = ("Answer a few questions about how I like to work", "interview")
+    if found:
+        return [("Discover how I work, from my AI history", "profile"), ask,
+                ("Explore with made-up data first", "demo"), (f"See my {year} Wrapped", "wrapped")]
+    return [ask, ("Explore with made-up data", "demo"), ("See where it looked", "doctor")]
 
 
 def welcome(st: Style, sel: int, found: list[str], year: int, cols: int, rows: int = 40) -> str:
-    """The first run: which tools it found, what it will and won't do, and three ways in."""
+    """The first run: which tools it found, what it will and won't do, and the ways in."""
     out = ["", *_head(st, cols, rows), "", "  " + st.bold("Welcome to vibewrapped."), ""]
     if found:
         out += ["  " + st.dim("Found on this computer")]
@@ -409,9 +412,9 @@ def run(flags: list[str], st: Style, db: Path, found: list[str] | None = None) -
             if what == "demo":
                 flags = [*flags, "--demo"]
                 db = data_dir() / "demo.db"
-                what = "wrapped"
-            first = {"wrapped": ("Your Wrapped", ["wrapped"]), "profile": ("Profile", ["profile"]),
-                     "doctor": ("Doctor", ["doctor"])}[what]
+                what = "profile"
+            first = {"wrapped": ("Your Wrapped", ["wrapped"]), "profile": ("How I work", ["profile"]),
+                     "interview": ("HUMAN.md", ["human", "--interview"]), "doctor": ("Doctor", ["doctor"])}[what]
             if show(*first) == "quit":
                 return
         while True:

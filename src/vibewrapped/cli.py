@@ -1,18 +1,18 @@
-"""vibewrapped: teach every AI how you work.
+"""vibewrapped: understand how you work with AI, and teach your AI tools how to work with you.
 
-  vibewrapped                     in a terminal: a menu to pick a report with the arrow keys
+  vibewrapped                     in a terminal: the app, to pick with the arrow keys
   vibewrapped --demo              the same, on made-up data: try it before it reads your history
+  vibewrapped profile             how you work, what changed, and what an AI could do differently
+  vibewrapped friction            what you correct, interrupt and reject, failing commands
+  vibewrapped human               your HUMAN.md: keep the suggestions you agree with, in a file any AI tool can read
   vibewrapped stats               your overview: activity, streaks, tools, models, tokens
   vibewrapped limits              where usage limits, context and errors slow you down
-  vibewrapped friction            what you correct, interrupt and reject, failing commands
   vibewrapped projects            where your hours go, per project
-  vibewrapped profile             how you work, what changed, and how an AI could adapt to you
-  vibewrapped human               your HUMAN.md: keep the suggestions you agree with, in a file every AI can read
   vibewrapped voice [--write]     how you write, so an AI can write in your name (--samples FOLDER)
-  vibewrapped card                a shareable summary with no project names or text
-  vibewrapped wrapped             your year as slides and video to share (--year 2025, --month, --week, --today)
   vibewrapped search QUERY        find anything you or an AI said
   vibewrapped show SESSION [SEQ]  read part of a past conversation
+  vibewrapped wrapped             your year as slides and video to share (--year 2025, --month, --week, --today)
+  vibewrapped card                the same as a card, with no project names or text
   vibewrapped doctor              which tools were found, how much is indexed, and what to fix
   vibewrapped sources             which tools were found, and where
   vibewrapped index               rebuild the index now

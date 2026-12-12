@@ -404,7 +404,13 @@ def friction(sc: Scope) -> dict:
             d["after_stopping"] += 1
     theme_list = sorted((d for d in themes.values() if d["count"]), key=lambda d: (d["theme"] == "other", -d["count"]))
     for d in theme_list:
-        d["examples"] = d["examples"][-3:][::-1]  # the most recent ones
+        recent: list[str] = []  # the most recent ones, each once
+        for q in reversed(d["examples"]):
+            if q.lower() not in {x.lower() for x in recent}:
+                recent.append(q)
+            if len(recent) == 3:
+                break
+        d["examples"] = recent
 
     tw, ta = sc.where("t.timestamp")
     tools = sc.q(f"""SELECT t.status, t.denial_kind, t.command_head FROM tool_calls t JOIN sessions s ON s.id = t.session_id

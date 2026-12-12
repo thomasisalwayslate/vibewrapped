@@ -32,7 +32,15 @@ last number, a new feature the middle one, and a change that breaks how you use 
   your own words. Every suggestion has a stable id.
 - Once you have a HUMAN.md, `profile --write` no longer rewrites `profile.md`, so there is one place for
   instructions. `profile` stays as the report of what was observed; `profile --write PATH` still saves it.
-- `vibewrapped help` is grouped as Discover, Understand and Improve.
+- The app and `vibewrapped help` open on how you work and your HUMAN.md; your activity and Wrapped follow. A
+  first run offers to discover how you work from your history, to answer a few questions (which needs no
+  history), to look around on made-up data, or to see your Wrapped.
+- Reviewing a suggestion shows what was observed and what is suggested on two labelled lines, and suggestions
+  that come from your own words are shown first, each quote once. Typing in lowercase no longer suggests
+  anything about the replies you want.
+- `human --connect` says what a tool that runs in the cloud does with the file.
+- Corrections about how something reads (too formal, emoji, exclamation marks) count as wording, where some
+  were counted as scope.
 - Nothing made to be shared shows pushback any more: not the cards, the slides, the share text or
   `card --json` (which now has `turns_stopped` in place of `pushback_rate`). Pushback is matched on keywords
   and has not been checked against labelled examples yet, so it stays in `vibewrapped friction`. Turns you
