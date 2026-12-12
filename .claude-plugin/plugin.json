@@ -1,7 +1,7 @@
 {
   "name": "vibewrapped",
   "displayName": "vibewrapped",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Teach your agent how you work: a profile built from your own AI coding history, rules from what you keep correcting, past decisions, hours, usage limits and your wrapped story. Runs the local vibewrapped CLI; nothing leaves your machine.",
   "author": { "name": "thomasisalwayslate", "url": "https://github.com/thomasisalwayslate" },
   "homepage": "https://vibewrapped.alt8.app",

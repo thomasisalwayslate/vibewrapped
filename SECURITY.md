@@ -9,5 +9,4 @@ Report these privately through
 not in a public issue. I'll reply within a week.
 
 The only network activity by design: `wrapped --video` serves the story page on `127.0.0.1` for the
-seconds it takes to record, the Share buttons on that page open the sites you click, and
-`voice --github` asks GitHub for your own commits through the `gh` command, only when you pass it.
+seconds it takes to record, and the Share buttons on that page open the sites you click.

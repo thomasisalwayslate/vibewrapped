@@ -20,6 +20,6 @@ Local CLI and agent skill that indexes AI coding-tool logs into SQLite and repor
 
 Hard limits:
 - Source logs are read-only. Never write, move or compress them; open SQLite sources with `mode=ro`.
-- No runtime dependencies. No network calls, except `voice --github` (asks GitHub for the user's own commits through `gh`).
+- No runtime dependencies and no network calls.
 - Never commit real conversation data or a built index. Fixtures and screenshots use synthetic data.
 - Keep `skills/vibewrapped/SKILL.md` in step with the CLI's commands and flags.

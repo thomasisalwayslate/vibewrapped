@@ -6,7 +6,7 @@
   vibewrapped friction            what you correct, interrupt and reject, failing commands
   vibewrapped projects            where your hours and commits go
   vibewrapped profile [--write]   how you work, what changed, and how an AI could adapt to you
-  vibewrapped voice [--write]     how you write, so an AI can write in your name (--samples FOLDER, --github)
+  vibewrapped voice [--write]     how you write, so an AI can write in your name (--samples FOLDER)
   vibewrapped card                a shareable summary with no project names or text
   vibewrapped wrapped             your story as slides and video to share (--today, --week, --month, --year)
   vibewrapped search QUERY        find anything you or an AI said
@@ -101,9 +101,6 @@ def _parser() -> argparse.ArgumentParser:
                    help="also read .txt and .md files you wrote yourself (only read, never stored)")
     p.add_argument("--examples", action="store_true",
                    help="add a few short sentences from --samples as examples (never from your prompts)")
-    p.add_argument("--github", action="store_true",
-                   help="also ask GitHub (through gh) for your commits that are not on this computer; "
-                        "the only option that goes online")
     p = sub.add_parser("search", parents=[common], help="full-text search")
     p.add_argument("query", nargs="+")
     p.add_argument("--me", action="store_true", help="only what you typed")
@@ -367,7 +364,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
 
             mine = commits.summarize(demo_commits())
         else:
-            mine = commits.collect(sc, use_github=args.github)
+            mine = commits.collect(sc)
         v = voice.collect(sc, samples, where, examples=args.examples, commits=mine)
         if args.write is not None:
             path = Path(args.write).expanduser() if args.write else _default_voice(args)

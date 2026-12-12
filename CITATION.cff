@@ -11,5 +11,5 @@ license: MIT
 repository-code: https://github.com/thomasisalwayslate/vibewrapped
 url: https://vibewrapped.alt8.app
 keywords: [claude-code, codex, cursor, opencode, gemini-cli, ollama, llm, analytics, cli]
-version: 0.3.0
-date-released: "2026-12-11"
+version: 0.4.0
+date-released: "2026-12-12"

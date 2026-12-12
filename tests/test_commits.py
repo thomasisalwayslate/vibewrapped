@@ -1,6 +1,5 @@
-"""Commit messages: read from git (and GitHub when asked), matched to what an AI ran, and turned into a rule."""
+"""Commit messages: read from git, matched to what an AI ran, and turned into a rule."""
 
-import json
 import os
 import shutil
 import sqlite3
@@ -8,7 +7,6 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 from vibewrapped import commits
 from vibewrapped.demo import demo_commits
@@ -90,26 +88,6 @@ class Commits(unittest.TestCase):
                  commits._commit("d", "p", "2026-03-04T09:00:00Z", "Update\n\nCo-Authored-By: Claude <noreply@anthropic.com>")]
         commits._mark(items, Scope())  # type: ignore[arg-type]
         self.assertEqual([c["ai"] for c in items], [True, True, False, True])
-
-    def test_github_adds_what_is_not_here(self):
-        pages = {"user": {"login": "me", "id": 123}, "search/commits": {"total_count": 3000, "items": [
-            {"sha": "x1", "parents": [{}], "repository": {"name": "elsewhere"},
-             "commit": {"message": "Add the map\n\nWhy.", "author": {"date": "2026-02-01T10:00:00Z"}}},
-            {"sha": "x2", "parents": [{}, {}], "repository": {"name": "elsewhere"},
-             "commit": {"message": "Merge branch", "author": {"date": "2026-02-02T10:00:00Z"}}}]}}
-        asked = []
-
-        def gh(args):
-            asked.append(args)
-            return json.dumps(pages[args[1] if args[1] in pages else args[3]])
-
-        with mock.patch.object(commits, "_gh", gh), mock.patch.object(commits.shutil, "which", lambda _: "/usr/bin/gh"):
-            hub = commits.github("2026-01-01T00:00:00")
-        self.assertEqual((hub["login"], hub["id"], hub["total"]), ("me", "123", 3000))
-        self.assertEqual([c["subject"] for c in hub["commits"]], ["Add the map"])  # the merge is left out
-        self.assertIn("q=author:me author-date:>=2026-01-01", asked[1])
-        with mock.patch.object(commits.shutil, "which", lambda _: None):
-            self.assertIn("error", commits.github())
 
     def test_ai_written(self):
         ran = commits._flat('cd ~/p ⏎ git add . ⏎ git commit -q -m "Fix the login redirect on Safari ⏎ ⏎ Because"')

@@ -22,7 +22,7 @@ Always name a command: plain `vibewrapped` in a terminal opens an interactive ap
 | `vibewrapped friction --json` | pushback rate, correction themes with examples, failing commands |
 | `vibewrapped projects --json` | hours, sessions and `commits` (the user's own, from local `git log`) per project |
 | `vibewrapped profile --json` | working-style signals, suggested adaptations, and `changes`: what moved in the last 30 days against the 30 before |
-| `vibewrapped voice --json [--samples <folder>] [--examples] [--github]` | how the user writes: habits, writing corrections, words they never use, do/don't rules, and `commits`: how their commit messages read |
+| `vibewrapped voice --json [--samples <folder>] [--examples]` | how the user writes: habits, writing corrections, words they never use, do/don't rules, and `commits`: how their commit messages read |
 | `vibewrapped wrapped [--today \| --week \| --month \| --year] --no-open --png [--video [square\|wide]] --json` | story slides as SVG/PNG, an animated MP4 with `--video`, and a page to play, save and share them; JSON gives the file paths and the numbers on each slide |
 | `vibewrapped card [--style wrapped\|character\|receipt\|tiles\|heatmap\|compact\|all]` | a shareable card with no project names or message text; show it as is (no `--json`) |
 | `vibewrapped sql "<SELECT …>" --json` | anything else (read-only); tables below |
@@ -115,8 +115,7 @@ already says to follow it for anything that goes out in their name.
    `voice.md` (length of the first line, prefix, capitals, full stop, body). That shape is how their
    repositories read, from `git log` in their project folders; many of those commits were run by an
    AI, so never tell the user they wrote them. A repo's own convention (`AGENTS.md`,
-   `CONTRIBUTING.md`) wins. `--github` goes online to ask GitHub for their commits through `gh`:
-   pass it only when the user asks for it.
+   `CONTRIBUTING.md`) wins.
 
 ## Other uses
 

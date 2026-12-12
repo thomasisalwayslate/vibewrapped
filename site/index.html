@@ -467,7 +467,7 @@ codex plugin add vibewrapped@vibewrapped</pre>
     <p class="lead">A command-line tool for macOS, Linux and Windows. No account, no AI and no API key.</p>
     <ul class="private">
       <li class="card" style="--c:var(--sage)"><b>Only reads</b>Your tools' logs are never changed. The index is one file you can delete.</li>
-      <li class="card" style="--c:var(--mist)"><b>Stays offline</b>No analytics, no update checks, no model calls. GitHub only if you ask.</li>
+      <li class="card" style="--c:var(--mist)"><b>Sends nothing</b>No analytics, no update checks, no model calls, no GitHub.</li>
       <li class="card" style="--c:var(--apricot)"><b>Masks keys</b>Common API key formats are hidden while indexing.</li>
     </ul>
     <ol class="start">
@@ -498,17 +498,15 @@ codex plugin add vibewrapped@vibewrapped</pre>
     <h2 id="faq-h" class="h-big">Questions.</h2>
     <div class="qa">
       <details><summary>Does it send my history anywhere?</summary>
-        <p>No. Your conversations never leave your computer: no analytics, no update checks, no AI. It reads your
-          tools' logs and git history and keeps one index file, and your profile when you ask for it, in
-          <code>~/.local/share/vibewrapped</code>. It goes online only if you pass <code>--github</code>.</p></details>
+        <p>No. It makes no network calls at all: no analytics, no update checks, no AI, no GitHub. It reads your tools'
+          logs and git history and keeps one index file, and your profile when you ask for it, in
+          <code>~/.local/share/vibewrapped</code>.</p></details>
       <details><summary>Which AI tools does it read?</summary>
         <p>Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Ollama and LM Studio, plus any tool you can export to JSONL.
           Run <code>vibewrapped doctor</code> to see what it found on your computer.</p></details>
       <details><summary>How does it know my commits?</summary>
         <p>It runs <code>git log</code> in the projects your sessions took place in and keeps the commits made with your
-          git email, and marks the ones an AI ran in your sessions. With <code>vibewrapped voice --github</code> it also
-          asks GitHub, through the <code>gh</code> command you're signed in to, for your commits that aren't on this
-          computer.</p></details>
+          git email, and marks the ones an AI ran in your sessions. Nothing is fetched from GitHub.</p></details>
       <details><summary>Does it work on Windows and Linux?</summary>
         <p>Yes. It needs Python 3.12 or newer, which uv installs for you, and it looks for each tool's history where that
           tool keeps it on each system.</p></details>

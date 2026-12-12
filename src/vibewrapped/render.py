@@ -561,11 +561,7 @@ def voice(st: Style, v: dict) -> str:
     if c and c.get("count"):
         out += section(st, "Commit messages", f"{c['count']:,} commits with your name on them, in {c['repos']} "
                                               f"repositor{'ies' if c['repos'] != 1 else 'y'}")
-        hub = c.get("github") or {}
         pairs = [("Run by an AI", f"at least {c['ai_share']:.0%}" + st.dim("  matched to a git command in your sessions"))]
-        if hub.get("total"):
-            of = "them" if hub["read"] >= hub["total"] else f"the newest {hub['read']:,}"
-            pairs.append(("On GitHub", f"{hub['total']:,}" + st.dim(f"  {hub['added']:,} of {of} are not on this computer")))
         pairs += [("First line", f"about {c['median_chars']} characters, {c['median_words']} words"),
                   ("Starts with", c["mood"]), ("Capital letter", f"{c['capital_share']:.0%}"),
                   ("Full stop", f"{c['period_share']:.0%}"), ("Type prefix", c["prefix"]),
@@ -574,8 +570,6 @@ def voice(st: Style, v: dict) -> str:
         if c["unmatched"]:
             out += note(st, f"The other {c['unmatched']:,} have no session here to match: older logs, another computer, "
                             "or typed by hand.", indent=4 + LABEL_W)
-        if hub.get("error"):
-            out += note(st, f"GitHub was not read: {hub['error']}.", indent=4 + LABEL_W)
         if c.get("examples"):
             out += ["    " + " " * LABEL_W + st.dim("“" + e + "”") for e in c["examples"]]
     out += section(st, "How an AI should write as you", "from your corrections and habits")

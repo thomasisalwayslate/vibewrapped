@@ -6,15 +6,16 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
 ### Added
 
 - Commit messages in your voice: `vibewrapped voice` reads `git log` in the projects your sessions
   took place in, keeps the commits made with your git email (a renamed GitHub account still counts),
   and measures how they read (first-line length, how they start, capitals, full stops, prefixes,
   bodies). `voice.md` gets a rule: commit messages follow your voice, in the shape your repositories
-  already use. It says how many an AI ran ("at least 57%") and never calls the rest yours.
-- `vibewrapped voice --github` also asks GitHub, through the `gh` command you're signed in to, for
-  your commits that aren't on this computer. It is the only option that goes online.
+  already use. It says how many an AI ran ("at least 57%") and never calls the rest yours. Nothing
+  comes from GitHub, and nothing leaves your computer.
 - `vibewrapped projects` shows your commits per project.
 - A logo: the half-block wordmark from the terminal, and a pixel V icon, in `design/brand/`.
 
@@ -100,7 +101,8 @@ last number, a new feature the middle one, and a change that breaks how you use 
   `search`, `show`, `sources`, `sql` and `skill install`, reading Claude Code, Codex, OpenCode, Ollama,
   LM Studio and JSONL.
 
-[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/thomasisalwayslate/vibewrapped/releases/tag/v0.1.0

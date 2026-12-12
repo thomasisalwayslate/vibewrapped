@@ -786,10 +786,8 @@ def markdown(v: dict, own_words: str | None = None) -> str:
         lines.append("I use every word on vibewrapped's list of AI favourites at least once.")
     c = v.get("commits")
     if c:
-        hub = c.get("github") or {}
         lines += ["", "## Commit messages", "",
-                  f"{c['count']:,} commits with my name on them, in {c['repos']} repositor{'ies' if c['repos'] != 1 else 'y'}"
-                  + (f" (GitHub counts {hub['total']:,})" if hub.get("total") else "") + ". "
+                  f"{c['count']:,} commits with my name on them, in {c['repos']} repositor{'ies' if c['repos'] != 1 else 'y'}. "
                   f"An AI ran at least {_pct(c['ai_share'])} of them, so this is how my repositories read, not proof of "
                   "how I write: my voice above comes first.", "",
                   f"- First line: about {c['median_chars']} characters ({c['median_words']} words); "

@@ -1,9 +1,8 @@
 """Your commit messages, read with `git log` in the projects you worked on with AI.
 
-Read-only. It runs git (when it is installed) in the folders your sessions took place in and keeps the
-commits made with your git email, or with any GitHub no-reply address of the same account (so a renamed
-account still counts). It stays offline unless you pass `--github`: then it also asks GitHub, through the
-`gh` command you are signed in to, for your commits in repositories that are not on this computer.
+Local and read-only. It runs git (when it is installed) in the folders your sessions took place in and
+keeps the commits made with your git email, or with any GitHub no-reply address of the same account (so a
+renamed account still counts). It never contacts GitHub or any other server.
 
 Who typed a commit message cannot be known. What can: an AI ran the commit when its time falls inside a
 git command an AI ran in one of your sessions, when its message is in such a command, or when it carries
@@ -13,7 +12,6 @@ an AI's Co-authored-by or "Generated with" line. That is a floor ("at least"); t
 from __future__ import annotations
 
 import bisect
-import json
 import re
 import shutil
 import subprocess
@@ -26,7 +24,6 @@ from . import insights, profile
 
 MAX_REPOS = 80
 MAX_PER_REPO = 5000
-GITHUB_PAGES = 10  # GitHub's search gives at most 1,000 results: the newest ten pages of 100
 NOREPLY = re.compile(r"^(\d+)\+[^@]+@users\.noreply\.github\.com$")
 AI_LINE = re.compile(r"^(co-authored-by:.*\b(claude|codex|copilot|cursor|gemini|anthropic|openai|aider|devin|jules)\b"
                      r"|.*generated with.*\b(claude|codex|cursor|copilot|gemini)\b)", re.I | re.M)
@@ -78,14 +75,14 @@ def repositories(sc: insights.Scope) -> dict[str, Path]:
     return {name: root for root, name in seen.items()}
 
 
-def _identity(roots: list[Path], github_id: str | None = None) -> tuple[set[str], set[str]]:
+def _identity(roots: list[Path]) -> tuple[set[str], set[str]]:
     """Your git emails, and the numeric ids of your GitHub no-reply addresses (the id survives a rename)."""
     found = {(_git(["config", "--global", "--get", "user.email"]) or "").strip().lower()}
     for root in roots:
         found.add((_git(["config", "--get", "user.email"], root) or "").strip().lower())
     emails = {e for e in found if e}
     ids = {m.group(1) for e in emails if (m := NOREPLY.match(e))}
-    return emails, ids | ({github_id} if github_id else set())
+    return emails, ids
 
 
 def _mine(email: str, who: tuple[set[str], set[str]]) -> bool:
@@ -119,44 +116,6 @@ def _log(root: Path, project: str, since: str | None, who: tuple[set[str], set[s
     return items
 
 
-def _gh(args: list[str]) -> str | None:
-    try:
-        r = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return r.stdout if r.returncode == 0 else None
-
-
-def github(since: str | None = None) -> dict:
-    """Your commits as GitHub knows them (default branches), newest first: only run when you pass --github."""
-    if not shutil.which("gh"):
-        return {"error": "the GitHub command (gh) is not installed"}
-    try:
-        me = json.loads(_gh(["api", "user"]) or "")
-    except ValueError:
-        return {"error": "gh is not signed in: run `gh auth login`"}
-    query = f"author:{me['login']}" + (f" author-date:>={since[:10]}" if since else "")
-    found, total = [], 0
-    for page in range(1, GITHUB_PAGES + 1):
-        raw = _gh(["api", "-X", "GET", "search/commits", "-f", f"q={query}", "-f", "sort=author-date", "-f", "order=desc",
-                   "-f", "per_page=100", "-f", f"page={page}"])
-        try:
-            data = json.loads(raw or "")
-        except ValueError:
-            break
-        total = data.get("total_count", total)
-        rows = data.get("items") or []
-        for it in rows:
-            c = it.get("commit") or {}
-            if len(it.get("parents") or []) > 1:
-                continue  # a merge
-            found.append(_commit(it.get("sha", ""), (it.get("repository") or {}).get("name", "github"),
-                                 (c.get("author") or {}).get("date", ""), c.get("message", "")))
-        if len(rows) < 100:
-            break
-    return {"login": me["login"], "id": str(me.get("id", "")), "total": total, "commits": found}
-
-
 def _flat(text: str) -> str:
     return " ".join(re.sub(r"[\"'`\\]", "", text.replace("⏎", " ")).lower().split())
 
@@ -186,21 +145,17 @@ def _mark(items: list[dict], sc: insights.Scope) -> None:
         c["ai"] = timed or bool(AI_LINE.search(c["body"])) or (len(s) >= 12 and s in ran)
 
 
-def collect(sc: insights.Scope, use_github: bool = False) -> dict | None:
-    repos = repositories(sc) if shutil.which("git") else {}
+def collect(sc: insights.Scope) -> dict | None:
+    if not shutil.which("git"):
+        return None
+    repos = repositories(sc)
+    who = _identity(list(repos.values()))
+    if not (who[0] or who[1]):
+        return None
     since = sc.start.isoformat() if sc.start else None
-    hub = github(since) if use_github else None
-    who = _identity(list(repos.values()), (hub or {}).get("id"))
-    items = [c for name, root in repos.items() for c in _log(root, name, since, who)] if who[0] or who[1] else []
-    here = {c["sha"] for c in items}
-    extra = [c for c in (hub or {}).get("commits", []) if c["sha"] not in here]
-    items += extra
+    items = [c for name, root in repos.items() for c in _log(root, name, since, who)]
     _mark(items, sc)
-    out = summarize(items)
-    if out and hub:
-        out["github"] = ({"error": hub["error"]} if "error" in hub else
-                         {"login": hub["login"], "total": hub["total"], "read": len(hub["commits"]), "added": len(extra)})
-    return out
+    return summarize(items)
 
 
 def counts(sc: insights.Scope) -> dict[str, int]:
