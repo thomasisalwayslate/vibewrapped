@@ -1,12 +1,12 @@
 {
   "name": "vibewrapped",
-  "description": "vibewrapped: teach every AI how you work, from the logs your tools already keep.",
+  "description": "vibewrapped: understand how you work with AI and teach your AI tools how to work with you, from the logs they already keep.",
   "owner": { "name": "thomasisalwayslate", "url": "https://github.com/thomasisalwayslate" },
   "plugins": [
     {
       "name": "vibewrapped",
       "source": "./",
-      "description": "Teach your agent how you work: a profile from your own AI coding history, rules from what you keep correcting, and your wrapped story."
+      "description": "Teach your agent how to work with you: what you keep repeating in your own AI coding history, a HUMAN.md you approve line by line, past decisions, and your wrapped story."
     }
   ]
 }

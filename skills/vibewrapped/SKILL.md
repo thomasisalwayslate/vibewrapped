@@ -22,7 +22,7 @@ Always name a command: plain `vibewrapped` in a terminal opens an interactive ap
 | `vibewrapped friction --json` | pushback rate, correction themes with examples, failing commands |
 | `vibewrapped projects --json` | hours, sessions and `commits` (the user's own, from local `git log`) per project |
 | `vibewrapped profile --json` | what was observed: working-style signals, `adaptations` (suggestions, not instructions), `questions` only the user can answer, and `changes`: what moved in the last 30 days against the 30 before |
-| `vibewrapped human --json` | the user's HUMAN.md: `path`, its `sections`, `pending` suggestions (each with an `id`, the `text`, `because` and `evidence` quotes), `questions`, and what was `accepted` or `dismissed` |
+| `vibewrapped human --json` | the user's HUMAN.md: `path`, its `sections`, `pending` suggestions (each with an `id`, the `text`, `because`: the count it was read from, and `evidence`: the user's own words when there are any, often empty), `questions`, and what was `accepted` or `dismissed` |
 | `vibewrapped human --accept ID… [--dry-run]` | add suggestions the user agreed to; `--dry-run` shows the change without saving |
 | `vibewrapped human --add "TEXT" --section NAME [--dry-run]` | add a line in the user's own words (Communication, Working style, Feedback, Autonomy, Boundaries, Context, In my own words) |
 | `vibewrapped human --dismiss ID…` · `--show` · `--path` · `--connect` · `--export PATH` | never suggest these again · print the file · where it is · how each tool reads it · copy it |

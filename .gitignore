@@ -8,5 +8,5 @@ dist/
 site/brand/
 site/media/
 site/shots/
-site/wrapped/
+site/wrapped/example/
 site/.vercel/

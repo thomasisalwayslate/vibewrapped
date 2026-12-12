@@ -9,8 +9,8 @@ last number, a new feature the middle one, and a change that breaks how you use 
 ### Added
 
 - `vibewrapped human`: your HUMAN.md, one plain Markdown file that tells any AI how to work with you. It
-  shows each suggestion from your history with the evidence behind it, and adds only the ones you say yes
-  to, after showing the change. The file is yours: no markers, no statistics, no quotes, nothing that needs
+  shows each suggestion from your history with what it was read from (a count, and your own words when it
+  comes from something you said), and adds only the ones you say yes to, after showing the change. The file is yours: no markers, no statistics, no quotes, nothing that needs
   vibewrapped. It lives in `~/.config/human/HUMAN.md` (or `$HUMAN_MD`, or `[human] path` in the config).
   `--interview` writes it from a few questions, with or without any history; `--add` adds a line of your
   own; `--connect` shows how each tool reads it and says which steps are manual; `--export` copies it;
@@ -19,7 +19,7 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - What you wrote under "In my own words" in an older `profile.md` is carried into your first HUMAN.md, word
   for word, as part of the preview. `profile.md` is never changed or deleted.
 - Objects from `--json` carry `schema_version`.
-- A wrapped to look at before installing anything: vibewrapped.alt8.app/wrapped is the page
+- A wrapped to look at before installing anything: vibewrapped.alt8.app/wrapped/example is the page
   `vibewrapped wrapped` builds, from made-up data, and it says so. `wrapped --demo` builds the same page.
 - The page of slides ends by pointing to `vibewrapped human`.
 - Started with `uvx` and not installed, every next step, the help, the checks and the errors say
@@ -38,6 +38,9 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - Reviewing a suggestion shows what was observed and what is suggested on two labelled lines, and suggestions
   that come from your own words are shown first, each quote once. Typing in lowercase no longer suggests
   anything about the replies you want.
+- The website and the README lead with how you work with AI and your HUMAN.md, say which statements are
+  observed, suggested or yours, and say what a connected cloud tool sees. Wrapped has its own page at
+  vibewrapped.alt8.app/wrapped.
 - `human --connect` says what a tool that runs in the cloud does with the file.
 - Corrections about how something reads (too formal, emoji, exclamation marks) count as wording, where some
   were counted as scope.

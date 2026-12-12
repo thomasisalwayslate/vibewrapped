@@ -2,8 +2,8 @@
 
     uv run scripts/site.py
 
-Writes site/media/, site/shots/, site/brand/ and site/wrapped/ (all git-ignored; deploy `site/` as it is
-afterwards).
+Writes site/media/, site/shots/, site/brand/ and site/wrapped/example/ (all git-ignored; deploy `site/` as it
+is afterwards).
 Needs Chrome, Edge or Chromium for the videos, and ffmpeg for the GIFs and stills.
 """
 
@@ -25,7 +25,7 @@ def run(*args: str) -> None:
 
 def main() -> None:
     media, shots, brand = SITE / "media", SITE / "shots", SITE / "brand"
-    example = SITE / "wrapped"  # the page `vibewrapped wrapped` builds, to look at before installing anything
+    example = SITE / "wrapped" / "example"  # the page `vibewrapped wrapped` builds, to look at before installing anything
     for d in (SITE / "demo", SITE / "example", example, media, shots, brand):
         shutil.rmtree(d, ignore_errors=True)
     media.mkdir(parents=True)
@@ -35,7 +35,7 @@ def main() -> None:
             run(*wrapped, "--video", fmt)
             name = "vibewrapped.mp4" if fmt == "story" else f"vibewrapped-{fmt}.mp4"
             shutil.move(Path(tmp) / name, media / f"wrapped-{fmt}.mp4")
-        example.mkdir()
+        example.mkdir(parents=True)
         shutil.copy(Path(tmp) / "index.html", example / "index.html")
     ff = ["ffmpeg", "-v", "error", "-y"]
     wide = str(media / "wrapped-wide.mp4")

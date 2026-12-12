@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "redirects": [
-    { "source": "/demo", "destination": "/wrapped", "permanent": true },
-    { "source": "/demo/(.*)", "destination": "/wrapped", "permanent": true }
+    { "source": "/demo", "destination": "/wrapped/example", "permanent": true },
+    { "source": "/demo/(.*)", "destination": "/wrapped/example", "permanent": true }
   ],
   "headers": [
     {

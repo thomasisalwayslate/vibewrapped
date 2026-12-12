@@ -8,10 +8,11 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-0-9db8c9)
 [![MIT](https://img.shields.io/badge/license-MIT-f0b27e)](LICENSE)
 
-**Your year in AI, wrapped. Then a HUMAN.md that tells every AI how to work with you.**
-vibewrapped reads the history Claude Code, Codex, Cursor, OpenCode, Gemini CLI and local models already
-keep on your computer. It turns it into a recap you can share, and into suggestions for one plain file,
-`HUMAN.md`, that every agent you use can read, so you stop explaining yourself in every new session.
+**Teach AI how to work with you.**
+vibewrapped is an open-source tool that helps you understand how you work with AI and teach your AI
+tools how to work better with you. It reads the history Claude Code, Codex, Cursor, OpenCode, Gemini CLI
+and local models already keep on your computer, shows what you keep repeating, and helps you keep what
+is true in one plain file, `HUMAN.md`, that the agents you use can read.
 
 Free, open source, and entirely local: it runs on your machine, from the logs your tools already keep.
 No account, no telemetry, no network calls, no AI.
@@ -20,33 +21,44 @@ No account, no telemetry, no network calls, no AI.
 uvx vibewrapped
 ```
 
-That opens the app. The first run offers your Wrapped, how you work, or made-up data to look around
-first (`uvx vibewrapped --demo`). Needs [uv](https://docs.astral.sh/uv/), nothing else.
+That opens the app. The first run offers to show how you work, to ask you a few questions instead, or
+to look around on made-up data first (`uvx vibewrapped --demo`). Needs [uv](https://docs.astral.sh/uv/),
+nothing else.
 
-<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-wide.gif?v=0.5.0" alt="A year of AI coding as a story, from made-up data: hours, tools, usage limits, prompting style and archetype" width="820"></p>
-<p align="center"><a href="https://vibewrapped.alt8.app"><b>Website</b></a> · <a href="https://vibewrapped.alt8.app/wrapped"><b>Example wrapped</b></a> · <sub>Everything shown here is made-up data.</sub></p>
-
-## Your Wrapped
-
-```bash
-uvx vibewrapped wrapped              # this year (in January, the year that just ended)
-uvx vibewrapped wrapped --year 2025  # or --month, --week, --today, --days 90, --all
+```text
+  1 of 6 · Working style
+  Observed    I pushed back on scope 130 times
+              “that's not what i asked, keep it simple”
+              “that's too much, i only wanted the one button”
+              “i didn't ask for a rewrite, just the fix”
+  Suggested   Do what I asked and no more. Propose extras instead of building them.
+  a add · e edit · s skip · n never again · q stop, then Enter  >
 ```
 
-<p align="center"><img src="https://vibewrapped.alt8.app/shots/wrapped/slide-1.svg" alt="intro slide: 2026, your year in AI, wrapped" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-2.svg" alt="hours slide: 841 hours with a monthly chart" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-4.svg" alt="limits slide: you hit the wall 31 times" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-6.svg" alt="archetype slide: the Night-Shift Orchestrator, its signature move, and how your AI should work with you" width="200"></p>
+<p align="center"><a href="https://vibewrapped.alt8.app"><b>Website</b></a> · <a href="https://vibewrapped.alt8.app/wrapped"><b>Your Wrapped</b></a> · <sub>Everything shown here is made-up data.</sub></p>
 
-Seven slides: your hours, tools, usage limits and prompting style, your archetype and its signature
-move, and a share card. It writes one SVG per slide and a page that opens in your browser, where
-**Play** runs the story, **Save video** records it (9:16, 1:1 or 16:9) and **Share** prefills a caption.
-Nothing on a slide names a project or quotes a prompt, so it's safe to post. If your tools' logs start
-after 1 January, the story says where your history begins.
+It works in both directions:
 
-`uvx vibewrapped card` prints the same thing as a card for your terminal, in six looks (`--style all`).
+- **What you learn.** How you really work with AI: when, for how long, on how many things at once, what
+  you ask for again and again, what you stop and what you correct.
+- **What your AI learns.** How to talk to you, what to stop doing and what to check before it says
+  done. In your words, in a file you can hand to any tool.
+
+## How you work
+
+<img src="https://vibewrapped.alt8.app/shots/friction.svg" alt="vibewrapped friction, from made-up data: themes with your own words as examples, stopped turns, failing commands" width="820">
+
+```bash
+uvx vibewrapped profile              # how you write, when you work, how you steer, and what changed
+uvx vibewrapped friction             # what you correct, interrupt and reject, in your own words
+```
+
+`friction` shows what you say to your AI again and again, for all your work or one project
+(`--project my-app`). Your agent can turn it into at most five rules for one repository's `AGENTS.md`
+or `CLAUDE.md`; it adds nothing until you say yes. Finding corrections is keyword matching, so read it
+as a signal ([how it scores](#how-the-numbers-work)).
 
 ## Your HUMAN.md
-
-Your archetype slide ends with how an AI should work with you. `uvx vibewrapped human` lets you keep the
-lines you agree with:
 
 ```bash
 uvx vibewrapped human                # go through the suggestions: add, edit, skip or never again
@@ -54,8 +66,15 @@ uvx vibewrapped human --interview    # or answer seven questions; works with no 
 uvx vibewrapped human --connect      # hand the file to your agents
 ```
 
-Each suggestion comes with the pattern and the prompts behind it, and you see the change before it is
-saved. This is what you end up with (from made-up data):
+There are three kinds of statement, and vibewrapped keeps them apart:
+
+- **Observed**: a count from your history, such as "I pushed back on scope 130 times". It stays in the app.
+- **Suggested**: a guess made from an observation. Each one shows the number it was read from, and your
+  own words when it comes from something you said. It can be wrong. How you type is never read as a wish.
+- **Yours**: a line you added, in the wording you chose. Only these are in your HUMAN.md, and you see
+  the change before it is saved.
+
+This is what you end up with (from made-up data):
 
 ```markdown
 # HUMAN.md
@@ -87,28 +106,20 @@ Nothing here grants permission to act: the rules of the tool and the project com
   Edit it by hand; vibewrapped only ever adds lines you said yes to and never rewrites yours.
 - **No permissions inferred.** Suggestions are about how to talk and work with you. What an AI may do
   without asking is only ever written in your own words.
-- **Evidence stays out of it.** The numbers and the prompts behind a suggestion stay in the app.
 - **Coming from `profile.md`?** What you wrote under "In my own words" is carried over, word for word,
   as part of the first preview. The old file is never changed.
 
-HUMAN.md is not vibewrapped's invention. The name and the headings follow the convention proposed at
-[Informationlab/human.md](https://github.com/Informationlab/human.md) (CC0), and the rule that such a
-file cannot grant permissions is also in the [HUMANS.md draft](https://humansmd.dev/spec).
+`README.md` says what a project is. `AGENTS.md` says how an agent should work on it. `HUMAN.md` says how
+an agent should work with you. It is not vibewrapped's invention: the name and the headings follow the
+convention proposed at [Informationlab/human.md](https://github.com/Informationlab/human.md) (CC0), and
+the rule that such a file cannot grant permissions is also in the
+[HUMANS.md draft](https://humansmd.dev/spec).
 
-## What you keep repeating
+## Bring it to your tools
 
-<img src="https://vibewrapped.alt8.app/shots/friction.svg" alt="vibewrapped friction, from made-up data: themes with your own words as examples, stopped turns, failing commands" width="820">
-
-`uvx vibewrapped friction` shows what you say to your AI again and again, with your own words as examples,
-for all your work or one project (`--project my-app`). It feeds the suggestions for your HUMAN.md, and
-your agent can turn it into at most five rules for one repository's `AGENTS.md` or `CLAUDE.md`; it adds
-nothing until you say yes. This part is keyword matching, so read it as a signal
-([how it scores](#how-the-numbers-work)).
-
-## One HUMAN.md, every AI
-
-`uvx vibewrapped human --connect` shows how each tool on your computer can read the file, and says which
-steps are yours:
+Each tool reads instructions in its own way, and none of them does it for you.
+`uvx vibewrapped human --connect` shows what each tool on your computer needs, and says which steps
+are yours:
 
 | Tool | How | What you do |
 |---|---|---|
@@ -118,6 +129,38 @@ steps are yours:
 
 With the skill installed (`uvx vibewrapped skill install`), an agent can also read the file itself, and
 build it with you: "Build my HUMAN.md and interview me for the rest."
+
+A tool that runs in the cloud sends your HUMAN.md to its provider with your conversation, like any
+other instruction you give it. How closely a tool follows the file depends on the tool and the model;
+vibewrapped does not measure that yet.
+
+### Why not just edit my settings, or use built-in memory?
+
+You can. If you already know what to write and you use one tool, its own settings or memory are enough.
+vibewrapped is for finding out what to write: it shows what you keep asking for and correcting across
+all your tools, in your own words, lets you review each suggestion before it becomes a line, and leaves
+you with one file that is not tied to any tool. Copy it into a tool's own settings if you prefer.
+
+## And yes, there's a Wrapped
+
+<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-wide.gif?v=0.5.0" alt="A year of AI coding as a story, from made-up data: hours, tools, usage limits, prompting style and archetype" width="820"></p>
+
+```bash
+uvx vibewrapped wrapped              # this year (in January, the year that just ended)
+uvx vibewrapped wrapped --year 2025  # or --month, --week, --today, --days 90, --all
+```
+
+<p align="center"><img src="https://vibewrapped.alt8.app/shots/wrapped/slide-1.svg" alt="intro slide: 2026, your year in AI, wrapped" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-2.svg" alt="hours slide: 841 hours with a monthly chart" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-4.svg" alt="limits slide: you hit the wall 31 times" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-6.svg" alt="archetype slide: the Night-Shift Orchestrator, its signature move, and how your AI should work with you" width="200"></p>
+
+Seven slides: your hours, tools, usage limits and prompting style, your archetype and its signature
+move, and a share card. It writes one SVG per slide and a page that opens in your browser, where
+**Play** runs the story, **Save video** records it (9:16, 1:1 or 16:9) and **Share** prefills a caption.
+Nothing on a slide names a project or quotes a prompt, so it's safe to post. If your tools' logs start
+after 1 January, the story says where your history begins. The archetype is a bit of fun, built from
+when you work and how you prompt; it says nothing about you as a person.
+
+`uvx vibewrapped card` prints the same thing as a card for your terminal, in six looks (`--style all`).
+[See an example](https://vibewrapped.alt8.app/wrapped/example) built from made-up data.
 
 ## Install
 
@@ -295,8 +338,11 @@ archived sessions.
   `~/.local/share/vibewrapped/vibewrapped.db`. Delete it any time; it is rebuilt from your logs.
 - Your HUMAN.md is a file only you can read, in `~/.config/human`. It holds no statistics and no
   quotes from your history, and nothing is added to it without your yes.
-- Nothing is sent anywhere. No analytics, no update checks, no model calls, no GitHub API: commit
-  messages come from `git log` in your own project folders.
+- vibewrapped sends nothing anywhere. No analytics, no update checks, no model calls, no GitHub API:
+  commit messages come from `git log` in your own project folders.
+- What your AI tools do is up to them. Once you connect your HUMAN.md or the agent skill to a tool that
+  runs in the cloud, what that tool reads (the file, or the answer to a question about your history)
+  goes to its provider, like the rest of your conversation with it.
 - Common API-key formats are masked as `[REDACTED]` while indexing. Tool output and file contents
   are never stored, only a one-line summary of each tool call.
 - `vibewrapped card` and `vibewrapped wrapped` leave out project names and message text, so they're safe to share.
@@ -319,8 +365,9 @@ archived sessions.
   12 hours.
 - **Tokens** are counted once per model call. Cache reads usually dominate for agents; they are
   shown separately.
-- **Suggestions** for your HUMAN.md are simple, explainable rules over your messages. Each one shows
-  the evidence it came from, and none of them widens what an AI may do.
+- **Suggestions** for your HUMAN.md are simple, explainable rules over counts from your messages. Each
+  one shows the number it was read from, and your own words when it comes from something you said (many
+  come from a count alone). They are guesses until you add them, and none of them widens what an AI may do.
 
 ## Configuration
 
