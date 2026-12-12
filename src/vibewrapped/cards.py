@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from . import NAME, REPO
+from . import NAME, SITE
 from .render import RAMP, WARN, Style, bar, fit, heatmap, num, pad, period_label, spark, vlen, width
 
 STYLES = ("wrapped", "character", "receipt", "tiles", "heatmap", "compact")
@@ -80,13 +80,37 @@ def archetype(d: dict, sig: dict | None) -> tuple[str, list[str]]:
         who, why = "Deep Diver", f"{r['median_focus_block_min'] // 60}h focus blocks"
     elif s["explain_share"] >= 0.2:
         who, why = "Explorer", f"{s['explain_share']:.0%} of prompts ask why"
-    elif s["pushback_rate"] >= 0.15:
-        who, why = "Director", f"pushes back on {s['pushback_rate']:.0%}"
+    elif s["interrupts_per_session"] >= 1:  # stopped turns are logged events, not guesses about what a message meant
+        who, why = "Director", f"stops {s['interrupts_per_session']:.1f} turns a session"
     else:
         who, why = "Builder", f"{d['sessions']} sessions"
     words = w["median_words"]
     facts = [why, why_when, f"{words:.0f}-word prompts" if words < 12 else f"{words:.0f}-word briefs"]
     return f"The {when} {who}", facts
+
+
+def signature_move(sig: dict | None) -> tuple[str, str] | None:
+    """The habit that stands out most: a short name and the number behind it. Every one comes from how the
+    prompts are shaped and timed (length, order, the clock), never from guessing what a message meant."""
+    if not sig or not sig.get("enough_data"):
+        return None
+    w, r, j = sig["writing"], sig["rhythm"], sig["juggling"]
+    focus = r.get("median_focus_block_min") or 0
+    if j["switch_rate"] >= 0.2:
+        return "Session hopping", f"{j['switch_rate']:.0%} of prompts switch session"
+    if w["short_share"] >= 0.45:
+        return "The five-word prompt", f"{w['short_share']:.0%} are five words or fewer"
+    if w["long_share"] >= 0.2:
+        return "The long brief", f"{w['long_share']:.0%} run past 100 words"
+    if r["night_share"] >= 0.3:
+        return "Night shifts", f"{r['night_share']:.0%} after 10pm"
+    if w["question_share"] >= 0.3:
+        return "Asking first", f"{w['question_share']:.0%} are questions"
+    if w["multi_ask_share"] >= 0.2:
+        return "Three asks in one", f"{w['multi_ask_share']:.0%} bundle several asks"
+    if focus >= 120:
+        return "The long sit", f"{focus // 60}h {focus % 60:02d}m focus blocks"
+    return "Steady hands", f"{w['median_words']:.0f}-word prompts"
 
 
 # --- styles ----------------------------------------------------------------------------------------------------
@@ -113,7 +137,7 @@ def wrapped(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
         st.dim("you are ") + st.accent(st.bold(title.upper())),
         st.dim(" · ".join(facts)),
         "",
-        st.dim(REPO),
+        st.dim(SITE),
     ]
     return _done(_box(st, rows, inner))
 
@@ -123,7 +147,7 @@ def character(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
     title, _ = archetype(d, sig)
     if not sig or not sig.get("enough_data"):
         return wrapped(st, d, lim, fr, sig)
-    r, w, j, s = sig["rhythm"], sig["writing"], sig["juggling"], sig["steering"]
+    r, w, j = sig["rhythm"], sig["writing"], sig["juggling"]
     focus = r.get("median_focus_block_min") or 0
     stats = [
         ("Endurance", d["longest_streak"] / 30, f"{d['longest_streak']}-day streak"),
@@ -131,20 +155,25 @@ def character(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
         ("Juggling", j["max_projects_per_day"] / 6, f"{j['max_projects_per_day']} projects a day"),
         ("Night owl", r["night_share"] / 0.5, f"{r['night_share']:.0%} after dark"),
         ("Brevity", 1 - min(1.0, w["median_words"] / 40), f"{w['median_words']:.0f}-word prompts"),
-        ("Pushback", s["pushback_rate"] / 0.3, f"{s['pushback_rate']:.0%} of prompts"),
+        ("Weekends", r["weekend_share"] / 0.4, f"{r['weekend_share']:.0%} on weekends"),
     ]
     rows = [st.dim(f"{NAME} · {_year(d)} · {d['hours']:,.0f}h with AI"), ""]
     for k, v, note in stats:
         rows.append(st.dim(k.ljust(11)) + bar(st, v, 12) + "  " + note)
-    move = sig["asks"][0]["verb"] if sig.get("asks") else "—"
+    move = signature_move(sig)
+    from .profile import adaptations  # how to work with this person, from how their prompts are shaped and timed
+
+    rules = [x["short"] for x in adaptations(sig) if not x.get("theme")][:3]
     nemesis = max(lim["hits"], key=lambda h: h["count"]) if lim["hits"] else None
     rows += [
         "",
-        st.dim("signature move  ") + st.bold(f"“{move}”"),
+        st.dim("signature move  ") + (st.bold(move[0]) if move else "—"),
+        *([" " * 16 + st.dim(move[1])] if move else []),
         st.dim("nemesis         ") + (st.fg(WARN, f"the {nemesis['window']} limit ({nemesis['count']}×)")
                                      if nemesis else "none yet"),
+        *(["", st.dim("how to work with me"), *[f"{st.accent('·')} {x}" for x in rules]] if rules else []),
         "",
-        st.dim(REPO),
+        st.dim(SITE),
     ]
     return _done(_box(st, rows, inner, title.upper()))
 
@@ -179,13 +208,13 @@ def receipt(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
         line("  of which cache", f"{cache:.0%}"),
         *tools,
         line("limit hits", str(lim["hits_total"])),
-        line("pushback", f"{fr['pushback_rate']:.0%}"),
+        line("turns stopped", str(fr["interrupts"])),
         tear,
         st.bold(line("LONGEST STREAK", f"{d['longest_streak']} DAYS")),
         tear,
         st.fg(RAMP[2], "".join(reversed(code))),
         st.dim("thank you for prompting".center(inner)),
-        st.dim(REPO.center(inner)),
+        st.dim(SITE.center(inner)),
     ]
     return _done(_box(st, rows, inner))
 
@@ -200,14 +229,14 @@ def tiles(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
                f"switched tools {lim['switched_tools']}×",
                f"{lim['context']['compacted']} sessions compacted"]
     you_ = ([f"peak {sig['rhythm']['peak_hours']}", f"{sig['writing']['median_words']:.0f}-word prompts",
-             f"pushback {fr['pushback_rate']:.0%}"] if sig and sig.get("enough_data") else ["not enough data yet"])
+             f"stopped it {fr['interrupts']}×"] if sig and sig.get("enough_data") else ["not enough data yet"])
     a = _box(st, time_ + [""] * (3 - len(time_)), inner, "TIME")
     b = _box(st, tools_ + [""] * (3 - len(tools_)), inner, "TOOLS")
     c = _box(st, limits_, inner, "LIMITS")
     e = _box(st, you_ + [""] * (3 - len(you_)), inner, "YOU")
     head = st.accent(st.bold(NAME)) + st.dim(f" · {_year(d)}")
     lines = [head, *(x + y for x, y in zip(a, b, strict=True)), *(x + y for x, y in zip(c, e, strict=True)),
-             st.dim(REPO)]
+             st.dim(SITE)]
     return _done(lines)
 
 
@@ -219,7 +248,7 @@ def heatmap_card(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> s
              st.bold(f"{d['longest_streak']}") + st.dim("-day streak · ") + st.bold(f"{lim['hits_total']}")
              + st.dim(" limit hits")]
     rows = [st.accent(st.bold(NAME)) + st.dim(f" · {_year(d)}"), "", *(g[2:] for g in grid), "", *stats,
-            st.dim(REPO)]
+            st.dim(SITE)]
     return _done(_box(st, rows, max(vlen(r) for r in rows)))
 
 
@@ -235,9 +264,9 @@ def compact(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
         spark(st, months) + st.dim(f"  ← hours, {span}"),
         srcs,
         f"longest streak {d['longest_streak']} days · hit limits {lim['hits_total']}×",
-        f"pushback {fr['pushback_rate']:.0%}" + (f" · peak {sig['rhythm']['peak_hours']}" if sig and sig.get("enough_data") else ""),
+        f"stopped it {fr['interrupts']}×" + (f" · peak {sig['rhythm']['peak_hours']}" if sig and sig.get("enough_data") else ""),
         "",
-        st.dim(REPO),
+        st.dim(SITE),
     ]
     return _done(_box(st, rows, inner))
 

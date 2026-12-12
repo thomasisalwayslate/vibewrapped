@@ -62,21 +62,20 @@
 <text x="70.0" y="197.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="44" font-weight="800" fill="#F2F2F2" letter-spacing="-1.50">The Night-Shift</text>
 <text x="70.0" y="241.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="44" font-weight="800" fill="#F2F2F2" letter-spacing="-1.50">Orchestrator</text>
 <g data-a="grow-y" data-each="1">
-<rect x="70.0" y="370.0" width="26.2" height="3.0" rx="3" fill="#A8C3A0"/>
-<rect x="101.2" y="354.6" width="26.2" height="18.4" rx="3" fill="#A8C3A0"/>
-<rect x="132.3" y="330.7" width="26.2" height="42.3" rx="3" fill="#A8C3A0"/>
-<rect x="163.5" y="316.5" width="26.2" height="56.5" rx="3" fill="#A8C3A0"/>
-<rect x="194.6" y="334.0" width="26.2" height="39.0" rx="3" fill="#A8C3A0"/>
-<rect x="225.8" y="301.9" width="26.2" height="71.1" rx="3" fill="#A8C3A0"/>
-<rect x="256.9" y="293.6" width="26.2" height="79.4" rx="3" fill="#A8C3A0"/>
-<rect x="288.1" y="333.6" width="26.2" height="39.4" rx="3" fill="#A8C3A0"/>
-<rect x="319.2" y="281.2" width="26.2" height="91.8" rx="3" fill="#A8C3A0"/>
-<rect x="350.4" y="297.5" width="26.2" height="75.5" rx="3" fill="#A8C3A0"/>
-<rect x="381.5" y="277.0" width="26.2" height="96.0" rx="3" fill="#A8C3A0"/>
-<rect x="412.7" y="305.2" width="26.2" height="67.8" rx="3" fill="#A8C3A0"/>
-<rect x="443.8" y="334.0" width="26.2" height="39.0" rx="3" fill="#A8C3A0"/>
+<rect x="70.0" y="354.6" width="26.0" height="18.4" rx="3" fill="#A8C3A0"/>
+<rect x="104.0" y="330.7" width="26.0" height="42.3" rx="3" fill="#A8C3A0"/>
+<rect x="138.0" y="316.5" width="26.0" height="56.5" rx="3" fill="#A8C3A0"/>
+<rect x="172.0" y="334.0" width="26.0" height="39.0" rx="3" fill="#A8C3A0"/>
+<rect x="206.0" y="301.9" width="26.0" height="71.1" rx="3" fill="#A8C3A0"/>
+<rect x="240.0" y="293.6" width="26.0" height="79.4" rx="3" fill="#A8C3A0"/>
+<rect x="274.0" y="333.6" width="26.0" height="39.4" rx="3" fill="#A8C3A0"/>
+<rect x="308.0" y="281.2" width="26.0" height="91.8" rx="3" fill="#A8C3A0"/>
+<rect x="342.0" y="297.5" width="26.0" height="75.5" rx="3" fill="#A8C3A0"/>
+<rect x="376.0" y="277.0" width="26.0" height="96.0" rx="3" fill="#A8C3A0"/>
+<rect x="410.0" y="305.2" width="26.0" height="67.8" rx="3" fill="#A8C3A0"/>
+<rect x="444.0" y="334.0" width="26.0" height="39.0" rx="3" fill="#A8C3A0"/>
 </g>
-<text x="70.0" y="391.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#A3A3A3">DEC</text>
+<text x="70.0" y="391.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#A3A3A3">JAN</text>
 <text x="470.0" y="391.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#A3A3A3" text-anchor="end">DEC</text>
 <g data-a="count">
 <text x="70.0" y="431.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#F2F2F2" letter-spacing="-0.50">841</text>
@@ -107,9 +106,9 @@
 </g>
 <text x="70.0" y="575.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#A3A3A3" letter-spacing="0.50">LIMITS HIT</text>
 <g data-a="count">
-<text x="203.3" y="555.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#F2F2F2" letter-spacing="-0.50">11%</text>
+<text x="203.3" y="555.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#F2F2F2" letter-spacing="-0.50">4</text>
 </g>
-<text x="203.3" y="575.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#A3A3A3" letter-spacing="0.50">PUSHBACK</text>
+<text x="203.3" y="575.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#A3A3A3" letter-spacing="0.50">TOOLS</text>
 <g data-a="count">
 <text x="336.7" y="555.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="800" fill="#F2F2F2" letter-spacing="-0.50">5 words</text>
 </g>
@@ -132,5 +131,5 @@
 <text x="70.0" y="791.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#F2F2F2">Your AI wrote ~21× the length of War and Peace</text>
 <text x="70.0" y="814.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="400" fill="#F2F2F2">for you. Top model: claude-opus-5-5.</text>
 <text x="70.0" y="898.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#A3A3A3">uvx vibewrapped</text>
-<text x="470.0" y="898.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#A3A3A3" text-anchor="end">github.com/thomasisalwayslate/vibewrapped</text>
+<text x="470.0" y="898.0" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#A3A3A3" text-anchor="end">vibewrapped.alt8.app</text>
 </svg>

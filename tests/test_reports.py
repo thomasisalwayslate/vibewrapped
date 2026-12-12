@@ -12,7 +12,7 @@ from datetime import date
 from pathlib import Path
 from unittest import mock
 
-from vibewrapped import cli, console, doctor, insights, profile, render, story, voice
+from vibewrapped import SITE, cards, cli, console, doctor, insights, profile, render, story, voice
 from vibewrapped.demo import DEMO_END, demo_results, demo_samples
 from vibewrapped.index import build
 
@@ -264,6 +264,33 @@ class Reports(unittest.TestCase):
                                        "LIMIT 200"):
             self.assertNotIn(msg[:25], text)
 
+    def test_nothing_shared_mentions_pushback(self):
+        """Pushback is matched on keywords and not validated yet: it stays in `friction`, off anything made to be
+        shared. A card points to the site, and the signature move is a measured habit, not a word."""
+        x = self._story(365)
+        self.assertNotIn("pushback", json.dumps(x).lower())
+        shared = ("\n".join(s.svg() for s in story.slides(x)) + story.share_text(x)
+                  + self.run_cli("card", "--style", "all", "--year", "2026") + self.run_cli("card", "--json"))
+        self.assertNotIn("pushback", shared.lower())
+        self.assertNotIn("github.com", shared)
+        self.assertIn(SITE, shared)
+        sig = profile.signals(self.sc)
+        move = cards.signature_move(sig)
+        self.assertIsNotNone(move)
+        self.assertRegex(move[1], r"\d")  # a number stands behind the name
+        self.assertEqual(x["archetype"]["signature_move"], move[0])
+        self.assertIsNone(cards.signature_move({"enough_data": False}))
+        card = self.run_cli("card", "--style", "character", "--year", "2026")
+        self.assertIn("how to work with me", card)
+        widths = {len(line) for line in card.splitlines() if line.strip()}
+        self.assertEqual(len(widths), 1, card)  # no row spills out of the box
+
+    def test_wrapped_leads_to_human_md(self):
+        with tempfile.TemporaryDirectory() as out:
+            said = self.run_cli("wrapped", "--year", "2026", "--no-open", "--out", out)
+        self.assertIn("signature move", said)
+        self.assertIn("vibewrapped human", said)
+
     def test_flags_before_or_after_command(self):
         p = cli._parser()
         for argv in (["--demo", "--days", "7", "limits"], ["limits", "--demo", "--days", "7"]):
@@ -349,7 +376,7 @@ class Reports(unittest.TestCase):
         self.assertEqual(console.step(console.State(), "q")[1], "quit")
         self.assertEqual((console.step(console.State(), "?")[1], console.step(console.State(), "d")[1]), ("help", "doctor"))
         self.assertFalse({"Quit", "Help", "Doctor", "Save my profile"} & {m[0] for m in console.MENU})
-        for i, (_, _, cmd) in enumerate(console.MENU):
+        for i in range(len(console.MENU)):
             cli._parser().parse_args(cli._years(console.argv_for(console.State(sel=i, period=4), [], "x")))  # real commands
         for _, cmd in console.KEYS.values():
             cli._parser().parse_args(cmd)

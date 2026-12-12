@@ -28,7 +28,15 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - Once you have a HUMAN.md, `profile --write` no longer rewrites `profile.md`, so there is one place for
   instructions. `profile` stays as the report of what was observed; `profile --write PATH` still saves it.
 - `vibewrapped help` is grouped as Discover, Understand and Improve.
-
+- Nothing made to be shared shows pushback any more: not the cards, the slides, the share text or
+  `card --json` (which now has `turns_stopped` in place of `pushback_rate`). Pushback is matched on keywords
+  and has not been checked against labelled examples yet, so it stays in `vibewrapped friction`. Turns you
+  stopped, which the tools log as events, are shown instead.
+- The signature move on the character card and the archetype slide is a measured habit with its number
+  ("Session hopping · 26% of prompts switch session"), where it used to be your most used verb.
+- The character card ends with three lines on how to work with you, `vibewrapped wrapped` prints that card
+  and points to `vibewrapped human`, and cards and slides link to vibewrapped.alt8.app.
+- A story made with `--demo` is saved apart from your own.
 - `--year` is now a calendar year: this year so far, or the one you name (`--year 2025`). It used to mean the
   last 365 days while the wrapped slides called that "2026". `--days 365` still gives the rolling year, named
   "365 days". `vibewrapped wrapped` and `vibewrapped card` cover the calendar year by default (in January, the

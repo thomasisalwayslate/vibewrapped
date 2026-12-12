@@ -473,7 +473,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
                          "prompts": d["prompts"], "tokens": d["tokens"]["total"],
                          "sources": [{"source": s["source"], "share": s["share"]} for s in d["sources"]],
                          "longest_streak": d["longest_streak"], "limit_hits": lim["hits_total"],
-                         "pushback_rate": fr["pushback_rate"]})
+                         "turns_stopped": fr["interrupts"]})
         else:
             for style in cards.STYLES if args.style == "all" else [args.style]:
                 print(cards.render(style, st, d, lim, fr, sig))
@@ -486,7 +486,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         x = story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig,
                           profile.adaptations(sig))
         tag = re.sub(r"[^a-z0-9]+", "-", x["period"]["tag"].lower()).strip("-")
-        out = args.out or data_dir() / "wrapped" / f"{tag}-{x['period']['end']}"
+        out = args.out or data_dir() / "wrapped" / f"{'demo-' if args.demo else ''}{tag}-{x['period']['end']}"
         paths = story.write(x, out)
         pngs = story.to_png(paths["slides"]) if args.png else []
         if args.video and not args.json:
@@ -495,6 +495,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         if args.json:
             _print_json({**paths, "pngs": pngs, "video": video, "story": x})
             return
+        print(cards.render("character", st, insights.overview(sc), insights.limits(sc), insights.friction(sc), sig), end="")
         print(f"\n  {st.accent('✦')} {st.bold(x['period']['big'])} wrapped: {len(paths['slides'])} slides")
         print(f"  {st.dim(paths['page'])}")
         first = story.covered_from(x["period"])
@@ -508,6 +509,9 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         if args.video:
             print(f"  Video: {st.dim(video)}" if video else
                   "  Couldn't record the video here (needs Chrome, Edge or Chromium); use “Save video” on the page.")
+        if sig.get("enough_data"):  # the recap leads into the file every AI can read
+            print(f"\n  {st.bold('Next')}  keep the lines you agree with in a HUMAN.md any AI can read:")
+            print(f"        {st.accent('vibewrapped human')}")
         print()
         if not args.no_open:
             webbrowser.open(Path(paths["page"]).as_uri())

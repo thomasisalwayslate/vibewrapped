@@ -19,8 +19,8 @@ from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import REPO, brand
-from .cards import archetype
+from . import REPO, SITE, brand
+from .cards import archetype, signature_move
 from .render import dur, num
 
 W, H = 540, 960  # design units; files are drawn at 2x (1080×1920, the story format)
@@ -153,20 +153,22 @@ def collect(d: dict, lim: dict, fr: dict, sig: dict, rules: list[dict]) -> dict:
             "question_share": sig["writing"]["question_share"] if ok else None,
             "multi_ask_share": sig["writing"]["multi_ask_share"] if ok else None,
             "asks": sig.get("asks", [])[:5] if ok else [],
-            "pushback_rate": fr["pushback_rate"], "pushbacks": fr["pushbacks"], "interrupts": fr["interrupts"],
-            "top_theme": (fr["themes"][0]["theme"] if fr["themes"] and fr["themes"][0]["theme"] != "other" else None),
+            # Stopped turns are logged events. Pushback is matched on keywords and not validated yet, so it stays
+            # in `vibewrapped friction` and off anything made to be shared.
+            "interrupts": fr["interrupts"],
         },
         "archetype": {"title": title, "facts": facts,
-                      "signature_move": sig["asks"][0]["verb"] if ok and sig.get("asks") else None,
+                      "signature_move": (signature_move(sig) or (None,))[0],
+                      "signature_fact": (signature_move(sig) or (None, None))[1],
                       "nemesis": f"the {nemesis['window']} limit" if nemesis else None,
                       "stats": _stats(d, sig) if ok else [],
                       "rules": [{"rule": r.get("short") or _first_sentence(r["rule"]), "why": _why(r["why"])}
-                                for r in rules[:3]]},
+                                for r in [r for r in rules if not r.get("theme")][:3]]},
     }
 
 
 def _stats(d: dict, sig: dict) -> list[tuple[str, float, str]]:
-    r, w, j, s = sig["rhythm"], sig["writing"], sig["juggling"], sig["steering"]
+    r, w, j = sig["rhythm"], sig["writing"], sig["juggling"]
     focus = r.get("median_focus_block_min") or 0
     return [
         ("Endurance", d["longest_streak"] / 30, f"{d['longest_streak']}-day streak"),
@@ -174,7 +176,7 @@ def _stats(d: dict, sig: dict) -> list[tuple[str, float, str]]:
         ("Juggling", j["max_projects_per_day"] / 6, f"{j['max_projects_per_day']} projects a day"),
         ("Night owl", r["night_share"] / 0.5, f"{r['night_share']:.0%} after dark"),
         ("Brevity", 1 - min(1.0, w["median_words"] / 40), f"{w['median_words']:.0f}-word prompts"),
-        ("Pushback", s["pushback_rate"] / 0.3, f"{s['pushback_rate']:.0%} of prompts"),
+        ("Weekends", r["weekend_share"] / 0.4, f"{r['weekend_share']:.0%} on weekends"),
     ]
 
 
@@ -552,15 +554,14 @@ def style_slide(x: dict, n: int, total: int) -> Slide:
             s.text(W - PAD, ry + 17, num(a["count"]), 14, fg=MUTED, mono=True, anchor="end")
     cy = 790
     half = (W - 2 * PAD - 40) / 2
-    theme = st["top_theme"]
-    theme = theme.replace(" ui", " UI") if theme else theme
+    per = st["interrupts"] / x["sessions"] if x["sessions"] else 0
     with s.anim("pop"):
         s.rect(PAD, cy, W - 2 * PAD, 130, LILAC, r=18)
-        s.text(PAD + 20, cy + 44, _pct(st["pushback_rate"]), 30, 800, fg=INK)
-        s.text(PAD + 20, cy + 66, f"PUSHBACK · {num(st['pushbacks'])}×", 12, fg=INK, mono=True, ls=0.5)
-        s.text(PAD + 20 + half, cy + 44, f"{num(st['interrupts'])}×", 30, 800, fg=INK)
-        s.text(PAD + 20 + half, cy + 66, "YOU HIT STOP", 12, fg=INK, mono=True, ls=0.5)
-        s.para(PAD + 20, cy + 80, f"Most of it was about {theme}." if theme else "You mostly let the AI run.", 16,
+        s.text(PAD + 20, cy + 44, f"{num(st['interrupts'])}×", 30, 800, fg=INK)
+        s.text(PAD + 20, cy + 66, "YOU HIT STOP", 12, fg=INK, mono=True, ls=0.5)
+        s.text(PAD + 20 + half, cy + 44, num(x["prompts"]), 30, 800, fg=INK)
+        s.text(PAD + 20 + half, cy + 66, "PROMPTS", 12, fg=INK, mono=True, ls=0.5)
+        s.para(PAD + 20, cy + 80, "You step in to redirect it." if per >= 0.5 else "You mostly let the AI run.", 16,
                W - 2 * PAD - 40, fg=INK, max_lines=1)
     return s
 
@@ -588,13 +589,12 @@ def archetype_slide(x: dict, n: int, total: int) -> Slide:
         s.text(PAD + 292, ry + 13, note, 14, mono=True)
     ty = by + 27 * len(a["stats"]) + 14
     tw = (W - 2 * PAD - 10) / 2
-    for i, (k, v) in enumerate([("SIGNATURE MOVE", f"“{a['signature_move']}”" if a["signature_move"] else "—"),
-                                ("NEMESIS", a["nemesis"] or "none yet")]):
+    for i, (k, v) in enumerate([("SIGNATURE MOVE", a["signature_move"] or "—"), ("NEMESIS", a["nemesis"] or "none yet")]):
         cx = PAD + i * (tw + 10)
         with s.anim("pop"):
             s.rect(cx, ty, tw, 72, s.tile, r=14)
             s.text(cx + 14, ty + 24, k, 12, fg=dim, mono=True, ls=0.5)
-            s.text(cx + 14, ty + 54, v, 24, 800)
+            s.text(cx + 14, ty + 54, v, min(24, fit_size(v, 24, tw - 28)), 800)
     ry = ty + 108
     if a["rules"]:
         s.text(PAD, ry, "HOW YOUR AI SHOULD WORK WITH YOU", 12, fg=dim, mono=True, ls=0.5)
@@ -630,7 +630,7 @@ def share_slide(x: dict, n: int, total: int) -> Slide:
              ("TOKENS", num(x["tokens"])),
              ("STREAK", f"{x['longest_streak']} days") if p["days"] != 1 else ("LONGEST", dur(x["longest_session_minutes"])),
              ("ACTIVE DAYS", num(x["active_days"])), ("LIMITS HIT", f"{x['limits']['hits']}×"),
-             ("PUSHBACK", _pct(st["pushback_rate"])),
+             ("TOOLS", str(len(x["tools"]))),
              ("TYPICAL PROMPT", f"{st['median_words']:.0f} words" if st["median_words"] else "—")]
     cw = iw / 3
     for i, (k, v) in enumerate(cells):
@@ -654,7 +654,7 @@ def share_slide(x: dict, n: int, total: int) -> Slide:
         fact += f" Top model: {x['top_model']}."
     s.para(ix, ly + 150, fact.strip(), 17, iw, lh=1.35, max_lines=3)
     s.text(ix, H - 62, "uvx vibewrapped", 11, fg=grey, mono=True)
-    s.text(ix + iw, H - 62, REPO, 11, fg=grey, mono=True, anchor="end")
+    s.text(ix + iw, H - 62, SITE, 11, fg=grey, mono=True, anchor="end")
     return s
 
 
@@ -1107,7 +1107,7 @@ def share_text(x: dict) -> str:
     line += f", and I hit the usage limit {hits}×." if hits else "."
     if x["style"]["enough_data"]:
         line += f" Apparently I'm {x['archetype']['title']}."
-    return f"{line}\n\nMade with vibewrapped: https://{REPO} #vibewrapped"
+    return f"{line}\n\nMade with vibewrapped: https://{SITE} #vibewrapped"
 
 
 def write(x: dict, out: Path) -> dict:
