@@ -37,6 +37,12 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - The character card ends with three lines on how to work with you, `vibewrapped wrapped` prints that card
   and points to `vibewrapped human`, and cards and slides link to vibewrapped.alt8.app.
 - A story made with `--demo` is saved apart from your own.
+- Pushback detection looks for words aimed at the reply ("you forgot", "that's not what", "undo that", an
+  opening "no,") where it used to match a word anywhere, so "add a stop button", "never log passwords" and
+  "implement undo" no longer count, and text in quotes is ignored. On labelled made-up prompts written after
+  the change, 71% of what it flags is pushback (was 47%) and it finds 60% of it (was 35%):
+  `tests/pushback.tsv`, scored by `uv run scripts/pushback.py`. Your index is rebuilt once to apply it, so
+  the pushback numbers in `friction` will change.
 - `--year` is now a calendar year: this year so far, or the one you name (`--year 2025`). It used to mean the
   last 365 days while the wrapped slides called that "2026". `--days 365` still gives the rolling year, named
   "365 days". `vibewrapped wrapped` and `vibewrapped card` cover the calendar year by default (in January, the

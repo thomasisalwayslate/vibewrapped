@@ -54,6 +54,23 @@ class Helpers(unittest.TestCase):
         for t in no:
             self.assertIsNone(pushback_trigger(t), t)
 
+    def test_pushback_scores(self):
+        """Labelled made-up prompts. The first section is what the patterns were tuned on; the held-out one was
+        written afterwards and is the honest score. These floors only stop it getting worse."""
+        sections, name = {"tuned": []}, "tuned"
+        for line in (Path(__file__).parent / "pushback.tsv").read_text(encoding="utf-8").splitlines():
+            if line.startswith("# ---"):
+                name = line[5:].split(":")[0].strip()
+                sections[name] = []
+            elif line[:2] in ("1\t", "0\t"):
+                sections[name].append((line[0] == "1", bool(pushback_trigger(line[2:]))))
+        for name, (precision, recall) in {"tuned": (0.9, 0.95), "held out": (0.65, 0.55)}.items():
+            rows = sections[name]
+            self.assertGreaterEqual(len(rows), 40)
+            tp = sum(a and b for a, b in rows)
+            self.assertGreaterEqual(tp / sum(b for _, b in rows), precision, name)
+            self.assertGreaterEqual(tp / sum(a for a, _ in rows), recall, name)
+
     def test_limits_and_errors(self):
         self.assertEqual(limit_window("You've hit your session limit · resets 6pm"), "5h")
         self.assertEqual(limit_window("You've hit your 5-hour limit · resets 3pm · out of usage credits"), "5h")

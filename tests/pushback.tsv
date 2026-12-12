@@ -1,0 +1,174 @@
+# Made-up prompts, each one typed after an AI reply, labelled by hand: 1 = the person objects to or corrects
+# the reply, 0 = they don't (a new task, a question, a rule for the work, a thank you). Written before the
+# patterns were tuned and kept deliberately awkward. It guards against regressions; it does not prove how the
+# detector does on your history (scripts/pushback.py sample does that, on your computer).
+1	no, that's not what I asked for
+1	nope, wrong file
+1	that's wrong, the endpoint is /v2/users
+1	I said keep the old API
+1	I told you not to touch the tests
+1	why did you delete the migration?
+1	undo that
+1	revert the last change, it broke the build
+1	stop, you're editing the wrong repo
+1	don't add a new dependency for that
+1	this is not what I meant
+1	it's still broken
+1	still doesn't work
+1	you forgot the mobile layout
+1	you missed the second point
+1	you ignored my instruction about commits
+1	you keep adding comments, remove them
+1	again? I already fixed that
+1	that's not right, the total should be 42
+1	wait, that's the production database
+1	hold on, why are there two config files now
+1	no no no, put it back
+1	roll back to the previous version
+1	incorrect, the date format is ISO
+1	that isn't what the spec says
+1	you didn't run the tests
+1	I never asked for a refactor
+1	too much, keep it simple
+1	this is way too long, shorten it
+1	you changed the wrong function
+1	hmm that broke the login page
+1	the button is still misaligned
+1	not like that, use the existing helper
+1	I asked for a table, not a list
+1	you overcomplicated this
+1	nah, simpler
+1	that's the opposite of what I wanted
+1	it doesn't work, same error as before
+1	why would you remove the error handling
+1	please stop adding emojis
+1	you were supposed to ask before pushing
+1	wrong branch
+1	no. read the file first
+1	that's not true, check the docs
+1	you broke the build
+1	nope still failing
+1	this isn't working either
+1	you did not follow the style guide
+1	I already said no new files
+1	put it back the way it was
+1	what? I didn't ask you to rename anything
+1	that's worse than before
+1	No, the other one
+1	you misunderstood, I meant the staging server
+1	bad idea, don't do that
+1	that makes no sense
+1	it's the same bug again
+1	you got the wrong idea, I only wanted the header changed
+1	come on, the tests were passing before your change
+1	this is not correct
+0	add a stop button to the player
+0	don't forget to update the changelog when you're done
+0	make sure we never log passwords
+0	write a function that counts the wrong answers in a quiz
+0	why do you think the build is slow?
+0	I'm still not sure which database to use, what do you recommend?
+0	can you check if the server is still there after a reboot
+0	implement undo and redo for the editor
+0	add a revert button to the settings page
+0	no problem, go ahead
+0	wait for the deploy to finish, then run the smoke test
+0	I asked the team and they prefer option B, go with that
+0	I said yes to the client so let's ship it today
+0	roll back the migration on staging, then run it again with the new column
+0	stop the dev server and start it again on port 4000
+0	do not commit yet, I want to review first
+0	the user should not be able to submit twice
+0	next task: a CSV export. don't use any external libraries for it
+0	what happens if the token is incorrect?
+0	show an error when the password is wrong
+0	this is not urgent, do it after the tests
+0	it's not a big change, just rename the variable
+0	you didn't need to ask, thanks, looks great
+0	explain why we do not need a lock here
+0	I don't know which one is better, you pick
+0	I don't think we need caching yet
+0	write tests for the case where the file is missing
+0	is that still true in Swift 6?
+0	let's never store the key in the repo, add it to .gitignore
+0	no need for a database, a JSON file is fine
+0	the empty state says "that's not what we found", change that copy to something friendlier
+0	you keep the state in a reducer, can you walk me through it?
+0	when the timer stops, play a sound
+0	after you revert the feature flag in the config, deploy to preview
+0	I told you about the launch date yesterday, can you draft the announcement now?
+0	add a "still there?" prompt after 10 minutes of inactivity
+0	yes
+0	looks good, commit it
+0	continue
+0	great, now do the same for the settings page
+0	ok next: the footer
+0	thanks! one more thing, add a dark mode toggle
+0	why are you using a class here instead of a struct? just curious
+0	how do I undo a git commit?
+0	no worries. now add pagination
+0	what is wrong with this query? it returns duplicates
+0	the tests still pass, nice. now update the docs
+0	hold on to the old endpoint for one more release, then delete it
+0	Wait until the user confirms, then delete the row
+0	don't worry about the styling for now, just get the data flowing
+0	stop words should be removed before indexing
+0	I asked you earlier about pricing, can you summarise the options again
+0	can you put it back on the roadmap as a TODO
+0	this is not a bug in our code, it's upstream. add a workaround
+0	is it not possible to do this without a migration?
+0	we do not support IE, remove the polyfills
+0	please review this PR and tell me what's incorrect
+0	run the build again?
+0	the file says "do not edit" at the top, keep that header
+0	can you stop the animation when the tab is hidden
+0	No. 3 in the list should be bold
+0	write a migration that reverts the column rename
+0	perfect. next, the user should never see a raw error, show a friendly message
+0	which of these is wrong: the test or the code?
+0	nice, that works. you didn't break anything
+0	why did you choose Postgres over SQLite? asking so I can explain it to the team
+0	make the stop icon red
+0	add a rule: never deploy on Fridays
+# --- held out: written after the patterns were tuned on the lines above, and scored without tuning to them.
+# The scores here are the honest ones. Add lines; do not tune the patterns to make these pass.
+1	that's not what I wanted at all
+1	ugh, you removed my comments
+1	no! keep the original names
+1	ok but you skipped step 2
+1	this looks wrong on mobile
+1	hmm, not quite. the spacing is off
+1	actually that's incorrect, we use UTC
+1	nope. try again
+1	I meant the other file
+1	you're overthinking this
+1	the tests are failing now
+1	that didn't fix it
+1	same thing, nothing changed
+1	please don't rewrite the whole file, just fix the bug
+1	why is there a new folder? I didn't want that
+1	you deleted my function
+1	it was fine before, change it back
+1	that's too verbose
+1	wrong. the port is 3000
+1	can you not add comments everywhere
+0	cool. now add tests for the parser
+0	what's the difference between undo and revert in git?
+0	the client said no to the redesign, so keep the current layout
+0	add validation so users can't enter a wrong date
+0	I already asked legal, we're fine to use that font
+0	is the deploy still running?
+0	make the error say "that didn't work, try again"
+0	we shouldn't block the main thread, move it to a worker
+0	stop tracking node_modules in git
+0	when you're done, don't forget the README
+0	wait, before that, can you also bump the version
+0	can you explain what broke in the last release?
+0	what did you change in that commit?
+0	it doesn't work on Windows yet, add support
+0	no rush on this one
+0	the label is too long for the button, truncate it with an ellipsis
+0	nice. one thing I didn't mention: it also needs dark mode
+0	let's revert to npm 9 on CI
+0	you missed nothing, ship it
+0	how would you do this differently?

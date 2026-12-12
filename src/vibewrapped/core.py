@@ -216,19 +216,46 @@ def _git_top(path: str) -> str | None:
 # ---------------------------------------------------------------- pushback
 
 # English keyword heuristics. They miss things and sometimes fire wrongly; they are a signal, not a verdict.
+# Each pattern looks for words aimed at the reply ("you forgot", "that's not what", "undo that", an opening
+# "no,"), not for a word that also turns up in ordinary instructions ("add a stop button", "never log
+# passwords", "implement undo"). tests/pushback.tsv holds labelled examples and the scores to keep.
+_OPEN = r"^\s*(?:(?:hm+|ok|okay|uh|um|oh|please|and|but|so)\b[\s,.!]*)?"  # what may come before the first real word
 PUSHBACK = [
-    ("no", re.compile(r"^\s*(no|nope|nah|wait|hold on)\b[\s,.!:]")),
-    ("that's wrong", re.compile(r"\bthat'?s (wrong|not (right|it|true|correct|what))|\b(wrong|incorrect)\b")),
-    ("i said", re.compile(r"\bi (said|told you|asked( you)?|already said)\b")),
-    ("why did you", re.compile(r"\bwhy (did|would|are|do) you\b")),
-    ("undo", re.compile(r"\b(undo|revert|roll ?back|put it back)\b")),
-    ("stop", re.compile(r"\bstop\b(?! (if|before|when|after|at|once|there|here|and (wait|report|ask)))")),
-    ("don't", re.compile(r"^.{0,120}?\b(don'?t|do not|never)\b(?! (know|understand|think|get|mind|care|really))", re.S)),
+    ("no", re.compile(_OPEN + r"(?:(?:no|nope|nah)\b(?![.]\s*\d)(?! (?:problem|worries|need|rush|idea|issue|more|longer)\b)[\s,.!:]"
+                              r"|(?:wait|hold on|come on|seriously|ugh|what\?)(?:[,.!?:]|\s*$))")),
+    ("that's wrong", re.compile(r"\b(?:that|this|it)(?:'?s| is| was| looks) (?:wrong|incorrect|worse|broken)\b"
+                                r"|\bthat'?s not (?:right|it|true|correct|what)\b"
+                                r"|^\s*(?:wrong|incorrect)\b|\byou\b[^.?!\n]{0,40}\bthe wrong\b")),
+    ("i said", re.compile(r"\bi (?:already |just |specifically |explicitly |clearly |literally )?(?:said|told you)\b"
+                          r"(?! (?:yes|ok|okay|sure|about|that i|i|we|they)\b)"
+                          r"|\bi (?:already |just |specifically |only )?asked (?:for|to|you to|you not to|that)\b"
+                          r"|\bi (?:never|didn'?t|did not) (?:ask|asked|say|said|tell|told|want|wanted|mean|meant)\b")),
+    ("why did you", re.compile(r"\bwhy (?:did|would|are) you\b")),
+    ("undo", re.compile(_OPEN + r"(?:undo|revert|roll ?back|put (?:it|that|them|everything) back)\b"
+                                r"|\b(?:undo|revert) (?:that|this|it|your|the last|the change|those)\b"
+                                r"|\bput (?:it|that|them|everything) back\b(?! (?:on|in|into|onto) )")),
+    ("stop", re.compile(_OPEN + r"stop\b(?! (?:the|a|an|words?|button|icon|if|before|when|after|at|once|there|here|"
+                                r"and (?:wait|report|ask))\b)"
+                                r"|\bstop (?!\w+ing (?:the|a) \w+ (?:when|if|after|once)\b)\w+ing\b")),
+    ("don't", re.compile(r"^[^.!?\n]{0,20}?\b(?:don'?t|do not)\b"
+                         r"(?! (?:know|understand|think|get|mind|care|really|forget|worry|need|have|want|see|like|support)\b)")),
     # "this is not a once in a lifetime event" is an explanation: only "not" about the reply itself counts
-    ("not what i", re.compile(r"\bnot what i\b|\b(that'?s|that is|this is|it'?s|it is) not "
-                              r"(what|how|right|correct|true|it|working|good|ok|okay|the (same|point|issue|problem))\b")),
-    ("still", re.compile(r"\bstill (not|doesn'?t|isn'?t|broken|wrong|the same|there)\b|\bagain\?")),
-    ("you forgot", re.compile(r"\byou (forgot|missed|ignored|didn'?t|did not|keep)\b")),
+    ("not what i", re.compile(r"\b(?:not|opposite of) what i\b"
+                              r"|\b(?:that|this|it)(?:'?s not| is not| isn'?t| was not| wasn'?t) "
+                              r"(?:what|how|right|correct|true|it|working|good|ok|okay|the (?:same|point|issue|problem))\b"
+                              r"|" + _OPEN + r"not (?:like )?(?:that|this|quite|really)\b"
+                              r"|\bmakes? no sense\b")),
+    ("still", re.compile(r"\bstill (?:not (?:working|fixed|right|showing|done|there)|doesn'?t|isn'?t|broken|wrong|the same|"
+                         r"failing|missing)\b"
+                         r"|\b(?:is|are|it'?s|that'?s) still\b(?! (?:there|true|valid|needed|possible|ok|okay|fine|good|"
+                         r"running|up|open|pending|in|the|a|an|on)\b)"
+                         r"|^\s*again\?|\b(?:the )?same (?:error|bug|problem|issue|result|mistake)\b"
+                         r"|\b(?:it|that|this) (?:doesn'?t|does not|didn'?t|did not) work\b")),
+    ("you forgot", re.compile(r"\byou (?:forgot|missed|ignored|skipped|broke|misunderstood|misread|overcomplicated|"
+                              r"were supposed to|keep \w+ing)\b"
+                              r"|\byou (?:didn'?t|did not)\b(?! (?:need|have to|break)\b)"
+                              r"|\b(?:that|this|it) broke\b")),
+    ("too much", re.compile(r"^[^.!?\n]{0,25}\btoo (?:much|many|long|big|complex|complicated|verbose|wordy)\b")),
 ]
 
 THEMES = [
@@ -262,10 +289,14 @@ def request_part(text: str) -> str:
     return PASTED_RX.sub(" ", text).strip()
 
 
+QUOTED_RX = re.compile(r'"[^"\n]{0,200}"|“[^”\n]{0,200}”|`[^`\n]{0,200}`')
+
+
 def pushback_trigger(text: str) -> str | None:
     if text.lstrip().startswith(NOT_TYPED_PREFIXES):
         return None
     t = request_part(text).lower().replace("’", "'")
+    t = QUOTED_RX.sub(" ", t)  # words in quotes are material (copy, a label, an error), not the person's stance
     if len(t) > 600:  # in long briefs, pushback shows up in the opening lines
         t = t[:200]
     for name, rx in PUSHBACK:

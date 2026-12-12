@@ -255,8 +255,12 @@ archived sessions.
 - **Hours at the keys**: every message you typed is credited with the time since your previous
   one (in any tool), capped at 15 minutes. Parallel sessions don't double count, and an hour
   of letting an agent run counts only up to when you last typed.
-- **Pushback** is English keyword matching ("no", "that's wrong", "I said", "undo", "you forgot",
-  …). It misses some and catches false ones; treat it as a signal. Themes count pushback only:
+- **Pushback** is English keyword matching ("no,", "that's wrong", "I said", "undo that", "you
+  forgot", …). It misses some and catches false ones; treat it as a signal. On made-up prompts
+  written to trip it up, about 7 in 10 of the prompts it flags are pushback and it finds about 6 in
+  10 ([the examples](tests/pushback.tsv); `uv run scripts/pushback.py` scores them, and
+  `uv run scripts/pushback.py sample` lets you check it on your own history). That is why pushback
+  appears in `vibewrapped friction` and never on a card or a slide. Themes count pushback only:
   what you typed after stopping a turn is counted apart.
 - **Limit hits** come from the limit messages Claude Code and OpenCode log, and from Codex
   windows reaching 100%. **Time until back** is the gap to your next typed message, capped at

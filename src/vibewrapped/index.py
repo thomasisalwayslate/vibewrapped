@@ -21,7 +21,7 @@ from .config import Config, data_dir, keep_private
 from .core import iso
 from .sources import Ctx, all_sources
 
-SCHEMA_VERSION = "2"
+SCHEMA_VERSION = "3"  # 3: pushback patterns changed, so an older index is rebuilt
 
 SCHEMA = """
 CREATE TABLE sessions (
