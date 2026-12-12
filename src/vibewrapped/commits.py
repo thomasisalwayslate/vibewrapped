@@ -1,24 +1,33 @@
 """Your commit messages, read with `git log` in the projects you worked on with AI.
 
-Local and read-only: it runs git (when it is installed) in the folders your sessions took place in,
-keeps the commits made with your git email, and never contacts GitHub or any other server. A commit
-counts as written by an AI when its message is in a `git commit` an AI ran in one of your sessions,
-or when it carries an AI's Co-authored-by or "Generated with" line.
+Read-only. It runs git (when it is installed) in the folders your sessions took place in and keeps the
+commits made with your git email, or with any GitHub no-reply address of the same account (so a renamed
+account still counts). It stays offline unless you pass `--github`: then it also asks GitHub, through the
+`gh` command you are signed in to, for your commits in repositories that are not on this computer.
+
+Who typed a commit message cannot be known. What can: an AI ran the commit when its time falls inside a
+git command an AI ran in one of your sessions, when its message is in such a command, or when it carries
+an AI's Co-authored-by or "Generated with" line. That is a floor ("at least"); the rest are not called yours.
 """
 
 from __future__ import annotations
 
+import bisect
+import json
 import re
 import shutil
 import subprocess
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 from statistics import median
 
 from . import insights, profile
 
-MAX_REPOS = 40
-MAX_PER_REPO = 400
+MAX_REPOS = 80
+MAX_PER_REPO = 5000
+GITHUB_PAGES = 10  # GitHub's search gives at most 1,000 results: the newest ten pages of 100
+NOREPLY = re.compile(r"^(\d+)\+[^@]+@users\.noreply\.github\.com$")
 AI_LINE = re.compile(r"^(co-authored-by:.*\b(claude|codex|copilot|cursor|gemini|anthropic|openai|aider|devin|jules)\b"
                      r"|.*generated with.*\b(claude|codex|cursor|copilot|gemini)\b)", re.I | re.M)
 PREFIX = re.compile(r"^([a-z]+)(\([^)]*\))?!?:\s*")
@@ -69,14 +78,35 @@ def repositories(sc: insights.Scope) -> dict[str, Path]:
     return {name: root for root, name in seen.items()}
 
 
-def _emails(roots: list[Path]) -> set[str]:
+def _identity(roots: list[Path], github_id: str | None = None) -> tuple[set[str], set[str]]:
+    """Your git emails, and the numeric ids of your GitHub no-reply addresses (the id survives a rename)."""
     found = {(_git(["config", "--global", "--get", "user.email"]) or "").strip().lower()}
     for root in roots:
         found.add((_git(["config", "--get", "user.email"], root) or "").strip().lower())
-    return {e for e in found if e}
+    emails = {e for e in found if e}
+    ids = {m.group(1) for e in emails if (m := NOREPLY.match(e))}
+    return emails, ids | ({github_id} if github_id else set())
 
 
-def _log(root: Path, project: str, since: str | None, emails: set[str]) -> list[dict]:
+def _mine(email: str, who: tuple[set[str], set[str]]) -> bool:
+    email = email.lower()
+    m = NOREPLY.match(email)
+    return email in who[0] or bool(m and m.group(1) in who[1])
+
+
+def _when(iso: str) -> float | None:
+    try:
+        return datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def _commit(sha: str, project: str, date: str, message: str) -> dict:
+    subject, _, body = message.strip().partition("\n")
+    return {"sha": sha, "project": project, "date": date, "t": _when(date), "subject": subject.strip(), "body": body.strip()}
+
+
+def _log(root: Path, project: str, since: str | None, who: tuple[set[str], set[str]]) -> list[dict]:
     args = ["log", "--no-merges", f"-n{MAX_PER_REPO}", "--format=%H%x1f%aI%x1f%ae%x1f%B%x1e"]
     if since:
         args.append(f"--since={since}")
@@ -84,38 +114,93 @@ def _log(root: Path, project: str, since: str | None, emails: set[str]) -> list[
     items = []
     for rec in out.split("\x1e"):
         parts = rec.strip("\n").split("\x1f")
-        if len(parts) != 4 or parts[2].lower() not in emails:
-            continue
-        message = parts[3].strip()
-        subject, _, body = message.partition("\n")
-        items.append({"project": project, "date": parts[1], "subject": subject.strip(), "body": body.strip()})
+        if len(parts) == 4 and _mine(parts[2], who):
+            items.append(_commit(parts[0], project, parts[1], parts[3]))
     return items
+
+
+def _gh(args: list[str]) -> str | None:
+    try:
+        r = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def github(since: str | None = None) -> dict:
+    """Your commits as GitHub knows them (default branches), newest first: only run when you pass --github."""
+    if not shutil.which("gh"):
+        return {"error": "the GitHub command (gh) is not installed"}
+    try:
+        me = json.loads(_gh(["api", "user"]) or "")
+    except ValueError:
+        return {"error": "gh is not signed in: run `gh auth login`"}
+    query = f"author:{me['login']}" + (f" author-date:>={since[:10]}" if since else "")
+    found, total = [], 0
+    for page in range(1, GITHUB_PAGES + 1):
+        raw = _gh(["api", "-X", "GET", "search/commits", "-f", f"q={query}", "-f", "sort=author-date", "-f", "order=desc",
+                   "-f", "per_page=100", "-f", f"page={page}"])
+        try:
+            data = json.loads(raw or "")
+        except ValueError:
+            break
+        total = data.get("total_count", total)
+        rows = data.get("items") or []
+        for it in rows:
+            c = it.get("commit") or {}
+            if len(it.get("parents") or []) > 1:
+                continue  # a merge
+            found.append(_commit(it.get("sha", ""), (it.get("repository") or {}).get("name", "github"),
+                                 (c.get("author") or {}).get("date", ""), c.get("message", "")))
+        if len(rows) < 100:
+            break
+    return {"login": me["login"], "id": str(me.get("id", "")), "total": total, "commits": found}
 
 
 def _flat(text: str) -> str:
     return " ".join(re.sub(r"[\"'`\\]", "", text.replace("⏎", " ")).lower().split())
 
 
-def _ai_commands(sc: insights.Scope) -> str:
-    """Every `git commit` an AI ran in your sessions, as one lowercase string to look messages up in."""
-    rows = sc.q("SELECT t.command FROM tool_calls t WHERE t.command LIKE '%git commit%'")
-    return "\n".join(_flat(r["command"]) for r in rows if r["command"])
+def _ai_runs(sc: insights.Scope) -> tuple[list[tuple[float, float]], str]:
+    """When an AI ran a git command in your sessions (start, end), and the text of every `git commit` it ran."""
+    spans, text = [], []
+    for r in sc.q("SELECT t.timestamp, t.duration_s, t.command FROM tool_calls t WHERE t.command LIKE '%git %'"):
+        start = _when(r["timestamp"] or "")
+        if start is not None:
+            spans.append((start, start + min(r["duration_s"] or 120, 1800)))
+        if "git commit" in r["command"]:
+            text.append(_flat(r["command"]))
+    return sorted(spans), "\n".join(text)
 
 
-def collect(sc: insights.Scope) -> dict | None:
-    if not shutil.which("git"):
-        return None
-    repos = repositories(sc)
-    emails = _emails(list(repos.values())) if repos else set()
-    if not emails:
-        return None
-    since = sc.start.isoformat() if sc.start else None
-    items = [c for name, root in repos.items() for c in _log(root, name, since, emails)]
-    ran = _ai_commands(sc)
+def _mark(items: list[dict], sc: insights.Scope) -> None:
+    """Set `ai` on each commit: True when an AI ran it, as far as your sessions show."""
+    spans, ran = _ai_runs(sc)
+    starts = [a for a, _ in spans]
     for c in items:
-        s = _flat(c["subject"])
-        c["ai"] = bool(AI_LINE.search(c["body"])) or (len(s) >= 12 and s in ran)
-    return summarize(items)
+        s, t = _flat(c["subject"]), c.get("t")
+        timed = False
+        if t is not None:
+            i = bisect.bisect_right(starts, t + 3)
+            timed = any(end >= t - 3 for _, end in spans[max(0, i - 40):i])
+        c["ai"] = timed or bool(AI_LINE.search(c["body"])) or (len(s) >= 12 and s in ran)
+
+
+def collect(sc: insights.Scope, use_github: bool = False) -> dict | None:
+    repos = repositories(sc) if shutil.which("git") else {}
+    since = sc.start.isoformat() if sc.start else None
+    hub = github(since) if use_github else None
+    who = _identity(list(repos.values()), (hub or {}).get("id"))
+    items = [c for name, root in repos.items() for c in _log(root, name, since, who)] if who[0] or who[1] else []
+    here = {c["sha"] for c in items}
+    extra = [c for c in (hub or {}).get("commits", []) if c["sha"] not in here]
+    items += extra
+    _mark(items, sc)
+    out = summarize(items)
+    if out and hub:
+        out["github"] = ({"error": hub["error"]} if "error" in hub else
+                         {"login": hub["login"], "total": hub["total"], "read": len(hub["commits"]), "added": len(extra)})
+    return out
 
 
 def counts(sc: insights.Scope) -> dict[str, int]:
@@ -123,9 +208,9 @@ def counts(sc: insights.Scope) -> dict[str, int]:
     if not shutil.which("git"):
         return {}
     repos = repositories(sc)
-    emails = _emails(list(repos.values())) if repos else set()
+    who = _identity(list(repos.values()))
     since = sc.start.isoformat() if sc.start else None
-    return {name: len(_log(root, name, since, emails)) for name, root in repos.items()} if emails else {}
+    return {name: len(_log(root, name, since, who)) for name, root in repos.items()} if who[0] or who[1] else {}
 
 
 def _first_word(subject: str) -> str:
@@ -147,7 +232,7 @@ def _mood(word: str) -> str:
     return "other"
 
 
-MOODS = {"imperative": "a verb, like Add or Fix", "past": "a past tense, like Added or Fixed",
+MOODS = {"imperative": "a verb, like Add or Fix", "describe": "what changed, like The menu opens on…", "past": "a past tense, like Added or Fixed",
          "present": "a verb ending in s, like Adds or Fixes", "gerund": "an -ing verb, like Adding or Fixing",
          "other": "no verb in particular"}
 
@@ -160,11 +245,11 @@ def _language(text: str) -> str | None:
 
 
 def summarize(items: list[dict]) -> dict | None:
-    """How the commit messages read: length, mood, capitals, prefixes, bodies, language, and who wrote them."""
+    """How the commit messages read: length, mood, capitals, prefixes, bodies, language, and how many an AI ran."""
     if len(items) < 5:
         return None
-    yours = [c for c in items if not c.get("ai")]
-    basis = yours if len(yours) >= 10 else items
+    basis = items
+    by_ai = sum(bool(c.get("ai")) for c in items)
     subjects = [c["subject"] for c in basis if c["subject"]]
     if not subjects:
         return None
@@ -183,9 +268,7 @@ def summarize(items: list[dict]) -> dict | None:
         if len(examples) == 3:
             break
     return {
-        "count": len(items), "yours": len(yours), "by_ai": len(items) - len(yours),
-        "ai_share": (len(items) - len(yours)) / len(items),
-        "measured": "yours" if basis is yours else "all",
+        "count": len(items), "by_ai": by_ai, "unmatched": len(items) - by_ai, "ai_share": by_ai / len(items),
         "repos": len({c["project"] for c in items}),
         "median_chars": round(median(len(s) for s in subjects)),
         "median_words": round(median(len(s.split()) for s in subjects)),
@@ -239,7 +322,9 @@ def rule(c: dict) -> dict:
         parts.append("in the language the repository already uses")
     if c["trailer_share"] < 0.05:
         parts.append("and no Co-authored-by or “Generated with” line")
-    text = "Write commit messages like mine: " + ", ".join(parts) + "."
-    whose = "my own" if c["measured"] == "yours" else "the"
-    return {"rule": text, "why": f"from {whose} {c['yours'] if c['measured'] == 'yours' else c['count']} commits "
-                                 f"in {c['repos']} repositor{'ies' if c['repos'] != 1 else 'y'}"}
+    text = ("Commit messages are written in my voice too, so the rules above come first. Keep the shape my "
+            "repositories already use: " + ", ".join(parts) + ".")
+    why = f"that is how {c['count']:,} commits in {c['repos']} repositor{'ies' if c['repos'] != 1 else 'y'} read"
+    if c["ai_share"] >= 0.05:
+        why += f"; an AI ran at least {c['ai_share']:.0%} of them"
+    return {"rule": text, "why": why}

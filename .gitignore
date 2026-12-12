@@ -5,7 +5,6 @@ dist/
 *.db
 *.db.building
 .ruff_cache/
-site/example/
 site/brand/
 site/media/
 site/shots/

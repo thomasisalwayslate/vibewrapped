@@ -9,10 +9,12 @@ last number, a new feature the middle one, and a change that breaks how you use 
 ### Added
 
 - Commit messages in your voice: `vibewrapped voice` reads `git log` in the projects your sessions
-  took place in, keeps the commits made with your git email, and measures how they read (first-line
-  length, how they start, capitals, full stops, prefixes, bodies). `voice.md` gets a rule so agents
-  commit the way you do. Commits an AI ran in your sessions are counted apart. Nothing comes from
-  GitHub, and nothing leaves your computer.
+  took place in, keeps the commits made with your git email (a renamed GitHub account still counts),
+  and measures how they read (first-line length, how they start, capitals, full stops, prefixes,
+  bodies). `voice.md` gets a rule: commit messages follow your voice, in the shape your repositories
+  already use. It says how many an AI ran ("at least 57%") and never calls the rest yours.
+- `vibewrapped voice --github` also asks GitHub, through the `gh` command you're signed in to, for
+  your commits that aren't on this computer. It is the only option that goes online.
 - `vibewrapped projects` shows your commits per project.
 - A logo: the half-block wordmark from the terminal, and a pixel V icon, in `design/brand/`.
 
@@ -26,6 +28,13 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - The new identity: plain black, with sage, mist, lilac and apricot, in the terminal, the wrapped
   slides, the website and the screenshots.
 - `--demo` is no longer listed: it is made-up data for tests and screenshots.
+- Wrapped slides, images and videos no longer show a "1 / 7" counter.
+
+### Fixed
+
+- "Since last month" could say you push back more with a smaller number next to it ("more: 10 times
+  this month, 14 the month before"), because it compares per prompt. When the months differ that
+  much in size, it now shows the prompts too.
 
 ## [0.3.0] - 2026-12-11
 

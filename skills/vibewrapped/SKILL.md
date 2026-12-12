@@ -22,7 +22,7 @@ Always name a command: plain `vibewrapped` in a terminal opens an interactive ap
 | `vibewrapped friction --json` | pushback rate, correction themes with examples, failing commands |
 | `vibewrapped projects --json` | hours, sessions and `commits` (the user's own, from local `git log`) per project |
 | `vibewrapped profile --json` | working-style signals, suggested adaptations, and `changes`: what moved in the last 30 days against the 30 before |
-| `vibewrapped voice --json [--samples <folder>] [--examples]` | how the user writes: habits, writing corrections, words they never use, do/don't rules, and `commits`: how their commit messages read |
+| `vibewrapped voice --json [--samples <folder>] [--examples] [--github]` | how the user writes: habits, writing corrections, words they never use, do/don't rules, and `commits`: how their commit messages read |
 | `vibewrapped wrapped [--today \| --week \| --month \| --year] --no-open --png [--video [square\|wide]] --json` | story slides as SVG/PNG, an animated MP4 with `--video`, and a page to play, save and share them; JSON gives the file paths and the numbers on each slide |
 | `vibewrapped card [--style wrapped\|character\|receipt\|tiles\|heatmap\|compact\|all]` | a shareable card with no project names or message text; show it as is (no `--json`) |
 | `vibewrapped sql "<SELECT …>" --json` | anything else (read-only); tables below |
@@ -111,10 +111,12 @@ already says to follow it for anything that goes out in their name.
 4. When you draft something in their name, read `voice.md` first: follow the do/don't lines,
    match the "To people" column when there is one, and never use a word from "Words I never use".
    Show the draft; never send or post it for them.
-5. Commit messages: follow the "Commit messages" rule in `voice.md` (length of the first line, how it
-   starts, capitals, full stop, prefix, body). It comes from the user's own commits, read with
-   `git log` in their project folders; commits an AI ran in their sessions are counted apart. A
-   repo's own convention (`AGENTS.md`, `CONTRIBUTING.md`) wins over it.
+5. Commit messages: the user's voice comes first, then the shape in the "Commit messages" rule of
+   `voice.md` (length of the first line, prefix, capitals, full stop, body). That shape is how their
+   repositories read, from `git log` in their project folders; many of those commits were run by an
+   AI, so never tell the user they wrote them. A repo's own convention (`AGENTS.md`,
+   `CONTRIBUTING.md`) wins. `--github` goes online to ask GitHub for their commits through `gh`:
+   pass it only when the user asks for it.
 
 ## Other uses
 

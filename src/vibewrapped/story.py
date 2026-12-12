@@ -219,7 +219,6 @@ class Slide:
         self.y = 0.0
         with self.anim("base"):
             self.parts += ['<g shape-rendering="crispEdges">', *brand.rects("vibewrapped", PAD, 64, 2.9, 5), "</g>"]
-            self.text(W - PAD, 78, f"{n} / {total}", 15, fg=MUTED, mono=True, anchor="end")
 
     @contextmanager
     def anim(self, kind: str, each: bool = False):
@@ -919,7 +918,7 @@ function frame(ctx, scenes, tl, t) {
   const gap = 8, bw = (W - 64 - gap * (n - 1)) / n;  // story progress bars
   for (let j = 0; j < n; j++) {
     const done = j < i ? 1 : j > i ? 0 : clamp(u / scenes[i].dur);
-    const ink = light(scenes[i].bg) ? '29,38,32' : '236,238,230';
+    const ink = light(scenes[i].bg) ? '0,0,0' : '242,242,242';
     ctx.fillStyle = `rgba(${ink},0.25)`; ctx.fillRect(32 + j * (bw + gap), 28, bw, 6);
     ctx.fillStyle = `rgba(${ink},0.92)`; ctx.fillRect(32 + j * (bw + gap), 28, bw * done, 6);
   }
@@ -933,7 +932,7 @@ const spring = t => t >= 1 ? 1 : 1 - Math.exp(-7 * t) * Math.cos(10 * t);
 const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const light = h => { const [r, g, b] = rgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 140; };
 const tint = (a, b, k) => {
-  const x = rgb(a), y = rgb(b), base = [29, 38, 32];
+  const x = rgb(a), y = rgb(b), base = [32, 32, 32];
   return 'rgb(' + base.map((v, c) => Math.round(v + 0.22 * ((x[c] + (y[c] - x[c]) * k) - v))).join(',') + ')';
 };
 function frameCarousel(ctx, scenes, tl, t) {
@@ -953,21 +952,21 @@ function frameCarousel(ctx, scenes, tl, t) {
     ctx.clip();
     drawScene(ctx, scenes[j], j < i ? 99 : j === i ? u : 0, 0);
     const dim = Math.min(0.62, Math.abs(j - pos) * 0.62);
-    if (dim > 0.01) { ctx.fillStyle = `rgba(29,38,32,${dim})`; ctx.fillRect(0, 0, DW, DH); }
+    if (dim > 0.01) { ctx.fillStyle = `rgba(32,32,32,${dim})`; ctx.fillRect(0, 0, DW, DH); }
     ctx.restore();
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const bx = cw / 2 - cardW / 2, gp = 6, bw = (cardW - gp * (n - 1)) / n, by = top - ch * 0.035;
   for (let j = 0; j < n; j++) {
     const done = j < i ? 1 : j > i ? 0 : clamp(u / scenes[i].dur);
-    ctx.fillStyle = 'rgba(236,238,230,0.25)'; ctx.fillRect(bx + j * (bw + gp), by, bw, 5);
-    ctx.fillStyle = 'rgba(236,238,230,0.92)'; ctx.fillRect(bx + j * (bw + gp), by, bw * done, 5);
+    ctx.fillStyle = 'rgba(242,242,242,0.25)'; ctx.fillRect(bx + j * (bw + gp), by, bw, 5);
+    ctx.fillStyle = 'rgba(242,242,242,0.92)'; ctx.fillRect(bx + j * (bw + gp), by, bw * done, 5);
   }
   const fs = Math.round(ch * 0.03);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   ctx.font = `600 ${fs}px ${MONO}`; ctx.fillStyle = '#A8C3A0';
   ctx.fillText('$ uvx vibewrapped wrapped', cw / 2, top + cardH + ch * 0.075);
-  ctx.font = `400 ${Math.round(fs * 0.72)}px ${MONO}`; ctx.fillStyle = 'rgba(236,238,230,0.7)';
+  ctx.font = `400 ${Math.round(fs * 0.72)}px ${MONO}`; ctx.fillStyle = 'rgba(242,242,242,0.7)';
   ctx.fillText(SHARE.repo, cw / 2, top + cardH + ch * 0.12);
 }
 

@@ -68,9 +68,9 @@ code,pre{font-family:var(--mono)}
 
 /* hero: what's new, the line, the command, then the app in a terminal */
 .hero{padding-top:44px;padding-bottom:96px}
-.news{display:inline-flex;align-items:center;gap:10px;margin-bottom:36px;padding:6px 14px 6px 6px;border-radius:999px;
+.news{display:inline-flex;align-items:center;gap:10px;margin-bottom:36px;padding:6px 12px 6px 6px;border-radius:10px;
   background:var(--paper-card);border:1px solid var(--paper-line);font-size:14px;color:var(--on-light);text-decoration:none}
-.news b{padding:3px 10px;border-radius:999px;background:var(--black);color:var(--white);font-size:12px;font-weight:600}
+.news b{padding:3px 9px;border-radius:6px;background:var(--black);color:var(--white);font-size:12px;font-weight:600}
 .news:hover{border-color:#CFCFCF;color:var(--black)}
 .run{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
 .hero-tty{margin:64px 0 0;max-width:800px}
@@ -130,10 +130,6 @@ code,pre{font-family:var(--mono)}
 .unit{margin-top:12px;font-size:17px;font-weight:600}
 .feature h2{margin-top:40px;font-size:clamp(28px,2.8vw,34px);font-weight:800;line-height:1.05;letter-spacing:-.03em}
 .feature .words p:not(.big):not(.unit){margin-top:14px;max-width:30em;color:var(--on-colour)}
-.more{display:inline-block;margin-top:20px;font-weight:600;text-underline-offset:4px}
-.says{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.say{display:inline-block;background:var(--black);color:var(--white);font:500 15px/1.4 var(--mono);padding:9px 13px;border-radius:10px}
-.say span{white-space:nowrap}
 
 /* in your own words: the interview */
 .minds{display:flex;flex-wrap:wrap;gap:48px 64px;margin-top:48px}
@@ -172,7 +168,6 @@ pre.code i{font-style:normal;color:#8C8C8C}
 .formats{display:grid;gap:14px;margin-top:36px;max-width:440px;padding:20px 22px}
 .formats p{display:grid;grid-template-columns:8.5em 1fr;gap:12px;margin:0;font-size:15px;color:var(--on-light)}
 .formats b{font-weight:600;color:var(--black)}
-.wrapped .run{margin-top:28px}
 
 /* get started */
 .private{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:44px}
@@ -224,7 +219,6 @@ footer small{flex-basis:100%;font-size:13px}
   .segs a i{margin-bottom:0}
   pre.code{font-size:12.5px;padding:12px 14px}
   .card{padding:18px 16px}
-  .say{font-size:14px}
   .news{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.top,.segs a,.segs a i,.qa summary::after{transition:none}}
@@ -255,7 +249,7 @@ footer small{flex-basis:100%;font-size:13px}
 
 <header id="top" class="light">
 <div class="wrap hero">
-  <a class="news" href="https://github.com/thomasisalwayslate/vibewrapped/blob/main/CHANGELOG.md"><b>New</b>Every report on its own page, and commits in your voice</a>
+  <a class="news" href="https://github.com/thomasisalwayslate/vibewrapped/blob/main/CHANGELOG.md"><b>New</b>v0.4.0</a>
   <h1>Teach every AI how you work.</h1>
   <div class="run">
     <div class="cmd"><code id="cmd-hero">uvx vibewrapped</code><button class="copy" type="button" data-copy="cmd-hero" aria-label="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
@@ -321,8 +315,6 @@ footer small{flex-basis:100%;font-size:13px}
       <h2>A profile of how you work.</h2>
       <p>Built from how you write, when you work, how many things you juggle and how you steer. Every rule shows
         the pattern behind it.</p>
-      <div class="says"><code class="say">$ vibewrapped profile --write</code></div>
-      <a class="more" href="/example/profile.md">Read an example profile</a>
     </div>
     <div class="shot"><img src="/shots/profile.svg" alt="Terminal profile: key numbers, how you write, rhythm, how you steer, what changed since last month, and how an AI could adapt to you" loading="lazy" width="1268" height="1328"></div>
   </div>
@@ -360,7 +352,6 @@ footer small{flex-basis:100%;font-size:13px}
       <h2>Stop correcting the same thing twice.</h2>
       <p>It finds what you keep correcting, in your own words, for all your work or one project. Your agent turns it
         into a few rules for that repo, and adds nothing until you say yes.</p>
-      <div class="says"><code class="say">$ vibewrapped friction <span>--project my-app</span></code></div>
     </div>
     <div class="shot"><img src="/shots/friction.svg" alt="Terminal friction report: pushback, what you correct most with your own words, and failing commands" loading="lazy" width="1268" height="621"></div>
   </div>
@@ -372,9 +363,8 @@ footer small{flex-basis:100%;font-size:13px}
       <p class="big">0</p>
       <p class="unit">em dashes in everything you wrote</p>
       <h2>It writes like you. Commits too.</h2>
-      <p>How long your sentences are, the words you never use, how you open and sign off. It reads your commit
-        messages from git on your computer too, so an AI writes them the way you do.</p>
-      <div class="says"><code class="say">$ vibewrapped voice --write</code></div>
+      <p>How long your sentences are, the words you never use, how you open and sign off. Commit messages follow
+        the same voice, in the shape your repositories already use.</p>
     </div>
     <div class="shot"><img src="/shots/voice.svg" alt="Terminal voice report: how you write with AI and to people, and how your commit messages read" loading="lazy" width="1268" height="840"></div>
   </div>
@@ -436,7 +426,6 @@ codex plugin add vibewrapped@vibewrapped</pre>
       <h2>And the numbers behind it.</h2>
       <p>Where your hours and commits go, per project and tool. How often the 5-hour or weekly limit stopped you,
         how long you waited, and how often a session ran out of context.</p>
-      <div class="says"><code class="say">$ vibewrapped limits</code><code class="say">$ vibewrapped projects</code></div>
     </div>
     <div class="shot"><img src="/shots/limits.svg" alt="Terminal limits report: hits, hours waiting, window readings and context compactions" loading="lazy" width="1268" height="767"></div>
   </div>
@@ -453,9 +442,6 @@ codex plugin add vibewrapped@vibewrapped</pre>
           <p><b>Story video</b>9:16, for Instagram, TikTok and Stories</p>
           <p><b>Square or wide</b>1:1 and 16:9, with a caption</p>
           <p><b>Images</b>one 1080×1920 PNG a slide</p>
-        </div>
-        <div class="run">
-          <code class="say">$ vibewrapped wrapped <span>--month</span> <span>--video square</span></code>
         </div>
       </div>
       <div class="story">
@@ -481,7 +467,7 @@ codex plugin add vibewrapped@vibewrapped</pre>
     <p class="lead">A command-line tool for macOS, Linux and Windows. No account, no AI and no API key.</p>
     <ul class="private">
       <li class="card" style="--c:var(--sage)"><b>Only reads</b>Your tools' logs are never changed. The index is one file you can delete.</li>
-      <li class="card" style="--c:var(--mist)"><b>Sends nothing</b>No analytics, no update checks, no model calls, no GitHub.</li>
+      <li class="card" style="--c:var(--mist)"><b>Stays offline</b>No analytics, no update checks, no model calls. GitHub only if you ask.</li>
       <li class="card" style="--c:var(--apricot)"><b>Masks keys</b>Common API key formats are hidden while indexing.</li>
     </ul>
     <ol class="start">
@@ -512,16 +498,17 @@ codex plugin add vibewrapped@vibewrapped</pre>
     <h2 id="faq-h" class="h-big">Questions.</h2>
     <div class="qa">
       <details><summary>Does it send my history anywhere?</summary>
-        <p>No. It makes no network calls at all: no analytics, no update checks, no AI, no GitHub. It reads your tools'
-          logs and git history and keeps one index file, and your profile when you ask for it, in
-          <code>~/.local/share/vibewrapped</code>.</p></details>
+        <p>No. Your conversations never leave your computer: no analytics, no update checks, no AI. It reads your
+          tools' logs and git history and keeps one index file, and your profile when you ask for it, in
+          <code>~/.local/share/vibewrapped</code>. It goes online only if you pass <code>--github</code>.</p></details>
       <details><summary>Which AI tools does it read?</summary>
         <p>Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Ollama and LM Studio, plus any tool you can export to JSONL.
           Run <code>vibewrapped doctor</code> to see what it found on your computer.</p></details>
       <details><summary>How does it know my commits?</summary>
         <p>It runs <code>git log</code> in the projects your sessions took place in and keeps the commits made with your
-          git email. A commit counts as the AI's when an AI ran that <code>git commit</code> in one of your sessions.
-          Nothing is fetched from GitHub.</p></details>
+          git email, and marks the ones an AI ran in your sessions. With <code>vibewrapped voice --github</code> it also
+          asks GitHub, through the <code>gh</code> command you're signed in to, for your commits that aren't on this
+          computer.</p></details>
       <details><summary>Does it work on Windows and Linux?</summary>
         <p>Yes. It needs Python 3.12 or newer, which uv installs for you, and it looks for each tool's history where that
           tool keeps it on each system.</p></details>
@@ -538,7 +525,7 @@ codex plugin add vibewrapped@vibewrapped</pre>
   <div class="wrap">
     <span>© 2026 <a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a>. MIT licence. No telemetry.</span>
     <nav aria-label="Links"><a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a> <a href="https://github.com/thomasisalwayslate/vibewrapped/blob/main/CHANGELOG.md">Changelog</a>
-      <a href="https://pypi.org/project/vibewrapped/">PyPI</a> <a href="/example/profile.md">Example profile</a></nav>
+      <a href="https://pypi.org/project/vibewrapped/">PyPI</a></nav>
     <small>Tool logos from <a href="https://github.com/lobehub/lobe-icons">LobeHub Icons</a> (MIT). The names and logos belong to their owners.</small>
   </div>
 </footer>

@@ -14,7 +14,7 @@ work, what you keep correcting. Every agent you use can read it, so it adapts to
 other way round. And yes, it also makes you a wrapped to share.
 
 Everything runs on your machine, from the logs your tools already keep. No account, no
-telemetry, no network calls.
+telemetry, and it stays offline unless you ask it to read your commits from GitHub.
 
 ```bash
 uvx vibewrapped                  # the app: pick a report, each opens as its own page
@@ -113,10 +113,12 @@ drafting an email, a post, a README or a commit message in your name sounds like
 - your habits, measured: sentence length, capitals, contractions, em dashes, exclamation marks,
   emoji, languages, greetings and sign-offs, the words you reach for, British or American spelling;
 - the AI favourites you never use ("delve", "leverage", "I hope this finds you well");
-- **your commit messages**: how long the first line is, whether it starts with a verb, capitals,
-  full stops, `feat:`-style prefixes and bodies, and one rule so agents commit the way you do. It
-  runs `git log` in the projects your sessions took place in, keeps the commits made with your git
-  email, and tells apart the ones an AI ran in your sessions. Nothing comes from GitHub.
+- **commit messages**: a rule that they follow your voice too, in the shape your repositories
+  already use (first-line length, `feat:`-style prefixes, capitals, full stops, bodies). It runs
+  `git log` in the projects your sessions took place in, keeps the commits made with your git email
+  (a renamed GitHub account still counts), and says how many an AI ran: "at least 57%", because a
+  commit with no session on this computer can't be told apart. `--github` also asks GitHub,
+  through the `gh` command you're signed in to, for your commits that aren't on this computer.
 
 Prompts show how you chat with a tool, not how you write to people, so add
 `--samples ~/Documents/writing`: plain-text or Markdown files you wrote yourself, only read and
@@ -244,8 +246,9 @@ archived sessions.
 
 - Your logs are only ever **read**. The index is one SQLite file at
   `~/.local/share/vibewrapped/vibewrapped.db`. Delete it any time; it is rebuilt from your logs.
-- Nothing is sent anywhere. No analytics, no update checks, no model calls, no GitHub API: commit
-  messages come from `git log` in your own project folders.
+- Your conversations are never sent anywhere. No analytics, no update checks, no model calls.
+  Commit messages come from `git log` in your own project folders. The one option that goes online
+  is `voice --github`: it asks GitHub for your own commits, through `gh`, and only when you pass it.
 - Common API-key formats are masked as `[REDACTED]` while indexing. Tool output and file contents
   are never stored, only a one-line summary of each tool call.
 - `vibewrapped card` and `vibewrapped wrapped` leave out project names and message text, so they're safe to share.

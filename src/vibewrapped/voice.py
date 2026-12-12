@@ -786,10 +786,12 @@ def markdown(v: dict, own_words: str | None = None) -> str:
         lines.append("I use every word on vibewrapped's list of AI favourites at least once.")
     c = v.get("commits")
     if c:
-        more = f" ({c['by_ai']} more were written by an AI in my sessions)" if c["measured"] == "yours" and c["by_ai"] else ""
+        hub = c.get("github") or {}
         lines += ["", "## Commit messages", "",
-                  f"Measured on {c['yours'] if c['measured'] == 'yours' else c['count']} of my commits in {c['repos']} "
-                  f"repositor{'ies' if c['repos'] != 1 else 'y'}{more}.", "",
+                  f"{c['count']:,} commits with my name on them, in {c['repos']} repositor{'ies' if c['repos'] != 1 else 'y'}"
+                  + (f" (GitHub counts {hub['total']:,})" if hub.get("total") else "") + ". "
+                  f"An AI ran at least {_pct(c['ai_share'])} of them, so this is how my repositories read, not proof of "
+                  "how I write: my voice above comes first.", "",
                   f"- First line: about {c['median_chars']} characters ({c['median_words']} words); "
                   f"{_pct(c['capital_share'])} start with a capital letter, {_pct(c['period_share'])} end with a full stop.",
                   "- Starts with: " + "; ".join(f"{MOODS[k]} {_pct(x)}" for k, x in c["moods"].items() if x >= 0.1) + ".",

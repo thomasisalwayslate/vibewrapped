@@ -1,9 +1,8 @@
-"""Build the landing site's generated files from made-up data: videos, images, the logo and an example profile.
+"""Build the landing site's generated files from made-up data: videos, images and the logo.
 
     uv run scripts/site.py
 
-Writes site/example/profile.md, site/media/, site/shots/ and site/brand/ (all git-ignored; deploy `site/` as it
-is afterwards).
+Writes site/media/, site/shots/ and site/brand/ (all git-ignored; deploy `site/` as it is afterwards).
 Needs Chrome, Edge or Chromium for the videos, and ffmpeg for the GIFs and stills.
 """
 
@@ -24,8 +23,8 @@ def run(*args: str) -> None:
 
 
 def main() -> None:
-    example, media, shots, brand = SITE / "example", SITE / "media", SITE / "shots", SITE / "brand"
-    for d in (SITE / "demo", example, media, shots, brand):
+    media, shots, brand = SITE / "media", SITE / "shots", SITE / "brand"
+    for d in (SITE / "demo", SITE / "example", media, shots, brand):
         shutil.rmtree(d, ignore_errors=True)
     media.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -52,12 +51,9 @@ def main() -> None:
     run("uv", "run", "scripts/terminal.py", str(media))  # the menu, Profile and Limits, in a terminal
     run(*ff, "-ss", "2.6", "-i", str(media / "terminal.mp4"), "-frames:v", "1", "-q:v", "3",
         str(media / "terminal-poster.jpg"))  # the menu, while the video loads
-    # A whole profile to read, as an agent sees it (served as plain text, see vercel.json)
-    example.mkdir()
-    run(sys.executable, "-m", "vibewrapped", "--demo", "profile", "--write", str(example / "profile.md"), "--no-color")
     shutil.copytree(ROOT / "design" / "screenshots", shots)
     shutil.copytree(ROOT / "design" / "brand", brand)  # the logo, for the README
-    print(f"built {', '.join(str(d.relative_to(ROOT)) for d in (example, media, shots, brand))}")
+    print(f"built {', '.join(str(d.relative_to(ROOT)) for d in (media, shots, brand))}")
 
 
 if __name__ == "__main__":

@@ -429,7 +429,7 @@ def projects(st: Style, rows_: list[dict], period: dict) -> str:
             line += f"  {st.dim(nice_short(r['last_active']).ljust(8))}{st.dim(', '.join(r['sources']))}"
         out.append(line.rstrip())
     if commits:
-        out += [""] + note(st, "Commits are yours, read from each project's git history on this computer.")
+        out += [""] + note(st, "Commits with your name on them, from each project's git history on this computer.")
     out += hint(st, "Next: vibewrapped friction --project NAME, for what you correct in one of them.")
     return done(out)
 
@@ -559,16 +559,23 @@ def voice(st: Style, v: dict) -> str:
     row("Phrases", [", ".join(t["phrases"][:3]) or "–" for _, t in cols])
     c = v.get("commits")
     if c and c.get("count"):
-        out += section(st, "Commit messages", f"{c['count']:,} commits with your git email, in {c['repos']} "
+        out += section(st, "Commit messages", f"{c['count']:,} commits with your name on them, in {c['repos']} "
                                               f"repositor{'ies' if c['repos'] != 1 else 'y'}")
-        pairs = [("Written by an AI", f"{c['ai_share']:.0%}" + st.dim("  an AI ran the commit in one of your sessions"))]
+        hub = c.get("github") or {}
+        pairs = [("Run by an AI", f"at least {c['ai_share']:.0%}" + st.dim("  matched to a git command in your sessions"))]
+        if hub.get("total"):
+            of = "them" if hub["read"] >= hub["total"] else f"the newest {hub['read']:,}"
+            pairs.append(("On GitHub", f"{hub['total']:,}" + st.dim(f"  {hub['added']:,} of {of} are not on this computer")))
         pairs += [("First line", f"about {c['median_chars']} characters, {c['median_words']} words"),
                   ("Starts with", c["mood"]), ("Capital letter", f"{c['capital_share']:.0%}"),
                   ("Full stop", f"{c['period_share']:.0%}"), ("Type prefix", c["prefix"]),
                   ("Has a body", f"{c['body_share']:.0%}")]
         out += rows(st, pairs)
-        if c["measured"] == "yours":
-            out += note(st, f"The style is measured on the {c['yours']:,} you wrote yourself.", indent=4 + LABEL_W)
+        if c["unmatched"]:
+            out += note(st, f"The other {c['unmatched']:,} have no session here to match: older logs, another computer, "
+                            "or typed by hand.", indent=4 + LABEL_W)
+        if hub.get("error"):
+            out += note(st, f"GitHub was not read: {hub['error']}.", indent=4 + LABEL_W)
         if c.get("examples"):
             out += ["    " + " " * LABEL_W + st.dim("“" + e + "”") for e in c["examples"]]
     out += section(st, "How an AI should write as you", "from your corrections and habits")

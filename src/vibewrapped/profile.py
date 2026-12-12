@@ -267,10 +267,15 @@ def changes(sc: insights.Scope, days: int = 30) -> dict:
         if abs(a - b) >= 3 and abs(rb - ra) >= 0.3 * max(ra, rb):
             where = THEME_WORDS.get(theme, f"on {theme}")
             more = "more" if rb > ra else "less"
+            if b == 0:
+                text = f"No pushback {where} this month, against {a} the month before."
+            elif (b > a) == (rb > ra):
+                text = f"You push back {more} {where}: {b} times this month, {a} the month before."
+            else:  # fewer times but in far fewer prompts (or the reverse): say both, or "more: 10, against 14" reads wrong
+                text = (f"You push back {more} {where} for how much you prompted: {b} times in {now['prompts']:,} "
+                        f"prompts, against {a} in {before['prompts']:,}.")
             items.append({"what": f"pushback: {theme}", "before": a, "now": b, "direction": "up" if rb > ra else "down",
-                          "size": abs(rb - ra) / (max(ra, rb) or 1),
-                          "text": f"No pushback {where} this month, against {a} the month before." if b == 0 else
-                                  f"You push back {more} {where}: {b} times this month, {a} the month before."})
+                          "size": abs(rb - ra) / (max(ra, rb) or 1), "text": text})
     items.sort(key=lambda x: -x["size"])
     return {"enough_data": True, "days": days, "items": items[:5]}
 
