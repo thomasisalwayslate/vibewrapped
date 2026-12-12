@@ -249,7 +249,7 @@ footer small{flex-basis:100%;font-size:13px}
 
 <header id="top" class="light">
 <div class="wrap hero">
-  <a class="news" href="https://github.com/thomasisalwayslate/vibewrapped/blob/main/CHANGELOG.md"><b>New</b>v0.4.0</a>
+  <a class="news" href="https://github.com/thomasisalwayslate/vibewrapped/blob/main/CHANGELOG.md"><b>New</b>v0.4.1</a>
   <h1>Teach every AI how you work.</h1>
   <div class="run">
     <div class="cmd"><code id="cmd-hero">uvx vibewrapped</code><button class="copy" type="button" data-copy="cmd-hero" aria-label="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
@@ -362,11 +362,11 @@ footer small{flex-basis:100%;font-size:13px}
     <div class="words">
       <p class="big">0</p>
       <p class="unit">em dashes in everything you wrote</p>
-      <h2>It writes like you. Commits too.</h2>
-      <p>How long your sentences are, the words you never use, how you open and sign off. Commit messages follow
-        the same voice, in the shape your repositories already use.</p>
+      <h2>It writes like you.</h2>
+      <p>How long your sentences are, the words you never use, how you open and sign off. Anything an
+        agent drafts in your name follows it.</p>
     </div>
-    <div class="shot"><img src="/shots/voice.svg" alt="Terminal voice report: how you write with AI and to people, and how your commit messages read" loading="lazy" width="1268" height="840"></div>
+    <div class="shot"><img src="/shots/voice.svg" alt="Terminal voice report: how you write with AI and to people" loading="lazy" width="1268" height="840"></div>
   </div>
 </section>
 
@@ -396,7 +396,6 @@ footer small{flex-basis:100%;font-size:13px}
         <p class="b" style="background:var(--sage)">Build my vibewrapped profile and interview me for the rest.</p>
         <p class="b" style="background:var(--apricot)">What did we decide about the auth flow last week?</p>
         <p class="b" style="background:var(--mist)">Turn my vibewrapped friction for this repo into AGENTS.md rules.</p>
-        <p class="b" style="background:var(--lilac)">Commit this the way I write commits.</p>
       </div>
       <div class="installs">
         <div>
@@ -424,7 +423,7 @@ codex plugin add vibewrapped@vibewrapped</pre>
       <p class="big">31×</p>
       <p class="unit">hit the usage limit</p>
       <h2>And the numbers behind it.</h2>
-      <p>Where your hours and commits go, per project and tool. How often the 5-hour or weekly limit stopped you,
+      <p>Where your hours go, per project and tool. How often the 5-hour or weekly limit stopped you,
         how long you waited, and how often a session ran out of context.</p>
     </div>
     <div class="shot"><img src="/shots/limits.svg" alt="Terminal limits report: hits, hours waiting, window readings and context compactions" loading="lazy" width="1268" height="767"></div>
@@ -504,9 +503,6 @@ codex plugin add vibewrapped@vibewrapped</pre>
       <details><summary>Which AI tools does it read?</summary>
         <p>Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Ollama and LM Studio, plus any tool you can export to JSONL.
           Run <code>vibewrapped doctor</code> to see what it found on your computer.</p></details>
-      <details><summary>How does it know my commits?</summary>
-        <p>It runs <code>git log</code> in the projects your sessions took place in and keeps the commits made with your
-          git email, and marks the ones an AI ran in your sessions. Nothing is fetched from GitHub.</p></details>
       <details><summary>Does it work on Windows and Linux?</summary>
         <p>Yes. It needs Python 3.12 or newer, which uv installs for you, and it looks for each tool's history where that
           tool keeps it on each system.</p></details>

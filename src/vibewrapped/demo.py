@@ -234,13 +234,12 @@ COMMITS = ["Add a search box to the recipe list", "Fix the login redirect on Saf
 
 
 def demo_commits(seed: int = 11, n: int = 180) -> list[dict]:
-    """Made-up commits in the demo projects, in one consistent style; an AI ran most of them."""
+    """Made-up commits in the demo projects, in one consistent style."""
     rng = random.Random(seed)
     out = []
     for _ in range(n):
         subject = rng.choice(COMMITS)
         body = "The old one hid the button on small screens." if rng.random() < 0.12 else ""
         day = DEMO_END - timedelta(days=int(rng.random() * 330))
-        out.append({"project": rng.choice(PROJECTS[:5]), "date": day.isoformat(), "subject": subject, "body": body,
-                    "ai": rng.random() < 0.82})
+        out.append({"project": rng.choice(PROJECTS[:5]), "date": day.isoformat(), "subject": subject, "body": body})
     return out

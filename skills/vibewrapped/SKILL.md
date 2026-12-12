@@ -114,8 +114,8 @@ already says to follow it for anything that goes out in their name.
    Show the draft; never send or post it for them.
 5. Commit messages: the user's voice comes first, then the shape in the "Commit messages" rule of
    `voice.md` (length of the first line, prefix, capitals, full stop, body). That shape is how their
-   repositories read, from `git log` in their project folders; many of those commits were run by an
-   AI, so never tell the user they wrote them. A repo's own convention (`AGENTS.md`,
+   repositories read, from `git log` in their project folders; it does not show who wrote or ran a
+   commit, so never tell the user they wrote them. A repo's own convention (`AGENTS.md`,
    `CONTRIBUTING.md`) wins.
 
 ## Other uses

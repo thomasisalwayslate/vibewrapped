@@ -561,15 +561,11 @@ def voice(st: Style, v: dict) -> str:
     if c and c.get("count"):
         out += section(st, "Commit messages", f"{c['count']:,} commits with your name on them, in {c['repos']} "
                                               f"repositor{'ies' if c['repos'] != 1 else 'y'}")
-        pairs = [("Run by an AI", f"at least {c['ai_share']:.0%}" + st.dim("  matched to a git command in your sessions"))]
-        pairs += [("First line", f"about {c['median_chars']} characters, {c['median_words']} words"),
+        pairs = [("First line", f"about {c['median_chars']} characters, {c['median_words']} words"),
                   ("Starts with", c["mood"]), ("Capital letter", f"{c['capital_share']:.0%}"),
                   ("Full stop", f"{c['period_share']:.0%}"), ("Type prefix", c["prefix"]),
                   ("Has a body", f"{c['body_share']:.0%}")]
         out += rows(st, pairs)
-        if c["unmatched"]:
-            out += note(st, f"The other {c['unmatched']:,} have no session here to match: older logs, another computer, "
-                            "or typed by hand.", indent=4 + LABEL_W)
         if c.get("examples"):
             out += ["    " + " " * LABEL_W + st.dim("“" + e + "”") for e in c["examples"]]
     out += section(st, "How an AI should write as you", "from your corrections and habits")

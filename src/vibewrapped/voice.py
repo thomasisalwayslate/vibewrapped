@@ -788,8 +788,7 @@ def markdown(v: dict, own_words: str | None = None) -> str:
     if c:
         lines += ["", "## Commit messages", "",
                   f"{c['count']:,} commits with my name on them, in {c['repos']} repositor{'ies' if c['repos'] != 1 else 'y'}. "
-                  f"An AI ran at least {_pct(c['ai_share'])} of them, so this is how my repositories read, not proof of "
-                  "how I write: my voice above comes first.", "",
+                  "This is how my repositories read, not proof of how I write: my voice above comes first.", "",
                   f"- First line: about {c['median_chars']} characters ({c['median_words']} words); "
                   f"{_pct(c['capital_share'])} start with a capital letter, {_pct(c['period_share'])} end with a full stop.",
                   "- Starts with: " + "; ".join(f"{MOODS[k]} {_pct(x)}" for k, x in c["moods"].items() if x >= 0.1) + ".",

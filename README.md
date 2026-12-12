@@ -19,7 +19,7 @@ telemetry, no network calls.
 ```bash
 uvx vibewrapped                  # the app: pick a report, each opens as its own page
 uvx vibewrapped profile          # how you work, what changed, and how an AI should adapt to you
-uvx vibewrapped voice --write    # how you write, commit messages included, for agents writing as you
+uvx vibewrapped voice --write    # how you write, for agents writing as you
 ```
 
 <p align="center"><img src="https://vibewrapped.alt8.app/media/terminal.gif?v=0.4.0" alt="vibewrapped in a terminal: the menu opens, Profile opens as its own page and scrolls, then Limits" width="820"></p>
@@ -43,11 +43,10 @@ What it does:
   why in plain words"), each with the pattern it came from, plus your own words.
 - **Rules from what you keep correcting.** Your pushback, in your own words, turned into rules for a
   repo's `AGENTS.md` or `CLAUDE.md` once you say yes.
-- **Your voice, commits included.** How you write, so drafts and commit messages in your name sound
-  like you.
+- **Your voice.** How you write, so drafts in your name sound like you.
 - **One memory across every AI.** Search everything you and your AIs ever said, in every tool.
-- **The numbers, and a wrapped.** Where your hours and commits go, what usage limits cost you, and
-  a story to share.
+- **The numbers, and a wrapped.** Where your hours go, what usage limits cost you, and a story to
+  share.
 
 ## Install
 
@@ -102,9 +101,9 @@ What you push back on most, with your own words as examples, for all your work o
 (`--project my-app`). Ask your agent to turn it into at most five rules for that repo's `AGENTS.md`
 or `CLAUDE.md`; it adds nothing until you say yes. Failing commands are listed too.
 
-### `vibewrapped voice`: so an AI writes like you, commits too
+### `vibewrapped voice`: so an AI writes like you
 
-<img src="https://vibewrapped.alt8.app/shots/voice.svg" alt="vibewrapped voice: how you write with AI and to people, and how your commit messages read" width="820">
+<img src="https://vibewrapped.alt8.app/shots/voice.svg" alt="vibewrapped voice: how you write with AI and to people" width="820">
 
 `vibewrapped voice --write` saves `voice.md` next to your profile: how you write, so an agent
 drafting an email, a post, a README or a commit message in your name sounds like you. It has:
@@ -116,9 +115,9 @@ drafting an email, a post, a README or a commit message in your name sounds like
 - the AI favourites you never use ("delve", "leverage", "I hope this finds you well");
 - **commit messages**: a rule that they follow your voice too, in the shape your repositories
   already use (first-line length, `feat:`-style prefixes, capitals, full stops, bodies). It runs
-  `git log` in the projects your sessions took place in, keeps the commits made with your git email
-  (a renamed GitHub account still counts), and says how many an AI ran: "at least 57%", because a
-  commit with no session on this computer can't be told apart. Nothing comes from GitHub.
+  `git log` in the projects your sessions took place in and keeps the commits made with your git
+  email (a renamed GitHub account still counts). It does not say who wrote or ran a commit. Nothing
+  comes from GitHub.
 
 Prompts show how you chat with a tool, not how you write to people, so add
 `--samples ~/Documents/writing`: plain-text or Markdown files you wrote yourself, only read and
@@ -195,7 +194,6 @@ With the skill or the plugin installed, your agent can use your history itself:
 - "Build my vibewrapped profile and interview me for the rest."
 - "Write my standup from yesterday's sessions."
 - "Make my vibewrapped for this month and give me the images."
-- "Commit this the way I write commits."
 
 The skill is a plain [`SKILL.md`](skills/vibewrapped/SKILL.md). `vibewrapped skill install` copies it
 to `~/.claude/skills` (Claude Code, and OpenCode, which reads that folder too) and `~/.codex/skills`.

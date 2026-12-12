@@ -4,7 +4,7 @@
   vibewrapped stats               your overview: activity, streaks, tools, models, tokens
   vibewrapped limits              where usage limits, context and errors slow you down
   vibewrapped friction            what you correct, interrupt and reject, failing commands
-  vibewrapped projects            where your hours and commits go
+  vibewrapped projects            where your hours go, per project
   vibewrapped profile [--write]   how you work, what changed, and how an AI could adapt to you
   vibewrapped voice [--write]     how you write, so an AI can write in your name (--samples FOLDER)
   vibewrapped card                a shareable summary with no project names or text

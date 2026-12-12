@@ -41,7 +41,7 @@ HELP = [
         ("vibewrapped stats", "your overview: activity, streaks, tools, models, tokens"),
         ("vibewrapped limits", "where usage limits, context and errors slow you down"),
         ("vibewrapped friction", "what you correct, interrupt and reject"),
-        ("vibewrapped projects", "where your hours and commits go"),
+        ("vibewrapped projects", "where your hours go, per project"),
     ]),
     ("Share", [
         ("vibewrapped wrapped", "your story as slides; add --video for an MP4"),
@@ -82,7 +82,7 @@ MENU = [
     ("Save my profile", "write profile.md for your agents to read", ["profile", "--write"]),
     ("Friction", "what you keep correcting", ["friction"]),
     ("Limits", "where usage limits slow you down", ["limits"]),
-    ("Projects", "where your hours and commits go", ["projects"]),
+    ("Projects", "where your hours go, per project", ["projects"]),
     ("Voice", "how you write, so an AI can write like you", ["voice"]),
     ("Wrapped", "your story as slides to share", ["wrapped"]),
     ("Search", "find anything you or an AI said", ["search"]),
