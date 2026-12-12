@@ -285,6 +285,18 @@ class Reports(unittest.TestCase):
         widths = {len(line) for line in card.splitlines() if line.strip()}
         self.assertEqual(len(widths), 1, card)  # no row spills out of the box
 
+    def test_a_made_up_story_says_so(self):
+        x = self._story(365)
+        with tempfile.TemporaryDirectory() as out:
+            real = Path(story.write(x, Path(out) / "a")["page"]).read_text()
+            made_up = Path(story.write(x, Path(out) / "b", demo=True)["page"]).read_text()
+        self.assertIn("vibewrapped human", real)
+        self.assertNotIn("Made-up data", real)
+        self.assertIn("Made-up data", made_up)
+        self.assertIn("A made-up", made_up)
+        self.assertIn("uvx vibewrapped", made_up)
+        self.assertNotIn("__", real + made_up)  # every placeholder was filled
+
     def test_wrapped_leads_to_human_md(self):
         with tempfile.TemporaryDirectory() as out:
             said = self.run_cli("wrapped", "--year", "2026", "--no-open", "--out", out)

@@ -19,6 +19,9 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - What you wrote under "In my own words" in an older `profile.md` is carried into your first HUMAN.md, word
   for word, as part of the preview. `profile.md` is never changed or deleted.
 - Objects from `--json` carry `schema_version`.
+- A wrapped to look at before installing anything: vibewrapped.alt8.app/wrapped is the page
+  `vibewrapped wrapped` builds, from made-up data, and it says so. `wrapped --demo` builds the same page.
+- The page of slides ends by pointing to `vibewrapped human`.
 
 ### Changed
 

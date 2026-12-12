@@ -19,7 +19,7 @@ from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import REPO, SITE, brand
+from . import SITE, brand
 from .cards import archetype, signature_move
 from .render import dur, num
 
@@ -711,11 +711,17 @@ background:#141414;color:#F2F2F2}
 #share .grid button{width:100%}
 #share textarea{width:100%;box-sizing:border-box;margin:14px 0 10px;min-height:92px;font:inherit;font-size:14px;
 color:#F2F2F2;background:#000000;border:1px solid #2E2E2E;border-radius:10px;padding:10px}
+.note{background:#141414;border-bottom:1px solid #2E2E2E;padding:12px 20px;text-align:center;color:#F2F2F2;margin:0}
+.note b{color:#F0B27E} a{color:#C9B4EC}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 56px;color:#A3A3A3;line-height:1.6}
+footer strong{color:#F2F2F2} code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;color:#A8C3A0;
+background:#141414;border:1px solid #2E2E2E;border-radius:6px;padding:2px 6px;white-space:nowrap}
+.demo #shareBtn{display:none}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 </head>
-<body>
-<header>
+<body__BODY__>
+__NOTE__<header>
 <div><h1>__TITLE__</h1><p>__RANGE__ · nothing here names a project or quotes a prompt</p></div>
 <div class="row"><button class="primary" type="button" id="play">▶ Play</button>
 <select id="fmt" aria-label="Video format"><option value="story">Story 9:16</option>
@@ -728,6 +734,7 @@ color:#F2F2F2;background:#000000;border:1px solid #2E2E2E;border-radius:10px;pad
 <main>
 __FIGURES__
 </main>
+<footer>__NEXT__</footer>
 <dialog id="player" aria-label="Story preview">
 <canvas width="1080" height="1920"></canvas>
 <div class="row"><button type="button" id="replay">Replay</button><button type="button" id="close">Close</button></div>
@@ -1110,8 +1117,17 @@ def share_text(x: dict) -> str:
     return f"{line}\n\nMade with vibewrapped: https://{SITE} #vibewrapped"
 
 
-def write(x: dict, out: Path) -> dict:
-    """Write slide-N.svg files and index.html into `out`; returns the paths."""
+NOTE = (f'<p class="note"><b>Made-up data.</b> This is the page vibewrapped builds from your own history, on your '
+        f'computer. <a href="https://{SITE}/">What is vibewrapped?</a></p>\n')
+NEXT = ("<strong>Next:</strong> the last slide says how an AI should work with you. Keep the lines you agree with "
+        "in a HUMAN.md any AI can read: <code>vibewrapped human</code>")
+NEXT_DEMO = ("<strong>Make your own:</strong> <code>uvx vibewrapped</code> reads the history your AI coding tools "
+             "already keep on your computer. Nothing is uploaded. Then <code>vibewrapped human</code> turns what it "
+             "found into a HUMAN.md any AI can read.")
+
+
+def write(x: dict, out: Path, demo: bool = False) -> dict:
+    """Write slide-N.svg files and index.html into `out`; returns the paths. A page of made-up data says so."""
     out.mkdir(parents=True, exist_ok=True)
     made = slides(x)
     figures, files = [], []
@@ -1125,9 +1141,11 @@ def write(x: dict, out: Path) -> dict:
             f'<figure data-name="vibewrapped-{i}.png"><img src="{src}" alt="{html.escape(sl.title)}" width="540" '
             f'height="960"><div class="row"><button type="button" class="save">Save PNG</button>'
             f'<button type="button" class="copy">Copy</button></div></figure>')
-    title = f"Your {x['period']['tag']} in AI"
-    share = json.dumps({"text": share_text(x), "repo": REPO}).replace("</", "<\\/")
+    title = f"{'A made-up' if demo else 'Your'} {x['period']['tag']} in AI"
+    share = json.dumps({"text": share_text(x), "repo": SITE}).replace("</", "<\\/")
     page = (PAGE.replace("__TITLE__", html.escape(title)).replace("__RANGE__", html.escape(x["period"]["range"]))
+            .replace("__BODY__", ' class="demo"' if demo else "").replace("__NOTE__", NOTE if demo else "")
+            .replace("__NEXT__", NEXT_DEMO if demo else NEXT)
             .replace("__SHARE__", share).replace("__FIGURES__", "\n".join(figures)))
     (out / "index.html").write_text(page, encoding="utf-8")
     (out / "story.json").write_text(json.dumps(x, indent=2, default=str), encoding="utf-8")

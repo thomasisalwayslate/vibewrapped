@@ -487,7 +487,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
                           profile.adaptations(sig))
         tag = re.sub(r"[^a-z0-9]+", "-", x["period"]["tag"].lower()).strip("-")
         out = args.out or data_dir() / "wrapped" / f"{'demo-' if args.demo else ''}{tag}-{x['period']['end']}"
-        paths = story.write(x, out)
+        paths = story.write(x, out, demo=args.demo)
         pngs = story.to_png(paths["slides"]) if args.png else []
         if args.video and not args.json:
             print(f"\n  {st.dim('Recording the story video (about 30 seconds)…')}")

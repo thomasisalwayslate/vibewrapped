@@ -1,8 +1,9 @@
-"""Build the landing site's generated files from made-up data: videos, images and the logo.
+"""Build the landing site's generated files from made-up data: videos, images, the logo and an example wrapped.
 
     uv run scripts/site.py
 
-Writes site/media/, site/shots/ and site/brand/ (all git-ignored; deploy `site/` as it is afterwards).
+Writes site/media/, site/shots/, site/brand/ and site/wrapped/ (all git-ignored; deploy `site/` as it is
+afterwards).
 Needs Chrome, Edge or Chromium for the videos, and ffmpeg for the GIFs and stills.
 """
 
@@ -24,7 +25,8 @@ def run(*args: str) -> None:
 
 def main() -> None:
     media, shots, brand = SITE / "media", SITE / "shots", SITE / "brand"
-    for d in (SITE / "demo", SITE / "example", media, shots, brand):
+    example = SITE / "wrapped"  # the page `vibewrapped wrapped` builds, to look at before installing anything
+    for d in (SITE / "demo", SITE / "example", example, media, shots, brand):
         shutil.rmtree(d, ignore_errors=True)
     media.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -33,6 +35,8 @@ def main() -> None:
             run(*wrapped, "--video", fmt)
             name = "vibewrapped.mp4" if fmt == "story" else f"vibewrapped-{fmt}.mp4"
             shutil.move(Path(tmp) / name, media / f"wrapped-{fmt}.mp4")
+        example.mkdir()
+        shutil.copy(Path(tmp) / "index.html", example / "index.html")
     ff = ["ffmpeg", "-v", "error", "-y"]
     wide = str(media / "wrapped-wide.mp4")
     run(*ff, "-i", wide, "-vf", "fps=15,scale=960:-1:flags=lanczos,split[a][b];"
@@ -53,7 +57,7 @@ def main() -> None:
         str(media / "terminal-poster.jpg"))  # the menu, while the video loads
     shutil.copytree(ROOT / "design" / "screenshots", shots)
     shutil.copytree(ROOT / "design" / "brand", brand)  # the logo, for the README
-    print(f"built {', '.join(str(d.relative_to(ROOT)) for d in (media, shots, brand))}")
+    print(f"built {', '.join(str(d.relative_to(ROOT)) for d in (media, shots, brand, example))}")
 
 
 if __name__ == "__main__":
