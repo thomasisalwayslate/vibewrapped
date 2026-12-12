@@ -62,7 +62,7 @@
 <g data-a="reveal">
 <text x="41.0" y="281.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="62" font-weight="800" fill="#A8C3A0" letter-spacing="-2.48">Orchestrator</text>
 </g>
-<text x="44.0" y="316.6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#A3A3A3">5 projects a day · 34% after dark · 5-word</text>
+<text x="44.0" y="316.6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#A3A3A3">5 projects a day · 34% after dark · 6-word</text>
 <text x="44.0" y="341.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#A3A3A3">prompts.</text>
 <text x="44.0" y="382.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A3A3A3">Endurance</text>
 <rect x="144.0" y="371.2" width="178.0" height="12.0" rx="6" fill="#A8C3A0" opacity="0.18"/>
@@ -91,9 +91,9 @@
 <text x="44.0" y="490.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A3A3A3">Brevity</text>
 <rect x="144.0" y="479.2" width="178.0" height="12.0" rx="6" fill="#A8C3A0" opacity="0.18"/>
 <g data-a="grow-x">
-<rect x="144.0" y="479.2" width="155.8" height="12.0" rx="6" fill="#A8C3A0"/>
+<rect x="144.0" y="479.2" width="151.3" height="12.0" rx="6" fill="#A8C3A0"/>
 </g>
-<text x="336.0" y="490.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#F2F2F2">5-word prompts</text>
+<text x="336.0" y="490.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#F2F2F2">6-word prompts</text>
 <text x="44.0" y="517.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A3A3A3">Weekends</text>
 <rect x="144.0" y="506.2" width="178.0" height="12.0" rx="6" fill="#A8C3A0" opacity="0.18"/>
 <g data-a="grow-x">
@@ -113,7 +113,7 @@
 <text x="44.0" y="653.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#A3A3A3" letter-spacing="0.50">HOW YOUR AI SHOULD WORK WITH YOU</text>
 <text x="44.0" y="685.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A8C3A0">01</text>
 <text x="76.0" y="685.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="800" fill="#F2F2F2">Ask one short question, with options.</text>
-<text x="76.0" y="703.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#A3A3A3">Half my prompts are under 5 words and 10% are a quick</text>
+<text x="76.0" y="703.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#A3A3A3">Half my prompts are under 6 words and 10% are a quick</text>
 <text x="76.0" y="722.7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="400" fill="#A3A3A3">yes/go.</text>
 <text x="44.0" y="757.2" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400" fill="#A8C3A0">02</text>
 <text x="76.0" y="757.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="800" fill="#F2F2F2">Explain the why in plain words.</text>

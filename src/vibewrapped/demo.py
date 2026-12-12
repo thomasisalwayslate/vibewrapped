@@ -25,10 +25,12 @@ ASKS = [
 ]
 FOLLOWUPS = ["yes", "ok go", "do it", "looks good, ship it", "perfect", "and also add a test for that",
              "can you explain that part again?", "now the {thing} screen", "1. keep the api\n2. drop the cache\n3. retry"]
+# Eight of them, and the two without a {thing} stay without one: the made-up year is drawn from one random
+# sequence, so a longer list or another placeholder changes every number in the demo.
 PUSHBACKS = ["no, don't add a new dependency for that", "that's not what i asked, keep it simple",
-             "why did you change the {thing} file?", "you forgot to run the tests", "undo that, it was fine",
-             "stop asking and just do it", "still broken on mobile", "i said only the {thing} screen",
-             "i didn't ask for a rewrite, just the fix", "that's too much, i only wanted the one button"]
+             "why did you change the {thing} file?", "you forgot to run the tests",
+             "i didn't ask for a rewrite, just the fix", "stop asking and just do it",
+             "that's too much, i only wanted the one button", "i said only the {thing} screen"]
 WORDS = {"f": ["auth.ts", "router.py", "main.swift", "Inventory.cs", "db.go", "styles.css"],
          "thing": ["settings", "checkout", "onboarding", "search", "inventory", "profile", "map"],
          "thing2": ["preferences", "cart", "welcome", "finder", "bag"],

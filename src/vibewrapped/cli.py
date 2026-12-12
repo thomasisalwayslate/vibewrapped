@@ -324,9 +324,7 @@ def _main(argv: list[str] | None = None):
         def load():
             con = insights.open_db(_ensure_index(args, cfg))
             try:
-                sc = _scope(args, con, "profile")
-                sig = profile.signals(sc)
-                return profile.with_evidence(profile.adaptations(sig), insights.friction(sc)), profile.questions(sig)
+                return profile.suggestions(_scope(args, con, "profile"))
             finally:
                 con.close()
 
