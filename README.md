@@ -22,7 +22,7 @@ uvx vibewrapped profile          # how you work, what changed, and how an AI sho
 uvx vibewrapped voice --write    # how you write, commit messages included, for agents writing as you
 ```
 
-<p align="center"><img src="https://vibewrapped.alt8.app/media/terminal.gif" alt="vibewrapped in a terminal: the menu opens, Profile opens as its own page and scrolls, then Limits" width="820"></p>
+<p align="center"><img src="https://vibewrapped.alt8.app/media/terminal.gif?v=0.4.0" alt="vibewrapped in a terminal: the menu opens, Profile opens as its own page and scrolls, then Limits" width="820"></p>
 <p align="center"><a href="https://vibewrapped.alt8.app"><b>Website</b></a> · <sub>Screenshots show made-up data.</sub></p>
 
 ## Why
@@ -134,7 +134,7 @@ often sessions ran out of context, and API errors. Ends with a few plain rules o
 
 ### `vibewrapped wrapped`: your story, any period
 
-<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-wide.gif" alt="A year of AI coding as a story: hours, tools, usage limits, prompting style and archetype, sliding by like a carousel" width="820"></p>
+<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-wide.gif?v=0.4.0" alt="A year of AI coding as a story: hours, tools, usage limits, prompting style and archetype, sliding by like a carousel" width="820"></p>
 <p align="center"><a href="https://vibewrapped.alt8.app/media/wrapped-story.mp4">Story video (9:16)</a></p>
 
 <p align="center"><img src="https://vibewrapped.alt8.app/shots/wrapped/slide-1.svg" alt="intro slide: 2026, your year in AI, wrapped" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-2.svg" alt="hours slide: 841 hours with a monthly chart" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-3.svg" alt="tools slide: your most used tool and model" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-4.svg" alt="limits slide: you hit the wall 31 times" width="200"></p>
