@@ -35,6 +35,9 @@ nothing else.
   a add · e edit · s skip · n never again · q stop, then Enter  >
 ```
 
+The review counts the last 180 days, so this example says 130. `vibewrapped friction` looks at the last
+90 days by default, where the same made-up history has 68 corrections about scope.
+
 <p align="center"><a href="https://vibewrapped.alt8.app"><b>Website</b></a> · <a href="https://vibewrapped.alt8.app/wrapped"><b>Your Wrapped</b></a> · <sub>Everything shown here is made-up data.</sub></p>
 
 It works in both directions:
@@ -109,8 +112,13 @@ Nothing here grants permission to act: the rules of the tool and the project com
 - **Coming from `profile.md`?** What you wrote under "In my own words" is carried over, word for word,
   as part of the first preview. The old file is never changed.
 
-`README.md` says what a project is. `AGENTS.md` says how an agent should work on it. `HUMAN.md` says how
-an agent should work with you. It is not vibewrapped's invention: the name and the headings follow the
+| File | The question it answers |
+|---|---|
+| `README.md` | What is this project? |
+| `AGENTS.md` | How should an agent work on this project? |
+| **`HUMAN.md`** | **How should an agent work with this person?** |
+
+HUMAN.md is not vibewrapped's invention: the name and the headings follow the
 convention proposed at [Informationlab/human.md](https://github.com/Informationlab/human.md) (CC0), and
 the rule that such a file cannot grant permissions is also in the
 [HUMANS.md draft](https://humansmd.dev/spec).
@@ -194,12 +202,12 @@ lets you keep. `profile --write PATH` saves the report as Markdown.
 </details>
 
 <details>
-<summary><b><code>vibewrapped limits</code></b>: what your usage limits cost you</summary>
+<summary><b><code>vibewrapped limits</code></b>: where usage limits stop you</summary>
 
-<img src="https://vibewrapped.alt8.app/shots/limits.svg" alt="vibewrapped limits: hits, time blocked, window readings, context compactions and advice" width="820">
+<img src="https://vibewrapped.alt8.app/shots/limits.svg" alt="vibewrapped limits: hits, the typical time until your next prompt, window readings, context compactions and advice" width="820">
 
-Limit hits per tool and window, the time until you got going again, whether you switched to
-another tool, the hours they usually land in, how full each window got on a typical day, how
+Limit hits per tool and window, how long until your next prompt (typically; it is not time spent
+waiting), whether you switched to another tool, the hours they usually land in, how full each window got on a typical day, how
 often sessions ran out of context, and API errors. Ends with a few plain rules of thumb.
 
 </details>
@@ -250,7 +258,7 @@ how many projects you juggle and how you prompt. It's a bit of fun, built from b
 | `vibewrapped` | in a terminal, the app: pick a report with the arrow keys, change the period with ← →; each report opens as its own page (↑↓ to scroll, ← to go back) |
 | `vibewrapped wrapped` | your story as slides, a page and video (`--video`, `--png`) |
 | `vibewrapped human` | your HUMAN.md: review suggestions, `--interview`, `--add`, `--connect`, `--show`, `--export` |
-| `vibewrapped profile` · `friction` · `limits` · `projects` | how you work, what you keep repeating, what limits cost you, where your hours go |
+| `vibewrapped profile` · `friction` · `limits` · `projects` | how you work, what you keep repeating, where limits stop you, where your hours go |
 | `vibewrapped voice` | how you write, for agents writing as you |
 | `vibewrapped search "rate limiting"` | full-text search over everything you and your AI ever said (`--me`, `--ai`) |
 | `vibewrapped show <session> <n>` | read a past conversation around one message |
@@ -361,8 +369,9 @@ archived sessions.
   appears in `vibewrapped friction` and never on a card or a slide. Themes count pushback only:
   what you typed after stopping a turn is counted apart.
 - **Limit hits** come from the limit messages Claude Code and OpenCode log, and from Codex
-  windows reaching 100%. **Time until back** is the gap to your next typed message, capped at
-  12 hours.
+  windows reaching 100%. **Typically back after** is the median gap to your next typed message in any
+  tool, capped at 12 hours. That gap can hold a night's sleep or other work, so it is never called waiting
+  and never added up.
 - **Tokens** are counted once per model call. Cache reads usually dominate for agents; they are
   shown separately.
 - **Suggestions** for your HUMAN.md are simple, explainable rules over counts from your messages. Each
