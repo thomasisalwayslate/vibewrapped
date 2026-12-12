@@ -1,6 +1,7 @@
 """vibewrapped: teach every AI how you work.
 
   vibewrapped                     in a terminal: a menu to pick a report with the arrow keys
+  vibewrapped --demo              the same, on made-up data: try it before it reads your history
   vibewrapped stats               your overview: activity, streaks, tools, models, tokens
   vibewrapped limits              where usage limits, context and errors slow you down
   vibewrapped friction            what you correct, interrupt and reject, failing commands
@@ -8,7 +9,7 @@
   vibewrapped profile [--write]   how you work, what changed, and how an AI could adapt to you
   vibewrapped voice [--write]     how you write, so an AI can write in your name (--samples FOLDER)
   vibewrapped card                a shareable summary with no project names or text
-  vibewrapped wrapped             your story as slides and video to share (--today, --week, --month, --year)
+  vibewrapped wrapped             your year as slides and video to share (--year 2025, --month, --week, --today)
   vibewrapped search QUERY        find anything you or an AI said
   vibewrapped show SESSION [SEQ]  read part of a past conversation
   vibewrapped doctor              which tools were found, how much is indexed, and what to fix
@@ -18,7 +19,7 @@
   vibewrapped sql "SELECT …"      query the index directly (read-only)
   vibewrapped help [COMMAND]      every command, grouped, or every option of one
 
-Every report takes --today, --week, --month, --year, --days N or --all.
+Every report takes --today, --week, --month, --year [YYYY], --days N or --all.
 
 Everything stays on this computer. Logs are only read; the index lives in
 ~/.local/share/vibewrapped/ and can be deleted at any time.
@@ -43,7 +44,8 @@ from .config import Config, config_path, data_dir, default_db, write_private
 from .index import build, is_stale, make_ctx
 from .sources import all_sources
 
-PERIODS = {"today": 1, "week": 7, "month": 30, "year": 365}
+PERIODS = {"today": 1, "week": 7, "month": 30}
+WRAPS_A_YEAR = {"card", "wrapped"}  # with no period given, these cover the calendar year
 DEFAULT_DAYS = {"overview": 365, "card": 365, "wrapped": 365, "limits": 30, "friction": 90, "projects": 30, "profile": 180,
                 "voice": 365}
 
@@ -55,6 +57,7 @@ def _common(default=None) -> argparse.ArgumentParser:
     for flag, n in PERIODS.items():
         g.add_argument(f"--{flag}", dest="period", action="store_const", const=flag,
                        help=f"{'just today' if n == 1 else f'the last {n} days'}")
+    g.add_argument("--year", metavar="YYYY", help="a calendar year: this one so far, or the one you name (--year 2025)")
     g.add_argument("--all", action="store_true", help="all time")
     g.add_argument("--source", help="only one tool, e.g. claude-code, codex, opencode")
     g.add_argument("--project", help="only one project")
@@ -65,7 +68,7 @@ def _common(default=None) -> argparse.ArgumentParser:
     i.add_argument("--db", type=Path, help="index location (default ~/.local/share/vibewrapped/vibewrapped.db)")
     i.add_argument("--refresh", action="store_true", help="rebuild the index first")
     i.add_argument("--no-refresh", action="store_true", help="never rebuild automatically")
-    i.add_argument("--demo", action="store_true", help=argparse.SUPPRESS)  # made-up data, for tests and screenshots
+    i.add_argument("--demo", action="store_true", help="try it on made-up data, without reading your history")
     return common
 
 
@@ -126,7 +129,7 @@ def _parser() -> argparse.ArgumentParser:
 
 def _wants_menu(args) -> bool:
     """`vibewrapped` alone, typed by a person in a terminal: open the menu. Agents and pipes get the overview."""
-    scoped = args.period or args.days or args.all or args.source or args.project or args.json or args.refresh
+    scoped = args.period or args.days or args.year or args.all or args.source or args.project or args.json or args.refresh
     return (args.cmd is None and not scoped and sys.stdin.isatty() and sys.stdout.isatty()
             and os.environ.get("TERM") != "dumb")
 
@@ -157,14 +160,44 @@ def _ensure_index(args, cfg: Config) -> Path:
     return db
 
 
+def _years(argv: list[str]) -> list[str]:
+    """`--year` takes an optional year: `--year 2025` becomes `--year=2025`, and `--year` alone `--year=this`,
+    so the word after it (a command, a search query) is never mistaken for one."""
+    out, i = [], 0
+    while i < len(argv):
+        if argv[i] == "--year":
+            named = i + 1 < len(argv) and re.fullmatch(r"\d{4}", argv[i + 1])
+            out.append(f"--year={argv[i + 1]}" if named else "--year=this")
+            i += 2 if named else 1
+        else:
+            out.append(argv[i])
+            i += 1
+    return out
+
+
 def _scope(args, con, view: str) -> insights.Scope:
     period = getattr(args, "period", None)
-    days = None if args.all else (args.days or PERIODS.get(period or "") or DEFAULT_DAYS.get(view, 365))
     today = None
     if args.demo:
         row = con.execute("SELECT max(timestamp) FROM messages").fetchone()
         today = date.fromisoformat(row[0][:10]) if row and row[0] else None
+    now = today or date.today()
+    year = args.year
+    if not (year or args.all or args.days or period) and view in WRAPS_A_YEAR:
+        year = str(now.year - 1 if now.month == 1 else now.year)  # in January the year to wrap is the one that just ended
+    if year and not (args.all or args.days or period):
+        if year != "this" and not re.fullmatch(r"\d{4}", year):
+            raise SystemExit(f"--year takes a year, like --year {now.year}.")
+        y = now.year if year == "this" else int(year)
+        if y > now.year:
+            raise SystemExit(f"{y} hasn't started yet.")
+        return insights.for_year(con, y, today=now, source=args.source, project=args.project)
+    days = None if args.all else (args.days or PERIODS.get(period or "") or DEFAULT_DAYS.get(view, 365))
     return insights.Scope(con, days=days, source=args.source, project=args.project, today=today)
+
+
+def _period(sc: insights.Scope) -> dict:
+    return {"days": sc.days, "year": sc.year}
 
 
 def _short(path: Path) -> str:
@@ -212,7 +245,7 @@ def _skill_install(targets: list[str] | None) -> list[str]:
 
 
 def main(argv: list[str] | None = None):
-    args = _parser().parse_args(argv)
+    args = _parser().parse_args(_years(sys.argv[1:] if argv is None else list(argv)))
     cmd = args.cmd or "stats"
     st = render.Style(False if args.no_color or args.json else None)
     cfg = Config.load()
@@ -298,11 +331,11 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
     elif cmd == "limits":
         sc = _scope(args, con, "limits")
         d = insights.limits(sc)
-        _print_json(d) if args.json else print(render.limits(st, d, {"days": sc.days}))
+        _print_json(d) if args.json else print(render.limits(st, d, _period(sc)))
     elif cmd == "friction":
         sc = _scope(args, con, "friction")
         d = insights.friction(sc)
-        _print_json(d) if args.json else print(render.friction(st, d, {"days": sc.days}))
+        _print_json(d) if args.json else print(render.friction(st, d, _period(sc)))
     elif cmd == "projects":
         sc = _scope(args, con, "projects")
         d = insights.projects(sc)
@@ -314,7 +347,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             per = commits.counts(sc)
         for r in d if per else []:
             r["commits"] = per.get(r["project"])
-        _print_json(d) if args.json else print(render.projects(st, d, {"days": sc.days}))
+        _print_json(d) if args.json else print(render.projects(st, d, _period(sc)))
     elif cmd == "profile":
         sc = _scope(args, con, "profile")
         sig = profile.signals(sc)
@@ -411,6 +444,11 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             return
         print(f"\n  {st.accent('✦')} {st.bold(x['period']['big'])} wrapped: {len(paths['slides'])} slides")
         print(f"  {st.dim(paths['page'])}")
+        first = story.covered_from(x["period"])
+        if first and first != x["period"]["start"]:
+            day = date.fromisoformat(first)
+            print("  " + st.dim(f"Your history on this computer starts on {day:%b} {day.day}, {day.year}, so the story "
+                                "covers it from there."))
         if args.png:
             print(f"  {len(pngs)} PNGs saved next to it" if pngs else
                   "  No Chrome, Edge or Chromium found for PNGs; use “Save all as PNG” on the page instead.")

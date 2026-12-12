@@ -8,6 +8,7 @@ import sqlite3
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -201,9 +202,32 @@ class Reports(unittest.TestCase):
             x = self._story(days)
             self.assertEqual(x["chart"]["unit"], unit, days)
             self.assertEqual(x["period"]["days"], days)
-        self.assertEqual(self._story(365)["period"]["big"], "2026")
+        self.assertEqual(self._story(365)["period"]["big"], "365 days")  # a rolling year is never called "2026"
         self.assertEqual(self._story(7)["period"]["big"], "This week")
         self.assertEqual(self._story(1)["period"]["big"], DEMO_END.strftime("%A"))
+
+    def test_a_calendar_year(self):
+        sc = insights.for_year(self.con, 2026, today=DEMO_END)
+        self.assertEqual((sc.start, sc.end, sc.year, sc.bounded), (date(2026, 1, 1), DEMO_END, 2026, False))
+        past = insights.for_year(self.con, 2025, today=DEMO_END)
+        self.assertEqual((past.start, past.end, past.bounded), (date(2025, 1, 1), date(2025, 12, 31), True))
+        sig = profile.signals(sc)
+        x = story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig, profile.adaptations(sig))
+        self.assertEqual((x["period"]["big"], x["period"]["tag"], x["chart"]["unit"]), ("2026", "year", "month"))
+        self.assertEqual(x["chart"]["bars"][0][0], "Jan")
+        self.assertIn("vibewrapped wrapped --year 2026", story.slides(x)[0].svg())
+        # the demo history starts in December 2025, so 2025 is covered from there and says so
+        d = insights.overview(past)
+        self.assertGreater(d["period"]["history_from"], "2025-01-01")
+        self.assertEqual(story.covered_from(d["period"]), d["period"]["history_from"])
+        self.assertIsNone(story.covered_from({"start": None, "history_from": "2025-12-12"}))
+
+    def test_year_flag(self):
+        self.assertEqual(cli._years(["wrapped", "--year", "2025", "--no-open"]), ["wrapped", "--year=2025", "--no-open"])
+        self.assertEqual(cli._years(["--year", "search", "auth"]), ["--year=this", "search", "auth"])
+        self.assertEqual(cli._years(["limits", "--year"]), ["limits", "--year=this"])
+        self.assertIn("2026", self.run_cli("limits", "--year", "2026").splitlines()[1])
+        self.assertIn("last 365 days", self.run_cli("limits", "--days", "365").splitlines()[1])
 
     def test_wrapped_of_nothing_makes_no_slides(self):
         with tempfile.TemporaryDirectory() as tmp:

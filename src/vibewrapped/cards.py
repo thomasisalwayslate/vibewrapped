@@ -13,12 +13,14 @@ STYLES = ("wrapped", "character", "receipt", "tiles", "heatmap", "compact")
 # --- shared bits -----------------------------------------------------------------------------------------------
 
 def _year(d: dict) -> str:
-    return d["period"]["end"][:4] if d["period"]["days"] in (365, 366) else period_label(d["period"])
+    return period_label(d["period"])
 
 
 def _months(d: dict) -> tuple[list[float], str]:
     """Hours per month for the twelve months up to the period's end, and a 'Jan → Dec' caption."""
     end = date.fromisoformat(d["period"]["end"])
+    if d["period"].get("year"):
+        end = date(d["period"]["year"], 12, 31)  # a calendar year runs January to December
     keys, y, m = [], end.year, end.month
     for _ in range(12):
         keys.append(f"{y:04d}-{m:02d}")

@@ -37,12 +37,15 @@ TOOL_NAMES = {"claude-code": "Claude Code", "codex": "Codex", "opencode": "OpenC
 
 # --- the period, in words ----------------------------------------------------------------------------------------
 
-def words_for(days: int | None, end: date) -> dict:
-    """How the story names its period: a headline, a phrase for sentences, and a short tag."""
+def words_for(days: int | None, end: date, year: int | None = None) -> dict:
+    """How the story names its period: a headline, a phrase for sentences, and a short tag.
+    Only a calendar year is called by its number; the last 365 days are "the last 365 days"."""
+    if year:
+        phrase = "this year" if year == date.today().year else f"in {year}"
+        return {"big": str(year), "phrase": phrase, "tag": "year", "lead": phrase.capitalize()}
     if days == 1:
         return {"big": end.strftime("%A"), "phrase": "today", "tag": "day", "lead": "Today"}
-    named = {7: ("This week", "this week", "week"), 30: ("This month", "this month", "month"),
-             365: (str(end.year), "this year", "year")}
+    named = {7: ("This week", "this week", "week"), 30: ("This month", "this month", "month")}
     if days in named:
         big, phrase, tag = named[days]
         return {"big": big, "phrase": phrase, "tag": tag, "lead": phrase.capitalize()}
@@ -50,6 +53,12 @@ def words_for(days: int | None, end: date) -> dict:
         return {"big": "All time", "phrase": "so far", "tag": "AI history", "lead": "So far"}
     return {"big": f"{days} days", "phrase": f"in the last {days} days", "tag": f"last {days} days",
             "lead": f"In the last {days} days"}
+
+
+def covered_from(p: dict) -> str | None:
+    """Where the period really starts: its first day, or the first day of the history when that is later."""
+    start, first = p.get("start"), p.get("history_from")
+    return first if start and first and first > start else start
 
 
 def date_range(start: str | None, end: str) -> str:
@@ -72,9 +81,8 @@ def buckets(d: dict) -> tuple[list[tuple[str, float]], str]:
     start = date.fromisoformat(p["start"]) if p["start"] else (date.fromisoformat(min(daily)) if daily else end)
     n = (end - start).days + 1
     if n <= 45:
-        fmt = "%a" if n <= 7 else "%-d"
-        return [((start + timedelta(k)).strftime(fmt), daily.get((start + timedelta(k)).isoformat(), 0))
-                for k in range(n)], "day"
+        days = [start + timedelta(k) for k in range(n)]  # "%-d" is not a format Windows knows
+        return [(f"{x:%a}" if n <= 7 else str(x.day), daily.get(x.isoformat(), 0)) for x in days], "day"
     if n <= 200:
         out = []
         for k in range(0, n, 7):
@@ -122,7 +130,7 @@ def collect(d: dict, lim: dict, fr: dict, sig: dict, rules: list[dict]) -> dict:
     ok = bool(sig.get("enough_data"))
     nemesis = max(lim["hits"], key=lambda h: h["count"]) if lim["hits"] else None
     return {
-        "period": {**p, **words_for(p["days"], end), "range": date_range(p["start"], p["end"])},
+        "period": {**p, **words_for(p["days"], end, p.get("year")), "range": date_range(covered_from(p), p["end"])},
         "hours": d["hours"], "sessions": d["sessions"], "prompts": d["prompts"], "words_typed": d["words_typed"],
         "active_days": d["active_days"], "longest_streak": d["longest_streak"],
         "busiest_day": d["busiest_day"], "longest_session_minutes": (d["longest_session"] or {}).get("minutes"),
@@ -306,9 +314,9 @@ def intro(x: dict, n: int, total: int) -> Slide:
     p = x["period"]
     s = Slide(APRICOT, n, total, f"Your {p['tag']} in AI")
     with s.anim("type"):
-        s.text(PAD, 300, f"$ vibewrapped wrapped --{_flag(p['days'])}", 17, fg=SAGE, mono=True)
+        s.text(PAD, 300, f"$ vibewrapped wrapped --{_flag(p['days'], p.get('year'))}", 17, fg=SAGE, mono=True)
     size = fit_size(p["big"], 184, W - 2 * PAD)
-    if p["days"] == 365:  # the year in review is an occasion: a soft halo rises behind the year
+    if p.get("year"):  # the year in review is an occasion: a soft halo rises behind the year
         cx = PAD + min(_w(p["big"], size, 800, ls=-size * 0.035), W - 2 * PAD) / 2
         with s.anim("glow"):
             s.parts.append(
@@ -334,8 +342,10 @@ def intro(x: dict, n: int, total: int) -> Slide:
     return s
 
 
-def _flag(days: int | None) -> str:
-    return {1: "today", 7: "week", 30: "month", 365: "year", None: "all"}.get(days, f"days {days}")
+def _flag(days: int | None, year: int | None = None) -> str:
+    if year:
+        return f"year {year}"
+    return {1: "today", 7: "week", 30: "month", None: "all"}.get(days, f"days {days}")
 
 
 def _pill_top(x, y, w, h) -> str:
@@ -605,7 +615,7 @@ def share_slide(x: dict, n: int, total: int) -> Slide:
     with s.anim("base"):
         s.rect(PAD, 108, W - 2 * PAD, H - 108 - 40, s.tile, r=26)
     ix, iw = PAD + 26, W - 2 * PAD - 52
-    s.text(ix, 150, f"MY {p['tag'].upper()} IN AI" if p["days"] != 365 else f"MY {p['big']} IN AI", 12, fg=grey,
+    s.text(ix, 150, f"MY {p['big']} IN AI" if p.get("year") else f"MY {p['tag'].upper()} IN AI", 12, fg=grey,
            mono=True, ls=0.5)
     title = x["archetype"]["title"] if st["enough_data"] else f"{_hours(x['hours'])} hours with AI"
     y = s.para(ix, 156, title, 44, iw, 800, lh=1.0, ls=-1.5, max_lines=2)
@@ -1091,7 +1101,7 @@ if (rec && location.protocol.startsWith('http')) {
 def share_text(x: dict) -> str:
     """The caption the page prefills for posts: numbers only, never a project or a prompt."""
     p = x["period"]
-    what = p["big"] if p["days"] == 365 else p["tag"]
+    what = p["big"] if p.get("year") else p["tag"]
     line = f"My {what} in AI: {_hours(x['hours'])} hours, {num(x['prompts'])} prompts"
     hits = x["limits"]["hits"]
     line += f", and I hit the usage limit {hits}×." if hits else "."

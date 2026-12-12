@@ -8,7 +8,7 @@ import re
 import sqlite3
 import statistics
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -27,6 +27,7 @@ class Scope:
     project: str | None = None
     today: date | None = None
     bounded: bool = False  # also leave out what came after `today` (for comparing with an earlier period)
+    year: int | None = None  # a calendar year: `days` then counts from 1 January to `today`
 
     @property
     def end(self) -> date:
@@ -128,6 +129,21 @@ def _fun_fact(output_tokens: int, words_typed: int, yes_count: int) -> str:
 
 # ---------------------------------------------------------------- overview
 
+def for_year(con: sqlite3.Connection, year: int, today: date | None = None, **kw) -> Scope:
+    """A calendar year: 1 January to 31 December, or to today when the year isn't over."""
+    now = today or date.today()
+    end = min(date(year, 12, 31), now)
+    return Scope(con, days=max(1, (end - date(year, 1, 1)).days + 1), today=end, bounded=end < now, year=year, **kw)
+
+
+def history_from(sc: Scope) -> str | None:
+    """The day the indexed history starts (for this tool or project, if one is chosen): a period that begins
+    earlier is only covered from here. Tools delete old logs, so a year is often not a whole year."""
+    w, a = replace(sc, days=None, bounded=False).where()
+    row = sc.q(f"SELECT min(s.started_at) FROM sessions s WHERE s.kind = 'main' AND {w}", *a)
+    d = _local(row[0][0]) if row and row[0][0] else None
+    return d.date().isoformat() if d else None
+
 
 def overview(sc: Scope) -> dict:
     w, a = sc.where()
@@ -183,7 +199,8 @@ def overview(sc: Scope) -> dict:
         sources.append({"source": s, "hours": 0.0, "share": 0.0, "sessions": sum(1 for x in main if x["source"] == s)})
 
     return {
-        "period": {"start": sc.start.isoformat() if sc.start else None, "end": sc.end.isoformat(), "days": sc.days},
+        "period": {"start": sc.start.isoformat() if sc.start else None, "end": sc.end.isoformat(), "days": sc.days,
+                   "year": sc.year, "history_from": history_from(sc)},
         "sessions": len(main), "agent_sessions": len(sessions) - len(main),
         "prompts": len(msgs), "words_typed": words, "hours": round(hours, 1),
         "active_days": len(days_active),

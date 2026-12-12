@@ -268,8 +268,10 @@ def hint(st: Style, text: str) -> list[str]:
 
 
 def period_label(p: dict) -> str:
+    if p.get("year"):
+        return str(p["year"])
     days = p.get("days")
-    named = {None: "all time", 1: "today", 7: "this week", 30: "this month", 365: "this year"}
+    named = {None: "all time", 1: "today", 7: "this week", 30: "this month"}
     return named.get(days) or f"last {days} days"
 
 

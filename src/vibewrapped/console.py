@@ -28,6 +28,7 @@ def banner(st: Style, word: str = "vibewrapped") -> list[str]:
 HELP = [
     ("Start here", [
         ("vibewrapped", "open the menu and pick a report with the arrow keys"),
+        ("vibewrapped --demo", "the same on made-up data, before it reads your history"),
         ("vibewrapped profile", "how you work, how an AI should adapt, and what changed"),
         ("vibewrapped doctor", "which AI tools were found, and what to fix"),
     ]),
@@ -67,7 +68,7 @@ def help_text(st: Style) -> str:
         out += render.section(st, group)
         out += [f"    {cmd.ljust(w)}{st.dim(what)}" for cmd, what in rows]
     out += render.section(st, "Options")
-    out += render.rows(st, [("Period", "--today, --week, --month, --year, --days N or --all"),
+    out += render.rows(st, [("Period", "--today, --week, --month, --year [YYYY], --days N or --all"),
                             ("One tool or project", "--source NAME, --project NAME"),
                             ("For agents", "--json"), ("No colour", "--no-color, or set NO_COLOR")], label_w=22)
     out += ["", "  Everything stays on this computer: your logs are only read, never changed or sent.",
@@ -92,7 +93,7 @@ MENU = [
 ]
 REPORTS = {"stats", "profile", "friction", "limits", "projects", "voice", "wrapped"}
 PERIODS = [(None, "each report's own period"), ("today", "today"), ("week", "the last 7 days"),
-           ("month", "the last 30 days"), ("year", "the last 365 days"), ("all", "all time")]
+           ("month", "the last 30 days"), ("year", "this year"), ("all", "all time")]
 
 
 @dataclass

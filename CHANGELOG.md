@@ -6,6 +6,21 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+### Changed
+
+- `--year` is now a calendar year: this year so far, or the one you name (`--year 2025`). It used to mean the
+  last 365 days while the wrapped slides called that "2026". `--days 365` still gives the rolling year, named
+  "365 days". `vibewrapped wrapped` and `vibewrapped card` cover the calendar year by default (in January, the
+  year that just ended).
+- The wrapped shows where your history really starts: when your tools' logs begin after 1 January, the date
+  range on the first slide starts there and the command says so.
+- `--demo` is listed again: `uvx vibewrapped --demo` shows everything on made-up data before it reads your
+  history.
+
+### Fixed
+
+- The month chart on the wrapped used a date format Windows doesn't have.
+
 ## [0.4.1] - 2026-12-12
 
 ### Removed
