@@ -84,7 +84,9 @@ def _review(st: Style, pend: list[dict], questions: list[dict], text: str) -> tu
         print("\n".join(st.dim(x) for x in _wrap("because " + s["why"])))
         for q in s.get("evidence", [])[:3]:
             print("\n".join(st.dim(x) for x in _wrap(f"“{q}”")))
-        a = _ask(f"  {st.accent('a')}dd  {st.accent('e')}dit  {st.accent('s')}kip  {st.accent('n')}ever  {st.accent('q')}uit  > ").lower()[:1]
+        keys = " · ".join(f"{st.accent(k)} {what}" for k, what in (("a", "add"), ("e", "edit"), ("s", "skip"),
+                                                                    ("n", "never again"), ("q", "stop")))
+        a = _ask(f"  {keys}, then Enter  > ").lower()[:1]
         if a == "q":
             break
         if a == "a":

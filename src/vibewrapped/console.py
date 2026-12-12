@@ -78,22 +78,30 @@ def help_text(st: Style) -> str:
     return render.done(out)
 
 
-# The menu: label, what it does, and the command it runs (None = quit). Reports take the period.
-MENU = [
-    ("Overview", "your activity, streaks, tools and tokens", ["stats"]),
-    ("Profile", "how you work, and what changed since last month", ["profile"]),
-    ("Save my profile", "write profile.md for your agents to read", ["profile", "--write"]),
-    ("Friction", "what you keep correcting", ["friction"]),
-    ("Limits", "where usage limits slow you down", ["limits"]),
-    ("Projects", "where your hours go, per project", ["projects"]),
-    ("Voice", "how you write, so an AI can write like you", ["voice"]),
-    ("Wrapped", "your story as slides to share", ["wrapped"]),
-    ("Search", "find anything you or an AI said", ["search"]),
-    ("Doctor", "which tools were found, and what to fix", ["doctor"]),
-    ("Help", "every command", ["help"]),
-    ("Quit", "", None),
+# The menu, in three groups: label, what it does, and the command it runs. Reports take the period.
+GROUPS = [
+    ("Discover", [
+        ("Your Wrapped", "your year with AI, as slides to share", ["wrapped"]),
+        ("Overview", "your activity, streaks, tools and tokens", ["stats"]),
+        ("Card", "your personality card", ["card", "--style", "character"]),
+    ]),
+    ("Understand", [
+        ("Profile", "how you work, and what changed since last month", ["profile"]),
+        ("Friction", "what you keep correcting", ["friction"]),
+        ("Limits", "where usage limits slow you down", ["limits"]),
+        ("Projects", "where your hours go, per project", ["projects"]),
+    ]),
+    ("Improve", [
+        ("HUMAN.md", "what every AI should know about you", ["human"]),
+        ("Voice", "optional: how you write, so an AI can write like you", ["voice"]),
+        ("Search", "find anything you or an AI said", ["search"]),
+    ]),
 ]
-REPORTS = {"stats", "profile", "friction", "limits", "projects", "voice", "wrapped"}
+MENU = [item for _, items in GROUPS for item in items]
+KEYS = {"?": ("Help", ["help"]), "d": ("Doctor", ["doctor"])}  # not in the list: one key each
+REPORTS = {"stats", "profile", "friction", "limits", "projects", "voice", "wrapped", "card"}
+TALKS = {"human"}  # asks you things, so it runs on the normal screen and not as a page
+NEXT = {"profile", "friction", "wrapped", "card"}  # reports that lead to HUMAN.md: m opens it from the page
 PERIODS = [(None, "each report's own period"), ("today", "today"), ("week", "the last 7 days"),
            ("month", "the last 30 days"), ("year", "this year"), ("all", "all time")]
 
@@ -105,7 +113,7 @@ class State:
 
 
 def step(s: State, key: str) -> tuple[State, str | None]:
-    """One key press: the new state, and 'run' or 'quit' when something should happen."""
+    """One key press: the new state, and what should happen: 'run' (the chosen item), 'help', 'doctor' or 'quit'."""
     n = len(MENU)
     if key in ("up", "k"):
         return State((s.sel - 1) % n, s.period), None
@@ -117,16 +125,17 @@ def step(s: State, key: str) -> tuple[State, str | None]:
         return State(s.sel, (s.period + 1) % len(PERIODS)), None
     if key in ("q", "esc", "ctrl-c", "ctrl-d"):
         return s, "quit"
+    if key in KEYS:
+        return s, KEYS[key][0].lower()
     if key.isdigit() and 1 <= int(key) <= min(n, 9):
-        s = State(int(key) - 1, s.period)
-        key = "enter"
+        return State(int(key) - 1, s.period), "run"
     if key in ("enter", " "):
-        return s, "quit" if MENU[s.sel][2] is None else "run"
+        return s, "run"
     return s, None
 
 
-def argv_for(s: State, flags: list[str], query: str | None = None) -> list[str]:
-    cmd = list(MENU[s.sel][2] or [])
+def argv_for(s: State, flags: list[str], query: str | None = None, cmd: list[str] | None = None) -> list[str]:
+    cmd = list(MENU[s.sel][2] if cmd is None else cmd)
     period = PERIODS[s.period][0]
     if cmd and cmd[0] in REPORTS and period:
         cmd.append(f"--{period}")
@@ -141,23 +150,54 @@ def _ends(left: str, right: str, cols: int) -> str:
     return left + (" " * gap + right if right and gap >= 2 else "")
 
 
-def screen(st: Style, s: State, info: str, cols: int) -> str:
-    out = [""]
-    out += ["  " + r for r in banner(st)] if cols >= 56 else ["  " + st.accent(st.bold("vibewrapped"))]
-    out += ["", "  " + st.dim(info), ""]
+def _head(st: Style, cols: int, rows: int) -> list[str]:
+    return ["  " + r for r in banner(st)] if cols >= 56 and rows >= 28 else ["  " + st.accent(st.bold("vibewrapped"))]
+
+
+def screen(st: Style, s: State, info: str, cols: int, rows: int = 40) -> str:
+    out = ["", *_head(st, cols, rows), "", "  " + st.dim(info)]
     w = max(len(label) for label, _, _ in MENU) + 3
-    for i, (label, what, _) in enumerate(MENU):
-        what = what if cols >= 64 else ""  # narrow terminals: labels only
-        if i == s.sel:
-            out.append(f"  {st.accent('❯')} {st.bold(label.ljust(w))}{what}")
-        else:
-            out.append(f"    {label.ljust(w)}{st.dim(what)}")
+    i = 0
+    for group, items in GROUPS:
+        out += ([""] if rows >= 26 else []) + ["  " + st.dim(group.upper())]
+        for label, what, _ in items:
+            what = what if cols >= 64 else ""  # narrow terminals: labels only
+            if i == s.sel:
+                out.append(f"  {st.accent('❯')} {st.bold(label.ljust(w))}{what}")
+            else:
+                out.append(f"    {label.ljust(w)}{st.dim(what)}")
+            i += 1
     out += ["", f"  {st.dim('period')}  {st.accent('◂')} {PERIODS[s.period][1]} {st.accent('▸')}", "",
-            _ends("  " + st.dim("↑↓ choose · ←→ period · enter open · q quit"), st.dim(CREDIT), cols)]
+            _ends("  " + st.dim("↑↓ choose · ←→ period · enter open · ? help · d doctor · q quit"), st.dim(CREDIT), cols)]
     return fit("\n".join(out), cols)
 
 
-def page(st: Style, title: str, sub: str, body: list[str], top: int, cols: int, rows: int) -> tuple[str, int]:
+def welcome_choices(found: list[str], year: int) -> list[tuple[str, str]]:
+    """What a first run offers: the label, and what it does ('wrapped', 'profile', 'demo', 'doctor')."""
+    mine = [(f"Discover my {year} Wrapped", "wrapped"), ("Understand how I work", "profile")] if found else []
+    return [*mine, ("Explore with made-up data first" if found else "Explore with made-up data", "demo"),
+            *([] if found else [("See where it looked", "doctor")])]
+
+
+def welcome(st: Style, sel: int, found: list[str], year: int, cols: int, rows: int = 40) -> str:
+    """The first run: which tools it found, what it will and won't do, and three ways in."""
+    out = ["", *_head(st, cols, rows), "", "  " + st.bold("Welcome to vibewrapped."), ""]
+    if found:
+        out += ["  " + st.dim("Found on this computer")]
+        out += [f"  {st.fg(render.RAMP[3], '●')} {name}" for name in found]
+    else:
+        out += ["  No AI tool history found on this computer yet.",
+                "  " + st.dim("It reads Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Ollama and LM Studio.")]
+    out += ["", "  Everything is analysed on this computer.",
+            "  " + st.dim("Your tools' logs are only read: never changed, never sent anywhere."), ""]
+    for i, (label, _) in enumerate(welcome_choices(found, year)):
+        out.append(f"  {st.accent('❯')} {st.bold(label)}" if i == sel else f"    {label}")
+    out += ["", _ends("  " + st.dim("↑↓ choose · enter open · q quit"), st.dim(CREDIT), cols)]
+    return fit("\n".join(out), cols)
+
+
+def page(st: Style, title: str, sub: str, body: list[str], top: int, cols: int, rows: int,
+         extra: str = "") -> tuple[str, int]:
     """A report as a page of its own: the title at the top, the report in the middle, the keys at the bottom.
     Returns the screen and the first line shown (kept in range)."""
     head = ["", _ends("  " + st.accent(st.bold("vibewrapped")) + st.dim("  ›  ") + st.bold(title), st.dim(sub), cols), ""]
@@ -165,7 +205,7 @@ def page(st: Style, title: str, sub: str, body: list[str], top: int, cols: int, 
     top = max(0, min(top, len(body) - view))
     shown = [render.cut(ln, cols - 1) if vlen(ln) >= cols else ln for ln in body[top:top + view]]
     more = len(body) > view
-    keys = ("↑↓ scroll · space next page · " if more else "") + "← back · q quit"
+    keys = ("↑↓ scroll · space next page · " if more else "") + (extra + " · " if extra else "") + "← back · q quit"
     where = f"{top + 1}–{top + len(shown)} of {len(body)}" if more else ""
     lines = head + shown + [""] * (view - len(shown)) + ["", _ends("  " + st.dim(keys), st.dim(where), cols)]
     return "\n".join(lines), top
@@ -263,25 +303,29 @@ def _info(db: Path) -> str:
     """The line under the wordmark: what it does, the version, and how much is indexed."""
     import sqlite3
 
-    lead = f"teach every AI how you work · {__version__}"
     if not db.exists():
-        return f"{lead} · the first report reads your history (about a minute)"
+        return f"the first report reads your history (about a minute) · {__version__}"
     try:
         con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
         n, tools = con.execute("SELECT count(*), count(DISTINCT source) FROM sessions WHERE kind = 'main'").fetchone()
         con.close()
     except sqlite3.Error:
-        return lead
-    return f"{lead} · {n:,} sessions from {tools} tool{'s' if tools != 1 else ''}"
+        return __version__
+    return f"{n:,} sessions · {tools} tool{'s' if tools != 1 else ''} · {__version__}"
 
 
-def run(flags: list[str], st: Style, db: Path) -> None:
+def run(flags: list[str], st: Style, db: Path, found: list[str] | None = None) -> None:
     """The menu, and a page for each report. Everything happens on the alternate screen, like any app;
-    q leaves it and puts your terminal back as it was."""
+    q leaves it and puts your terminal back as it was. A first run (no index yet) opens on a welcome."""
+    from datetime import date
+
+    from . import cli
+    from .config import data_dir
+
     if os.name == "nt":
         os.system("")  # a constant empty command: the documented way to turn on escape codes in the Windows console
     out = sys.stdout
-    s, info = State(), _info(db)
+    s = State()
 
     def size() -> tuple[int, int]:
         try:
@@ -294,19 +338,95 @@ def run(flags: list[str], st: Style, db: Path) -> None:
         out.write("\x1b[H" + "\x1b[K\r\n".join(text.split("\n")) + "\x1b[K\x1b[J")
         out.flush()
 
+    def demo() -> str:
+        return "made-up data · " if "--demo" in flags else ""
+
+    def talk(argv: list[str]) -> None:
+        """A command that asks questions: leave the app's screen, run it as typed, and come back on a key."""
+        out.write("\x1b[?25h\x1b[?1049l")
+        out.flush()
+        try:
+            cli.main(argv)
+        except SystemExit as e:
+            if e.code not in (None, 0):
+                print(f"\n  {e.code}")
+        except KeyboardInterrupt:
+            print()
+        print("  " + st.dim("press any key to go back"))
+        read_key()
+        out.write("\x1b[?1049h\x1b[?25l\x1b[2J")
+
+    def show(label: str, cmd: list[str], query: str | None = None) -> str:
+        """Run one command and show it as a page. Returns 'quit' or 'back'."""
+        if cmd[0] in TALKS:
+            talk(argv_for(s, flags, cmd=cmd))
+            return "back"
+        cols, rows = size()
+        wait = "  Reading your history…" + (" The first time takes about a minute." if not db.exists() else "")
+        draw(page(st, label, "", [st.dim(wait)], 0, cols, rows)[0])
+        out.write("\x1b[6;1H")
+        out.flush()
+        argv = argv_for(s, flags, query, cmd)
+        body, frame = capture(argv, st.color)
+        extra = "m HUMAN.md" if cmd[0] in NEXT else ("w save voice.md" if cmd[0] == "voice" else "")
+        top = 0
+        while True:
+            cols, rows = size()
+            text, top = page(st, label, (demo() + frame.get("subtitle", "")).removesuffix(" · "), body, top, cols, rows, extra)
+            draw(text)
+            key = read_key()
+            if key == "m" and cmd[0] in NEXT:
+                talk(["human", *flags])
+                continue
+            if key == "w" and cmd[0] == "voice":
+                body, frame = capture([*argv, "--write"], st.color)
+                top = 0
+                continue
+            moved = scroll(top, key, max(1, rows - 5))
+            if moved in ("quit", "back"):
+                return str(moved)
+            top = int(moved)
+
     out.write("\x1b[?1049h\x1b[?25l\x1b[2J")
     try:
+        if found is not None and not db.exists() and "--demo" not in flags:
+            year = date.today().year - (1 if date.today().month == 1 else 0)
+            choices, sel = welcome_choices(found, year), 0
+            while True:
+                cols, rows = size()
+                draw(welcome(st, sel, found, year, cols, rows))
+                key = read_key()
+                if key in ("q", "esc", "ctrl-c", "ctrl-d"):
+                    return
+                if key in ("up", "k", "down", "j", "tab"):
+                    sel = (sel + (-1 if key in ("up", "k") else 1)) % len(choices)
+                if key in ("enter", " "):
+                    break
+            what = choices[sel][1]
+            if what == "demo":
+                flags = [*flags, "--demo"]
+                db = data_dir() / "demo.db"
+                what = "wrapped"
+            first = {"wrapped": ("Your Wrapped", ["wrapped"]), "profile": ("Profile", ["profile"]),
+                     "doctor": ("Doctor", ["doctor"])}[what]
+            if show(*first) == "quit":
+                return
         while True:
-            cols, _ = size()
-            draw(screen(st, s, info, cols))
+            cols, rows = size()
+            draw(screen(st, s, demo() + _info(db), cols, rows))
             s, action = step(s, read_key())
             if action == "quit":
                 return
+            if action in ("help", "doctor"):
+                label, cmd = KEYS["?" if action == "help" else "d"]
+                if show(label, cmd) == "quit":
+                    return
+                continue
             if action != "run":
                 continue
-            label = MENU[s.sel][0]
+            label, _, cmd = MENU[s.sel]
             query = None
-            if MENU[s.sel][2] == ["search"]:
+            if cmd == ["search"]:
                 cols, rows = size()
                 draw(page(st, label, "", ["  Search for: "], 0, cols, rows)[0])
                 out.write("\x1b[4;15H\x1b[?25h")
@@ -318,24 +438,8 @@ def run(flags: list[str], st: Style, db: Path) -> None:
                 out.write("\x1b[?25l")
                 if not query:
                     continue
-            cols, rows = size()
-            wait = "  Reading your history…" + (" The first time takes about a minute." if not db.exists() else "")
-            draw(page(st, label, "", [st.dim(wait)], 0, cols, rows)[0])
-            out.write("\x1b[6;1H")
-            out.flush()
-            body, frame = capture(argv_for(s, flags, query), st.color)
-            info = _info(db)
-            top = 0
-            while True:
-                cols, rows = size()
-                text, top = page(st, label, frame.get("subtitle", ""), body, top, cols, rows)
-                draw(text)
-                moved = scroll(top, read_key(), max(1, rows - 5))
-                if moved == "quit":
-                    return
-                if moved == "back":
-                    break
-                top = int(moved)
+            if show(label, cmd, query) == "quit":
+                return
     finally:
         out.write("\x1b[?25h\x1b[?1049l")
         out.flush()

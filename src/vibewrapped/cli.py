@@ -285,7 +285,9 @@ def main(argv: list[str] | None = None):
     if _wants_menu(args):
         flags = [f for f, on in (("--demo", args.demo), ("--no-color", args.no_color), ("--no-refresh", args.no_refresh))
                  if on] + (["--db", str(args.db)] if args.db else [])
-        console.run(flags, st, _db_path(args))
+        ctx = make_ctx(cfg)
+        found = [m.LABEL for m in all_sources() if m.NAME not in cfg.disabled and m.locations(ctx)]
+        console.run(flags, st, _db_path(args), found)
         return
     if cmd == "help":
         if args.topic:

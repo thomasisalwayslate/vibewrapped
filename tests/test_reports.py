@@ -332,22 +332,41 @@ class Reports(unittest.TestCase):
         self.assertIn("usage: vibewrapped limits", buf.getvalue())
 
     def test_menu_keys_and_commands(self):
+        self.assertEqual([g for g, _ in console.GROUPS], ["Discover", "Understand", "Improve"])
+        self.assertEqual(console.MENU[0][0], "Your Wrapped")  # the first thing on the menu
         s, action = console.step(console.State(), "up")
         self.assertEqual((s.sel, action), (len(console.MENU) - 1, None))  # wraps around
-        self.assertEqual(console.step(s, "enter")[1], "quit")  # the last item is Quit
-        s, _ = console.step(console.State(), "down")
+        s, _ = console.step(console.State(sel=2), "down")
         s, _ = console.step(s, "right")
         s, _ = console.step(s, "right")
         self.assertEqual(console.argv_for(s, ["--demo"]), ["profile", "--week", "--demo"])
-        s, action = console.step(console.State(period=2), "3")  # number keys run that item
-        self.assertEqual((console.MENU[s.sel][0], action), ("Save my profile", "run"))
-        self.assertEqual(console.argv_for(console.State(sel=9), []), ["doctor"])  # not a report: no period
+        s, action = console.step(console.State(period=2), "8")  # number keys run that item
+        self.assertEqual((console.MENU[s.sel][0], action), ("HUMAN.md", "run"))
+        self.assertEqual(console.argv_for(s, []), ["human"])  # not a report: no period
+        self.assertEqual(console.argv_for(console.State(period=4), []), ["wrapped", "--year"])
         search = next(i for i, m in enumerate(console.MENU) if m[0] == "Search")
         self.assertEqual(console.argv_for(console.State(sel=search), [], "auth bug"), ["search", "auth", "bug"])
         self.assertEqual(console.step(console.State(), "q")[1], "quit")
+        self.assertEqual((console.step(console.State(), "?")[1], console.step(console.State(), "d")[1]), ("help", "doctor"))
+        self.assertFalse({"Quit", "Help", "Doctor", "Save my profile"} & {m[0] for m in console.MENU})
         for i, (_, _, cmd) in enumerate(console.MENU):
-            if cmd:
-                cli._parser().parse_args(console.argv_for(console.State(sel=i), [], "x"))  # every item is a real command
+            cli._parser().parse_args(cli._years(console.argv_for(console.State(sel=i, period=4), [], "x")))  # real commands
+        for _, cmd in console.KEYS.values():
+            cli._parser().parse_args(cmd)
+
+    def test_first_run_welcome(self):
+        st = render.Style(False)
+        found = ["Claude Code", "Codex"]
+        text = console.welcome(st, 0, found, 2026, 100)
+        for want in ("Welcome to vibewrapped.", "● Claude Code", "● Codex", "only read: never changed, never sent",
+                     "❯ Discover my 2026 Wrapped", "Understand how I work", "Explore with made-up data first"):
+            self.assertIn(want, text)
+        self.assertEqual([w for _, w in console.welcome_choices(found, 2026)], ["wrapped", "profile", "demo"])
+        none = console.welcome(st, 0, [], 2026, 100)
+        self.assertIn("No AI tool history found", none)
+        self.assertEqual([w for _, w in console.welcome_choices([], 2026)], ["demo", "doctor"])  # nothing of yours to read
+        for cols in (100, 60, 40):
+            self.assertTrue(all(render.vlen(x) <= cols for x in console.welcome(st, 1, found, 2026, cols).split("\n")))
 
     def test_menu_screen_fits(self):
         st = render.Style(False)
@@ -356,6 +375,9 @@ class Reports(unittest.TestCase):
         for cols in (100, 60, 40):
             screen = console.screen(st, console.State(), "info", cols)
             self.assertTrue(all(render.vlen(line) <= cols for line in screen.split("\n")), cols)
+        self.assertLessEqual(len(console.screen(st, console.State(), "info", 80, 24).split("\n")), 24)  # fits 80×24
+        for group in ("DISCOVER", "UNDERSTAND", "IMPROVE"):
+            self.assertIn(group, console.screen(st, console.State(), "info", 80, 24))
         self.assertIn("▄", console.screen(st, console.State(), "info", 100))
         self.assertNotIn("▄", console.screen(st, console.State(), "info", 40))  # plain name when narrow
         self.assertFalse(cli._wants_menu(cli._parser().parse_args([])))  # tests don't run in a terminal
