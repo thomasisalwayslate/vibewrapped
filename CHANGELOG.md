@@ -58,6 +58,9 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - Reviewing a suggestion shows what was observed and what is suggested on two labelled lines, and suggestions
   that come from your own words are shown first, each quote once. Typing in lowercase no longer suggests
   anything about the replies you want.
+- The website's front page is short and black and white, with one scale of blue: the line, the command, the
+  app running from its start screen, what is inside, HUMAN.md, Wrapped and five questions. Wrapped's page
+  keeps its own colours.
 - The website and the README lead with how you work with AI and your HUMAN.md, say which statements are
   observed, suggested or yours, and say what a connected cloud tool sees. Wrapped has its own page at
   vibewrapped.alt8.app/wrapped.

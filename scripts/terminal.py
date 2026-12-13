@@ -2,9 +2,9 @@
 # requires-python = ">=3.12"
 # dependencies = ["rich>=13"]
 # ///
-"""Record vibewrapped in a terminal, made-up data only: `vibewrapped` opens the app on how you work, the pane
-scrolls, then the arrow keys go down the list to the overview and the limits. Drawn frame by frame, as a
-fixed-size terminal would show it.
+"""Record vibewrapped in a terminal, made-up data only: `vibewrapped` opens the app on its start screen, then
+how you work, a HUMAN.md suggestion being added, and the overview. Drawn frame by frame, as a fixed-size
+terminal would show it.
 
     uv run scripts/terminal.py [OUT_DIR]      # default site/media
 
@@ -26,6 +26,10 @@ from rich.text import Text
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+# every colour as the app means it, on a dark background, whatever this shell says: read when the app is imported
+os.environ["COLORTERM"] = "truecolor"
+for name in ("NO_COLOR", "COLORFGBG"):
+    os.environ.pop(name, None)
 from vibewrapped import console as menu  # noqa: E402
 from vibewrapped.render import Style  # noqa: E402
 from vibewrapped.story import record_page  # noqa: E402
@@ -33,9 +37,9 @@ from vibewrapped.story import record_page  # noqa: E402
 sys.path.insert(0, str(ROOT / "scripts"))
 from calm import BG, window  # noqa: E402
 
-COLS, ROWS = 88, 26
+COLS, ROWS = 100, 30
 SCALE = 1.5  # drawn larger than the terminal, so the text stays sharp on high-density screens
-PROMPT = "\x1b[38;5;149m$\x1b[0m "
+PROMPT = "\x1b[38;2;115;239;247m$\x1b[0m "  # sky, like the command on the site
 CURSOR = "\x1b[38;5;255m█\x1b[0m"
 
 PAGE = """<!doctype html><meta charset="utf-8"><body style="margin:0;background:__BG__">
@@ -74,8 +78,8 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         os.environ.update(XDG_DATA_HOME=tmp, XDG_CONFIG_HOME=tmp, COLUMNS=str(COLS))
-        os.environ.pop("NO_COLOR", None)
         app = menu.App(["--demo"], st, Path(tmp) / "vibewrapped" / "demo.db")
+        app.open_start()
 
         def screen(dur: float, *keys: str):
             """Press the keys, let the app read what the screen needs, and keep the frame."""
@@ -92,24 +96,27 @@ def main() -> None:
         for i in range(1, len(word) + 1):
             show([PROMPT + word[:i] + CURSOR], 0.07)
         show([PROMPT + word], 0.35)
-        screen(2.6)  # the app opens on how you work
-        screen(0.6, "enter")  # into the pane: scroll down through it, a line at a time, then a page
-        for _ in range(14):
+        screen(3.2)  # the app opens on its start screen
+        screen(0.5, "enter")  # into how you work: down through it, a line at a time
+        screen(1.6)
+        for _ in range(12):
             screen(0.09, "down")
-        screen(1.2)
-        screen(3.6, " ")
-        screen(0.7, "esc")
-        for label in ("Overview", "Limits"):  # down the list, one key press at a time
-            while app.item()[0] != label:
-                screen(0.3, "down")
-            screen(4.6 if label == "Limits" else 3.0)
+        screen(2.6)
+        screen(0.5, "esc")
+        screen(0.9, "down")  # HUMAN.md: the first suggestion, added to the file beside it
+        screen(3.4, "enter")
+        screen(2.8, "a")
+        screen(0.5, "esc")
+        while app.item()[0] != "Overview":  # down the list, one key press at a time
+            screen(0.3, "down")
+        screen(4.4)
 
     shots = []
     for lines, dur in frames:
         body = "\n".join(lines + [""] * (ROWS - len(lines)))
-        con = Console(record=True, width=COLS, force_terminal=True, color_system="256", file=io.StringIO())
+        con = Console(record=True, width=COLS, force_terminal=True, color_system="truecolor", file=io.StringIO())
         con.print(Text.from_ansi(body), crop=True, overflow="crop", no_wrap=True)
-        svg = window(con, "vibewrapped", rounded=False)  # a video frame can't have see-through corners
+        svg = window(con, "vibewrapped", rounded=False, soft=False)  # a video frame can't have see-through corners
         w, h = (float(x) for x in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg).groups())
         svg = svg.replace(f'width="{w:g}" height="{h:g}"', f'width="{w * SCALE:g}" height="{h * SCALE:g}"', 1)
         shots.append({"svg": "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode(), "dur": dur})

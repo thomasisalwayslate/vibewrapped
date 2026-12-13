@@ -19,26 +19,29 @@ document.querySelectorAll('video').forEach(v => {
     .observe(v);
 });
 
-// The nav fills its story bars up to the section you're reading, and takes the colour of what's under it.
-const nav = document.querySelector('nav.top');
-const theme = document.querySelector('meta[name="theme-color"]');
+// On a page whose nav has story bars: they fill up to the section you're reading, and the nav takes the colour
+// of what's under it.
 const segs = [...document.querySelectorAll('.segs a')];
-const marks = segs.map(a => document.querySelector(a.getAttribute('href')));
-const areas = [...document.querySelectorAll('#top, section[id], footer')];
-let under = null;
-const fill = () => {
-  const y = innerHeight * 0.4;
-  let at = -1;
-  marks.forEach((s, i) => { if (s.getBoundingClientRect().top < y) at = i; });
-  segs.forEach((a, i) => a.classList.toggle('on', i <= at));
-  const mid = nav.offsetHeight / 2;
-  const now = areas.find(s => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; }) || areas[0];
-  if (now === under) return;
-  under = now;
-  const bg = getComputedStyle(now).backgroundColor;
-  const colour = bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent' ? '#000000' : bg;
-  nav.style.setProperty('--top-bg', colour);
-  nav.classList.toggle('on-light', now.classList.contains('light'));
-  theme.content = colour;
-};
-addEventListener('scroll', fill, {passive: true}); fill();
+if (segs.length) {
+  const nav = document.querySelector('nav.top');
+  const theme = document.querySelector('meta[name="theme-color"]');
+  const marks = segs.map(a => document.querySelector(a.getAttribute('href')));
+  const areas = [...document.querySelectorAll('#top, section[id], footer')];
+  let under = null;
+  const fill = () => {
+    const y = innerHeight * 0.4;
+    let at = -1;
+    marks.forEach((s, i) => { if (s.getBoundingClientRect().top < y) at = i; });
+    segs.forEach((a, i) => a.classList.toggle('on', i <= at));
+    const mid = nav.offsetHeight / 2;
+    const now = areas.find(s => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; }) || areas[0];
+    if (now === under) return;
+    under = now;
+    const bg = getComputedStyle(now).backgroundColor;
+    const colour = bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent' ? '#000000' : bg;
+    nav.style.setProperty('--top-bg', colour);
+    nav.classList.toggle('on-light', now.classList.contains('light'));
+    theme.content = colour;
+  };
+  addEventListener('scroll', fill, {passive: true}); fill();
+}

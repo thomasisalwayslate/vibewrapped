@@ -52,9 +52,9 @@ def main() -> None:
     for name, size in (("og.png", "1200,630"), ("social.png", "1280,640")):
         run(chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
             f"--window-size={size}", f"--screenshot={media / name}", (ROOT / "scripts" / "og.html").as_uri())
-    run("uv", "run", "scripts/terminal.py", str(media))  # the menu, Profile and Limits, in a terminal
-    run(*ff, "-ss", "2.6", "-i", str(media / "terminal.mp4"), "-frames:v", "1", "-q:v", "3",
-        str(media / "terminal-poster.jpg"))  # the menu, while the video loads
+    run("uv", "run", "scripts/terminal.py", str(media))  # the app in a terminal, from its start screen
+    run(*ff, "-ss", "3.5", "-i", str(media / "terminal.mp4"), "-frames:v", "1", "-q:v", "3",
+        str(media / "terminal-poster.jpg"))  # the start screen, while the video loads
     shutil.copytree(ROOT / "design" / "screenshots", shots)
     shutil.copytree(ROOT / "design" / "brand", brand)  # the logo, for the README
     print(f"built {', '.join(str(d.relative_to(ROOT)) for d in (media, shots, brand, example))}")

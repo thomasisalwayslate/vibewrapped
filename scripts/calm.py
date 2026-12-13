@@ -66,10 +66,11 @@ WINDOW = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 @W@ @H@" width=
 """
 
 
-def window(console: Console, title: str, *, rounded: bool = True) -> str:
+def window(console: Console, title: str, *, rounded: bool = True, soft: bool = True) -> str:
     """Export a recorded Rich console as an SVG of a simple Mac terminal window, in the terminal colours.
 
-    Square corners (`rounded=False`) for video and GIF frames, where the corners can't be transparent."""
+    Square corners (`rounded=False`) for video and GIF frames, where the corners can't be transparent.
+    `soft=False` keeps the colours as they were drawn: the app, recorded with every colour, is already in its own."""
     text = console.export_text(clear=False)  # count blank lines too: the terminal demo pads every command to one height
     lines = text.count("\n") + (not text.endswith("\n"))
     cw, ch = round(console.width * CHAR_W, 1), round(lines * LINE_H, 1)
@@ -80,4 +81,4 @@ def window(console: Console, title: str, *, rounded: bool = True) -> str:
                        "BG": BG, "TB": TITLE_BAR,
                        "MID": w / 2, "TITLE": escape(title), "X0": X0, "Y0": Y0}.items():
         svg = svg.replace(f"@{key}@", str(value))
-    return recolour(svg)
+    return recolour(svg) if soft else svg
