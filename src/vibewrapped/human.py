@@ -8,10 +8,6 @@ the app: they are never written here.
 Nothing in a HUMAN.md gives an AI more authority. Suggestions are about how to talk and work with you; what an
 AI may do without asking is only ever written in your own words.
 
-The name and the section headings follow the HUMAN.md convention proposed at
-https://github.com/Informationlab/human.md (CC0). The rule that such a file cannot grant permissions is also
-in the HUMANS.md draft (https://humansmd.dev/spec). vibewrapped did not invent the format.
-
 Everything here is a function from text to text (or a small JSON state), with no terminal in it, so the
 command line, an agent and any later app share the same operations.
 """

@@ -85,8 +85,7 @@ rules instead of appending duplicates.
 
 HUMAN.md is one plain Markdown file that tells any AI how to work with this person. It belongs to
 them: they can edit or delete any line, it works without vibewrapped, and it holds no statistics
-and no quotes. The goal is for you, and every later session, to adapt to them. Many people who ask
-for this are neurodivergent. Follow their lead:
+and no quotes. The goal is for you, and every later session, to adapt to them. Follow their lead:
 
 1. Run `vibewrapped human --json`. If `exists`, read `sections` first: that is what they already
    decided. Share the three or four most useful `pending` suggestions in plain words, each with
@@ -96,9 +95,10 @@ for this are neurodivergent. Follow their lead:
    and save it with the same command without `--dry-run` only after they say yes. Use
    `--dismiss ID…` for the ones they never want to see again.
 3. Offer a short interview for what history cannot show. Ask **one question at a time**, at most
-   five, each skippable: how they like information, what helps them focus, what derails them, how
-   they want feedback, what an AI should never do, and anything about how their mind works they
-   want to share. Save each answer in their words with `--add … --section …`. This works with no
+   seven, each skippable: how they like information, what helps them focus, what derails them, how
+   they want feedback and disagreement, what an AI may do without asking and what always needs
+   their OK, what an AI should never do, and anything else about how they work that they want to
+   share. Save each answer in their words with `--add … --section …`. This works with no
    history at all. Never guess at or name a diagnosis; only write what they tell you.
 4. **Never write an instruction that gives an AI more freedom** (deciding without asking, skipping
    confirmation, acting on their behalf) unless the user says it themselves. `questions` lists

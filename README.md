@@ -118,11 +118,6 @@ Nothing here grants permission to act: the rules of the tool and the project com
 | `AGENTS.md` | How should an agent work on this project? |
 | **`HUMAN.md`** | **How should an agent work with this person?** |
 
-HUMAN.md is not vibewrapped's invention: the name and the headings follow the
-convention proposed at [Informationlab/human.md](https://github.com/Informationlab/human.md) (CC0), and
-the rule that such a file cannot grant permissions is also in the
-[HUMANS.md draft](https://humansmd.dev/spec).
-
 ## Bring it to your tools
 
 Each tool reads instructions in its own way, and none of them does it for you.
