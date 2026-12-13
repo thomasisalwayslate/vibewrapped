@@ -12,8 +12,8 @@ WARN = 216
 
 class Pastel(Style):
     """Wrapped has colours of its own. The cards keep the lilac they were drawn in until Wrapped's palette
-    is redrawn; the rest of the terminal is black, white and one orange."""
-    ramp, empty = [60, 103, 146, 183], 238
+    is redrawn; the rest of the terminal is orange and blue."""
+    ramp, empty, bar = [60, 103, 146, 183], 238, 146
 
     def accent(self, s: str) -> str:
         return self.fg(183, s)

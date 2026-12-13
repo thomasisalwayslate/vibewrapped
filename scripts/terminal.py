@@ -2,8 +2,8 @@
 # requires-python = ">=3.12"
 # dependencies = ["rich>=13"]
 # ///
-"""Record vibewrapped in a terminal, made-up data only: `vibewrapped` opens the menu, the arrow keys pick
-Profile, which opens as its own page and scrolls; back to the menu, then Limits. Drawn frame by frame, as a
+"""Record vibewrapped in a terminal, made-up data only: `vibewrapped` opens the app on how you work, the pane
+scrolls, then the arrow keys go down the list to the overview and the limits. Drawn frame by frame, as a
 fixed-size terminal would show it.
 
     uv run scripts/terminal.py [OUT_DIR]      # default site/media
@@ -75,44 +75,34 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         os.environ.update(XDG_DATA_HOME=tmp, XDG_CONFIG_HOME=tmp, COLUMNS=str(COLS))
         os.environ.pop("NO_COLOR", None)
-        pages = {label: menu.capture(["profile" if label == "How I work" else "limits", "--demo"], True)
-                 for label in ("How I work", "Limits")}
-        info = menu._info(Path(tmp) / "vibewrapped" / "demo.db")
+        app = menu.App(["--demo"], st, Path(tmp) / "vibewrapped" / "demo.db")
 
-    def screen(sel: int) -> list[str]:
-        return menu.screen(st, menu.State(sel=sel), info, COLS).split("\n")
+        def screen(dur: float, *keys: str):
+            """Press the keys, let the app read what the screen needs, and keep the frame."""
+            for key in keys:
+                app.press(key)
+            while todo := app.pending(COLS, ROWS):
+                app.fetch(todo)
+            show(app.screen(COLS, ROWS).split("\n"), dur)
 
-    def page(label: str, top: int) -> tuple[list[str], int]:
-        body, frame = pages[label]
-        text, top = menu.page(st, label, frame.get("subtitle", ""), body, top, COLS, ROWS)
-        return text.split("\n"), top
-
-    # The shell: a blinking cursor, then `vibewrapped` typed.
-    for blink in range(3):
-        show([PROMPT + (CURSOR if blink % 2 == 0 else "")], 0.4)
-    word = "vibewrapped"
-    for i in range(1, len(word) + 1):
-        show([PROMPT + word[:i] + CURSOR], 0.07)
-    show([PROMPT + word], 0.35)
-    sel = 0
-    show(screen(sel), 1.4)
-    for label in ("How I work", "Limits"):
-        target = next(i for i, m in enumerate(menu.MENU) if m[0] == label)
-        while sel != target:  # the selection moves down, one key press at a time
-            sel += 1
-            show(screen(sel), 0.3)
-        show(screen(sel), 0.6)
-        lines, _ = page(label, 0)  # enter: the report opens as a page of its own
-        show(lines, 2.6 if label == "How I work" else 4.6)
-        if label == "How I work":  # scroll down through it, a line at a time, then a page
-            top = 0
-            for _ in range(14):
-                lines, top = page(label, top + 1)
-                show(lines, 0.09)
-            show(lines, 1.2)
-            lines, top = page(label, top + ROWS - 6)
-            show(lines, 3.6)
-            show(screen(sel), 0.7)  # back to the menu
+        # The shell: a blinking cursor, then `vibewrapped` typed.
+        for blink in range(3):
+            show([PROMPT + (CURSOR if blink % 2 == 0 else "")], 0.4)
+        word = "vibewrapped"
+        for i in range(1, len(word) + 1):
+            show([PROMPT + word[:i] + CURSOR], 0.07)
+        show([PROMPT + word], 0.35)
+        screen(2.6)  # the app opens on how you work
+        screen(0.6, "enter")  # into the pane: scroll down through it, a line at a time, then a page
+        for _ in range(14):
+            screen(0.09, "down")
+        screen(1.2)
+        screen(3.6, " ")
+        screen(0.7, "esc")
+        for label in ("Overview", "Limits"):  # down the list, one key press at a time
+            while app.item()[0] != label:
+                screen(0.3, "down")
+            screen(4.6 if label == "Limits" else 3.0)
 
     shots = []
     for lines, dur in frames:

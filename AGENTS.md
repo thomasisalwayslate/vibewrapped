@@ -15,8 +15,8 @@ Local CLI and agent skill that indexes AI coding-tool logs into SQLite and repor
 - Plugin: `.claude-plugin/` and `.agents/plugins/` (Codex); check with `claude plugin validate . --strict`.
 - Code: adapters in `src/vibewrapped/sources/`, schema in `index.py`, analysis in `insights.py`, `profile.py`,
   `voice.py` and `commits.py`, HUMAN.md file operations in `human.py` (its terminal side in `human_ui.py`),
-  terminal output in `render.py`, cards in `cards.py`, story slides in `story.py`, CLI in `cli.py`, app and
-  help in `console.py`, checks in `doctor.py`, skill in `skills/vibewrapped/SKILL.md`.
+  terminal output in `render.py`, cards in `cards.py`, story slides in `story.py`, CLI in `cli.py`, app and help
+  in `console.py` (its screens in `panes.py`), checks in `doctor.py`, skill in `skills/vibewrapped/SKILL.md`.
 
 Hard limits:
 - Source logs are read-only (never write or move them; SQLite with `mode=ro`). No runtime dependencies, no network calls.

@@ -10,6 +10,7 @@ import json
 import shutil
 import sys
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import human, render, typed
@@ -114,6 +115,79 @@ def _review(st: Style, pend: list[dict], questions: list[dict], text: str) -> tu
             if mine:
                 items.append((q["section"], mine))
     return items, accepted, dismissed
+
+
+@dataclass
+class Review:
+    """The review inside the app: one card at a time, nothing written until save(). A card is a suggestion
+    (add it, reword it, skip it, or never see it again) or a question only you can answer, in your own words."""
+    path: Path
+    state_file: Path
+    old: str  # the file as it is on disk
+    base: str  # and with the lines an older profile.md carries over
+    cards: list[dict]
+    answers: dict[int, tuple[str, str]] = field(default_factory=dict)  # card -> ("add" | "skip" | "never", the line)
+    at: int = 0
+    saved: int | None = None  # how many lines the last save added
+    note: str = ""  # what the last save said
+
+    @classmethod
+    def open(cls, cfg: Config, demo: bool, suggestions: list[dict], questions: list[dict]) -> Review:
+        path = human.default_path(cfg, demo)
+        text = human.read(path)
+        state_file = human.state_path(demo)
+        have = {k.lower() for k, v in human.sections(text).items() if v}
+        cards = [{**s, "kind": "suggestion"} for s in human.pending(suggestions, human.load_state(state_file), text)]
+        cards += [{**q, "kind": "question"} for q in questions if q["section"].lower() not in have]
+        return cls(path, state_file, text, human.add_all(text, _carry(text, demo)), cards)
+
+    def new(self) -> str:
+        """The file as it would be saved."""
+        return human.add_all(self.base, [(self.cards[i]["section"], line) for i, (what, line) in
+                                         sorted(self.answers.items()) if what == "add"])
+
+    def ready(self) -> list[str]:
+        """The lines of yours a save would add, without the bullet. (A first save also writes the file's opening.)"""
+        return [x[2:] for x in human.added(self.old, self.new()) if x.startswith("- ")]
+
+    def answer(self, what: str, line: str = "") -> None:
+        """Answer the card you are on, then go to the next one without an answer."""
+        if self.at >= len(self.cards):
+            return
+        card = self.cards[self.at]
+        if what == "add":
+            line = " ".join((line or card.get("rule", "")).split())
+            if not line:
+                return
+        if what == "never" and card["kind"] != "suggestion":
+            what = "skip"  # a question is never dismissed for good: it is only yours to answer
+        self.answers[self.at] = (what, line)
+        self.note = ""
+        later = [i for i in range(self.at + 1, len(self.cards)) if i not in self.answers]
+        self.at = later[0] if later else len(self.cards)
+
+    def move(self, by: int) -> None:
+        self.at = max(0, min(len(self.cards), self.at + by))
+
+    def save(self) -> None:
+        """Write the previewed lines, and remember what was accepted and what should never come back."""
+        new, lines = self.new(), self.ready()
+        ids = {w: {self.cards[i]["id"]: line for i, (what, line) in self.answers.items()
+                   if what == w and self.cards[i]["kind"] == "suggestion"} for w in ("add", "never")}
+        try:
+            if new != self.old:
+                human.save(self.path, self.old, new)
+        except (human.Changed, ValueError) as e:
+            self.note = str(e)
+            return
+        state = human.load_state(self.state_file)
+        human.mark(state, list(ids["add"]), "accepted", ids["add"])
+        human.mark(state, list(ids["never"]), "dismissed")
+        if ids["add"] or ids["never"]:
+            human.save_state(self.state_file, state)
+        self.saved, self.old, self.base = len(lines), new, new
+        self.note = (f"Saved {len(lines)} line{'s' if len(lines) != 1 else ''} to {human.tilde(self.path)}." if lines
+                     else "Nothing to add." if not ids["never"] else "Noted.")
 
 
 def _connect(st: Style, path: Path, demo: bool = False) -> None:

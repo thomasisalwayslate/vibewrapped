@@ -35,15 +35,23 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - The app and `vibewrapped help` open on how you work and your HUMAN.md; your activity and Wrapped follow. A
   first run offers to discover how you work from your history, to answer a few questions (which needs no
   history), to look around on made-up data, or to see your Wrapped.
-- A new look in the terminal: black, white and grey, with one colour, orange (#FF5C38). The orange marks what
-  needs your eye and nothing else: the row you are on (black text on orange), a limit nearly reached, the
-  words a search matched, the lines about to be saved to your HUMAN.md. The four pastels are gone from the
-  app and the reports; Wrapped's cards and slides keep their own colours. A terminal with a light
-  background that says so (`COLORFGBG`) gets the greys the other way round.
-- The app is one screen from start to end. HUMAN.md and the questions open inside it, under the same title
-  line as every report, and no longer drop you back to the command line. Every screen ends with its keys,
-  written the same way. Resizing the window redraws the screen at once (macOS and Linux). After a search,
-  `/` searches again.
+- A new look in the terminal: orange and blue, on your terminal's own background. Orange (#FF5C38) is where
+  you are and what needs you: the row you are on (black text on orange), a limit nearly reached, the words a
+  search matched, the suggestion waiting for your answer. Blue is what you read: the activity grid, the bars,
+  the hours of your day, headings, and the lines about to be saved to your HUMAN.md. The four pastels are
+  gone from the app and the reports; Wrapped's cards and slides keep their own colours. A terminal with a
+  light background that says so (`COLORFGBG`) gets the blues the other way round.
+- The app is one screen of panes: the list on the left, with a number beside a row once it is read (hours,
+  limit hits, suggestions waiting), what you chose beside it, and the keys that work on the last line. Moving
+  through the list shows each screen at once; enter or tab goes into the pane to scroll it, and esc comes
+  back. The overview is drawn for the app: the numbers, the year as a grid, your tools beside the hours of
+  your day, and your limits. Resizing the window redraws at once (macOS and Linux). In a window smaller
+  than 80 × 24 the app says so and waits for a larger one. `/` searches from anywhere.
+- HUMAN.md is reviewed inside the app, one suggestion at a time, with what it was read from: `a` adds it, `e`
+  rewords it, `s` skips it, `n` never shows it again. Beside it is the file as it would be saved, with the
+  new lines marked. Nothing is written until `w`; in a narrow window the first `w` shows the file and the
+  second saves it. Quitting with lines not saved says so once. The questions only you can answer follow the
+  suggestions, and `i` and `c` open the interview and the hand-over to your agents.
 - Reviewing a suggestion shows what was observed and what is suggested on two labelled lines, and suggestions
   that come from your own words are shown first, each quote once. Typing in lowercase no longer suggests
   anything about the replies you want.

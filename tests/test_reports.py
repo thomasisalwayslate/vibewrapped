@@ -12,7 +12,7 @@ from datetime import date
 from pathlib import Path
 from unittest import mock
 
-from vibewrapped import SITE, cards, cli, console, doctor, insights, profile, render, story, voice
+from vibewrapped import SITE, cards, cli, console, doctor, human, insights, panes, profile, render, story, voice
 from vibewrapped.demo import DEMO_END, demo_results, demo_samples
 from vibewrapped.index import build
 
@@ -34,6 +34,15 @@ class Reports(unittest.TestCase):
         cls.con.close()
         cls.env.stop()
         cls.tmp.cleanup()
+
+    def app(self, color: bool = False) -> console.App:
+        return console.App(["--db", str(self.db), "--no-refresh"], render.Style(color), self.db)
+
+    def settle(self, app: console.App, cols: int, rows: int) -> str:
+        """Read everything the screen and the list's numbers need, as the app does between keys, then draw it."""
+        while key := app.pending(cols, rows):
+            app.fetch(key)
+        return app.screen(cols, rows)
 
     def run_cli(self, *argv) -> str:
         buf = io.StringIO()
@@ -452,7 +461,7 @@ class Reports(unittest.TestCase):
         self.assertIn("usage: vibewrapped limits", buf.getvalue())
 
     def test_menu_keys_and_commands(self):
-        self.assertEqual([g for g, _ in console.GROUPS], ["Your profile", "Your activity", "Wrapped"])
+        self.assertEqual([g for g, _ in console.GROUPS], ["You", "Activity", "Wrapped"])
         self.assertEqual([m[0] for m in console.MENU[:2]], ["How I work", "HUMAN.md"])  # what the app opens on
         self.assertEqual(console.MENU[-2][0], "Your Wrapped")  # a feature, after the rest
         s, action = console.step(console.State(), "up")
@@ -493,70 +502,174 @@ class Reports(unittest.TestCase):
         for cols in (100, 60, 40):
             self.assertTrue(all(render.vlen(x) <= cols for x in console.welcome(st, 1, found, 2026, cols).split("\n")))
 
-    def test_menu_screen_fits(self):
+    def test_app_screen_fits(self):
         st = render.Style(False)
         rows = console.banner(st)
         self.assertEqual(len({len(r) for r in rows}), 1)
-        for cols in (100, 60, 40):
-            screen = console.screen(st, console.State(), "info", cols)
-            self.assertTrue(all(render.vlen(line) <= cols for line in screen.split("\n")), cols)
-        self.assertLessEqual(len(console.screen(st, console.State(), "info", 80, 24).split("\n")), 24)  # fits 80×24
-        for group in ("YOUR PROFILE", "YOUR ACTIVITY", "WRAPPED"):
-            self.assertIn(group, console.screen(st, console.State(), "info", 80, 24))
-        self.assertIn("▄", console.screen(st, console.State(), "info", 100))
-        self.assertNotIn("▄", console.screen(st, console.State(), "info", 40))  # plain name when narrow
+        app = self.app()
+        for label in (m[0] for m in console.MENU):  # every screen is exactly the window, at any size it accepts
+            app.goto(label)
+            for cols, lines in ((80, 24), (100, 30), (93, 27), (200, 50)):
+                text = self.settle(app, cols, lines).split("\n")
+                self.assertEqual((len(text), {render.vlen(x) for x in text}), (lines, {min(cols, panes.MAX_COLS)}), label)
+        text = self.settle(app, 100, 30)
+        for want in ("┌─ vibewrapped ─", " YOU ", " ACTIVITY ", " WRAPPED ", "◂ default ▸", "new │", "[CARD]", "q quit"):
+            self.assertIn(want, text)
+        small = app.screen(79, 24)  # too small for the panes: it says so, and still fits
+        self.assertIn("This window is 79 × 24.", small)
+        self.assertIn("The app needs 80 × 24.", small)
+        self.assertTrue(all(render.vlen(x) <= 30 for x in app.screen(30, 10).split("\n")))
+        self.assertLessEqual(len(app.screen(30, 10).split("\n")), 10)
+        self.assertIsNone(app.pending(79, 24))  # and reads nothing meanwhile
         self.assertFalse(cli._wants_menu(cli._parser().parse_args([])))  # tests don't run in a terminal
 
-    def test_one_colour(self):
-        """The terminal is black, white and grey with one orange; only Wrapped's cards have colours of their own."""
+    def test_app_overview(self):
+        app = self.app()
+        app.goto("Overview")
+        for cols, lines in ((100, 30), (80, 24)):
+            text = self.settle(app, cols, lines)
+            for want in ("┌─ Overview ─", "last 365 days", "Activity", "less ░ ▒ ▓ █ more", "Tools", "Your day",
+                         "Limits", "peak", "❯ Overview", "[OVERVIEW]  ↑↓ move · enter open · ←→ period"):
+                self.assertIn(want, text, (cols, want))
+        self.assertIn("streak", self.settle(app, 100, 30))  # the larger window has room for more
+        self.assertIn("Highlights", self.settle(app, 100, 44))
+        app.press("right")  # another period is read again, and named
+        self.assertIn("─ today ─", self.settle(app, 100, 30))
+        self.assertIn("◂ today ▸", app.screen(100, 30))
+
+    def test_app_keys(self):
+        app = self.app()
+        self.assertEqual((app.focus, app.item()[0]), ("side", "How I work"))
+        self.assertIsNone(app.press("down"))
+        self.assertEqual(app.item()[0], "HUMAN.md")
+        app.press("up")
+        self.assertIsNone(app.press("enter"))  # into the pane: its keys now
+        self.assertEqual(app.focus, "main")
+        text = self.settle(app, 80, 24)
+        self.assertTrue(app.more)
+        self.assertIn("[HOW I WORK]  ↑↓ scroll · space page · m HUMAN.md · esc back · q quit", text)
+        self.assertRegex(text, r"last 180 days · 1–21 of \d+ ─")
+        app.press("end")
+        self.assertRegex(self.settle(app, 80, 24), r" · \d+–(\d+) of \1 ─")  # kept in range
+        app.press("m")  # the report leads to the file
+        self.assertEqual((app.focus, app.item()[0]), ("main", "HUMAN.md"))
+        app.press("esc")
+        self.assertEqual(app.focus, "side")
+        app.press("?")
+        self.assertIn("Start here", self.settle(app, 100, 30))
+        self.assertIn("[HELP]", app.screen(100, 30))
+        app.press("esc")
+        self.assertEqual((app.over, app.focus), (None, "side"))
+        self.assertEqual((app.press("/"), app.item()[0]), ("search", "Search"))  # the terminal asks what for
+        app.query, app.focus = "tests", "main"
+        self.assertIn("/ search again", self.settle(app, 100, 30))
+        app.goto("Your Wrapped")
+        app.focus = "side"
+        self.assertIn("enter builds them", self.settle(app, 100, 30))  # nothing is built by moving through the list
+        self.assertFalse(any(k[0] == "view" and k[1][0] == "wrapped" for k in app.cache))
+        self.assertEqual(app.press("q"), "quit")
+        self.assertIsNone(app.press("resize"))
+
+    def test_app_review(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"HUMAN_MD": str(Path(tmp) / "HUMAN.md"),
+                                                                                    "XDG_DATA_HOME": tmp}):
+            path = Path(tmp) / "HUMAN.md"
+            app = self.app()
+            app.goto("HUMAN.md")
+            app.press("enter")
+            text = self.settle(app, 100, 30)
+            rv = app.rv
+            first = rv.cards[0]
+            self.assertEqual(first["kind"], "suggestion")
+            for want in ("┌─ Review ─", f"1 of {len(rv.cards)}", "SUGGESTED · " + first["section"], "[a] add   [e] edit",
+                         "Nothing is saved until you press w.", "┌─ HUMAN.md ─", "No HUMAN.md yet."):
+                self.assertIn(want, text)
+            app.press("a")
+            self.assertEqual((rv.at, rv.ready()), (1, [first["rule"]]))
+            wide = app.screen(100, 30)
+            self.assertIn("1 line ready", wide)
+            self.assertIn("+ - " + first["rule"].split()[0], wide)  # the file as it would be saved, beside the review
+            self.assertIn("1 ready", wide)  # and on the list
+            self.assertIn("ADDS TO HUMAN.md", app.screen(80, 24))  # no room for the file: the lines are listed
+            self.assertIsNone(app.press("q"))  # lines not saved yet: say so first
+            self.assertIn("not saved yet", rv.note)
+            app.press("n")
+            app.press("s")
+            app.screen(80, 24)
+            app.press("w")  # in a narrow window the first w shows the file
+            self.assertTrue(app.show_file)
+            self.assertFalse(path.exists())
+            self.assertIn("a new file · w saves", app.screen(80, 24))
+            app.press("w")
+            self.assertEqual(human.sections(path.read_text())[first["section"]], [first["rule"]])
+            self.assertIn("Saved 1 line to", rv.note)
+            state = human.load_state(human.state_path())["items"]
+            self.assertEqual({v["status"] for v in state.values()}, {"accepted", "dismissed"})
+            self.assertEqual(len(state), 2)  # the skipped one comes back another day
+            self.assertEqual(rv.ready(), [])
+            ask = next(i for i, c in enumerate(rv.cards) if c["kind"] == "question")
+            rv.at = ask
+            self.assertEqual(app.press("a"), "edit")  # a question has no ready line: only your own words
+            rv.answer("never")
+            self.assertEqual(rv.answers[ask][0], "skip")
+            rv.at = ask
+            rv.answer("add", "  Ask before  anything that costs money. ")
+            self.assertEqual(rv.ready(), ["Ask before anything that costs money."])
+            before = path.read_text()
+            path.write_text(before + "\n- mine\n")  # the file changed under it: nothing is written
+            rv.save()
+            self.assertIn("changed since the preview", rv.note)
+            self.assertEqual(path.read_text(), before + "\n- mine\n")
+            self.assertIsNone(app.press("q"))  # a new line since the save: asked again
+            self.assertEqual(app.press("q"), "quit")
+
+    def test_orange_and_blue(self):
+        """Orange is where you are and what needs you; blue is what you read; Wrapped's cards keep their own colours."""
         import re
 
         with mock.patch.dict(os.environ, {"COLORTERM": ""}):
             st = render.Style(True)
         self.assertEqual(st.accent("x"), "\x1b[38;5;202mx\x1b[0m")  # the nearest of 256 colours
+        self.assertEqual(st.fg(render.BAR, "x"), "\x1b[38;5;75mx\x1b[0m")
         self.assertEqual(st.fg(None, "x"), "x")  # the terminal's own text colour
         with mock.patch.dict(os.environ, {"COLORTERM": "truecolor"}):
             true = render.Style(True)
         self.assertEqual(true.accent("x"), "\x1b[38;2;255;92;56mx\x1b[0m")  # #FF5C38 itself
         self.assertEqual(true.chip("x"), "\x1b[48;2;255;92;56;38;5;16mx\x1b[0m")  # black text on it
+        self.assertEqual(true.fg(render.SKY, "x"), "\x1b[38;2;115;239;247mx\x1b[0m")
         plain = render.Style(False)
-        self.assertEqual((plain.accent("x"), plain.chip("x"), plain.mark("["), plain.fg(render.BAR, "x")), ("x", "x", "[", "x"))
+        self.assertEqual((plain.accent("x"), plain.chip("x"), plain.mark("["), plain.fg(render.BAR, "x"),
+                          plain.on(render.NAVY, render.PAPER, "x")), ("x", "x", "[", "x", "x"))
 
-        ramp, empty = st.ramp, st.empty
-        allowed = {"0", "1", f"38;5;{render.MUTED}", f"38;5;{empty}", "38;5;202", "48;5;202;38;5;16", "1;38;5;202",
-                   *(f"38;5;{c}" for c in ramp if c is not None)}
+        used = {202, 60, 62, 75, 123, 110, 255, 16, render.MUTED, render.FAINT, render.LINE, st.band, st.sel, 239}
         lim, fr = insights.limits(self.sc), insights.friction(self.sc)
+        app = console.App(["--db", str(self.db), "--no-refresh"], st, self.db)
+        app.goto("Overview")
+        with mock.patch.dict(os.environ, {"COLORTERM": ""}):
+            overview = self.settle(app, 100, 30)
+            app.goto("HUMAN.md")
+            app.focus = "main"
+            review = self.settle(app, 100, 30)
         shown = [render.overview(st, insights.overview(self.sc)), render.limits(st, lim, {"days": 365}),
                  render.friction(st, fr, {"days": 365}), render.profile(st, profile.signals(self.sc), []),
                  render.search(st, insights.search(self.con, "tests", limit=5), "tests"),
-                 console.screen(st, console.State(), "info", 100), console.welcome(st, 0, ["Codex"], 2026, 100),
-                 console.page(st, "Overview", "sub", ["x"] * 50, 0, 100, 30, ("m", "HUMAN.md"))[0]]
+                 console.welcome(st, 0, ["Codex"], 2026, 100), overview, review]
         for text in shown:
-            self.assertLessEqual(set(re.findall(r"\x1b\[([0-9;]*)m", text)), allowed)
-        menu = console.screen(st, console.State(sel=2), "info", 100)
-        self.assertEqual(menu.count("\x1b[48;5;202;38;5;16m"), 1)  # the row you are on, and nothing else
-        self.assertIn("\x1b[48;5;202;38;5;16m Friction \x1b[0m", menu)
-        self.assertNotIn("❯", menu)
-        self.assertIn("❯ Friction", console.screen(plain, console.State(sel=2), "info", 100))  # no colour: an arrow
-        dark, light = render.greys("15;0")[0][:3], render.greys("0;15")[0][:3]
-        self.assertEqual((dark, light), (sorted(dark), sorted(light, reverse=True)))  # a light background: more is darker
-        self.assertIsNone(render.greys("0;15")[0][3])
+            codes = {int(n) for sgr in re.findall(r"\x1b\[([0-9;]*)m", text) for n in re.findall(r"[34]8;5;(\d+)", sgr)}
+            self.assertLessEqual(codes, used)
+        self.assertEqual(overview.count("\x1b[48;5;202;38;5;16m"), 1)  # black on orange: the row you are on,
+        self.assertEqual(overview.count("\x1b[1;48;5;202;38;5;16m"), 1)  # and the name of the screen
+        self.assertIn("\x1b[48;5;202;38;5;16m  Overview", overview)
+        self.assertNotIn("❯", overview)
+        self.assertIn("\x1b[38;5;75mACTIVITY", overview)
+        self.assertEqual(review.count("\x1b[48;5;202;38;5;16m"), 0)  # the keys are in the pane: the list is quiet
+        self.assertIn("\x1b[1;48;5;202;38;5;16m  SUGGESTED", review)  # the line that needs your answer
+        dark, light = render.blues("15;0")[0], render.blues("0;15")[0]
+        self.assertEqual((dark, light), ([render.NAVY, render.DEEP, render.BLUE, render.SKY], dark[::-1]))  # more is stronger
         card = cards.render("character", st, insights.overview(self.sc), lim, fr, profile.signals(self.sc))
         self.assertIn("\x1b[38;5;183m", card)  # Wrapped keeps its colours
         self.assertNotIn("38;5;202", card)
-
-    def test_page_keys(self):
-        st = render.Style(False)
-        text, top = console.page(st, "Search", "tests", ["line"] * 80, 500, 100, 30, ("/", "search again"))
-        self.assertEqual(top, 80 - (30 - 5))  # kept in range
-        self.assertIn("vibewrapped  ›  Search", text)
-        self.assertIn("↑↓ scroll · space next page · / search again · ← back · q quit", text)
-        self.assertEqual(len(text.split("\n")), 30)
-        short, _ = console.page(st, "Doctor", "", ["line"], 0, 100, 30)
-        self.assertIn("← back · q quit", short)
-        self.assertNotIn("scroll", short)
-        self.assertEqual(console.scroll(3, "resize", 20), 3)  # a resize only redraws
-        self.assertEqual(console.step(console.State(sel=1), "resize"), (console.State(sel=1), None))
+        self.assertNotIn("38;5;75m", card)
 
     def test_brand_marks(self):
         from vibewrapped import brand
@@ -566,27 +679,36 @@ class Reports(unittest.TestCase):
             self.assertGreater(len(root.findall(".//{http://www.w3.org/2000/svg}rect")), 5)
         self.assertEqual(brand.cells("vibewrapped"), len(console.banner(render.Style(False))[0]))
 
-    def test_report_pages(self):
+    def test_report_panes(self):
         st = render.Style(False)
         body = [f"line {i}" for i in range(60)]
-        text, top = console.page(st, "Profile", "this month", body, 50, 80, 24)
-        lines = text.split("\n")
-        self.assertEqual(len(lines), 24)
-        self.assertEqual(top, 60 - (24 - 5))  # can't scroll past the end
-        self.assertIn("Profile", lines[1])
-        self.assertIn("this month", lines[1])
-        self.assertIn("of 60", lines[-1])
-        self.assertIn("q quit", lines[-1])
-        short, _ = console.page(st, "Doctor", "", ["one"], 0, 80, 24)
-        self.assertNotIn("scroll", short)  # nothing to scroll: only back and quit
+        pane = panes.frame(st, body, 40, 12, "Profile", "this month")
+        self.assertEqual((len(pane), {len(x) for x in pane}), (12, {40}))
+        self.assertEqual(pane[0], "┌─ Profile " + "─" * 15 + " this month ─┐")
+        self.assertEqual(pane[1], "│line 0" + " " * 32 + "│")
+        self.assertEqual(panes.frame(st, [panes.RULE], 6, 3)[1], "├────┤")
+        self.assertEqual((panes.clip("abcdef", 3), panes.clip("ab", 3)), ("ab…", "ab "))
+        self.assertEqual(panes.fold(["  two words stay", "  /a/long/path/with/no/space"], 12), ["  two words stay", "  /a/long/p", "  ath/with/", "  no/space"])
+        bar = panes.status(st, "LIMITS", [("↑↓", "move"), ("enter", "open"), ("q", "quit")], 60)
+        self.assertEqual((len(bar), bar.split("  ")[0]), (60, "[LIMITS]"))
+        self.assertTrue(bar.endswith(f" v{console.__version__} "))
+        self.assertEqual(panes.status(st, "LIMITS", [("↑↓", "move"), ("enter", "open"), ("q", "quit")], 26).rstrip(),
+                         "[LIMITS]  ↑↓ move · q quit")  # no room: the last key stays
+        self.assertEqual(panes.axis(24), "0     6     12    18  23")
+        self.assertEqual(len(panes.daychart(st, [float(h) for h in range(24)], 34)), 4)
+        self.assertEqual(panes.meter(st, 50, 10), "■■■■■·····")
         self.assertEqual(console.scroll(3, "down", 10), 4)
         self.assertEqual(console.scroll(3, " ", 10), 12)
         self.assertEqual(console.scroll(3, "home", 10), 0)
         self.assertEqual(console.scroll(3, "left", 10), "back")
         self.assertEqual(console.scroll(3, "q", 10), "quit")
-        # A report shown as a page leaves out its own header and the "next" hint: the page has both.
-        lines, frame = console.capture(["profile", "--db", str(self.db), "--no-refresh"], False)
+        self.assertEqual(console.scroll(3, "resize", 20), 3)  # a resize only redraws
+        self.assertEqual(console.step(console.State(sel=1), "resize"), (console.State(sel=1), None))
+        # A report shown in a pane leaves out its own header and the "next" hint: the pane has both.
+        lines, frame = console.capture(["profile", "--db", str(self.db), "--no-refresh"], False, 56)
         self.assertEqual(frame["title"], "profile")
+        self.assertTrue(all(render.vlen(ln) <= 56 for ln in lines))  # wrapped to the pane it is shown in
+        self.assertIsNone(render.WIDTH)
         self.assertFalse(any("vibewrapped profile" in ln for ln in lines))
         self.assertIn("How you write", "\n".join(lines))
         self.assertIsNone(render.FRAME)

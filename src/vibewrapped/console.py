@@ -1,8 +1,10 @@
 """The interactive console (`vibewrapped` on its own, in a terminal) and `vibewrapped help`.
 
-The console is a menu you move through with the arrow keys: pick a report, change the period with
-left and right, press enter to run it, then come back. It uses only the standard library (termios on
-macOS and Linux, msvcrt on Windows). Piped or run by an agent, `vibewrapped` prints the overview instead.
+The console is one screen: a list on the left, what you chose beside it, and the keys that work on the last
+line. Arrows move through the list, left and right change the period, enter or tab goes into the pane. Its
+screens are drawn in panes.py; this module reads keys, reads the index and keeps what it read. It uses only
+the standard library (termios on macOS and Linux, msvcrt on Windows). Piped or run by an agent,
+`vibewrapped` prints the overview instead.
 """
 
 from __future__ import annotations
@@ -11,11 +13,16 @@ import os
 import signal
 import sys
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
-from . import CREDIT, NAME, REPO, __version__, command, render
+from . import CREDIT, NAME, REPO, __version__, command, panes, render
 from .brand import LETTERS
-from .render import Style, fit, vlen
+from .render import ACCENT, SKY, Style, fit, vlen
+
+if TYPE_CHECKING:
+    from .human_ui import Review
 
 
 def banner(st: Style, word: str = "vibewrapped") -> list[str]:
@@ -82,14 +89,14 @@ def help_text(st: Style) -> str:
     return render.done(out)
 
 
-# The menu, in three groups: label, what it does, and the command it runs. Reports take the period.
+# The list, in three groups: label, what it does, and the command it runs. Reports take the period.
 GROUPS = [
-    ("Your profile", [
+    ("You", [
         ("How I work", "your habits with AI, and what an AI could do differently", ["profile"]),
         ("HUMAN.md", "review the suggestions, keep the ones that are true", ["human"]),
         ("Friction", "what you keep correcting", ["friction"]),
     ]),
-    ("Your activity", [
+    ("Activity", [
         ("Overview", "your activity, streaks, tools and tokens", ["stats"]),
         ("Limits", "where usage limits slow you down", ["limits"]),
         ("Projects", "where your hours go, per project", ["projects"]),
@@ -104,10 +111,13 @@ GROUPS = [
 MENU = [item for _, items in GROUPS for item in items]
 KEYS = {"?": ("Help", ["help"]), "d": ("Doctor", ["doctor"])}  # not in the list: one key each
 REPORTS = {"stats", "profile", "friction", "limits", "projects", "voice", "wrapped", "card"}
-TALKS = {"human"}  # asks you things, so it runs on the normal screen and not as a page
-NEXT = {"profile", "friction", "wrapped", "card"}  # reports that lead to HUMAN.md: m opens it from the page
-PERIODS = [(None, "each report's own period"), ("today", "today"), ("week", "the last 7 days"),
-           ("month", "the last 30 days"), ("year", "this year"), ("all", "all time")]
+NEXT = {"profile", "friction", "wrapped", "card"}  # reports that lead to HUMAN.md: m opens it from the pane
+# "default" is each report's own period (a year of activity, a month of limits); the pane's title says which.
+PERIODS = [(None, "default"), ("today", "today"), ("week", "last 7 days"), ("month", "last 30 days"),
+           ("year", "this year"), ("all", "all time")]
+WAITS = {"wrapped": ["Your year with AI, as slides to share.", "enter builds them and opens them in your browser.",
+                     "No project names and no prompts are on them."],
+         "search": ["Find anything you or an AI said.", "enter or / , then type what you remember."]}
 
 
 @dataclass
@@ -121,7 +131,7 @@ def step(s: State, key: str) -> tuple[State, str | None]:
     n = len(MENU)
     if key in ("up", "k"):
         return State((s.sel - 1) % n, s.period), None
-    if key in ("down", "j", "tab"):
+    if key in ("down", "j"):
         return State((s.sel + 1) % n, s.period), None
     if key in ("left", "h"):
         return State(s.sel, (s.period - 1) % len(PERIODS)), None
@@ -133,7 +143,7 @@ def step(s: State, key: str) -> tuple[State, str | None]:
         return s, KEYS[key][0].lower()
     if key.isdigit() and 1 <= int(key) <= min(n, 9):
         return State(int(key) - 1, s.period), "run"
-    if key in ("enter", " "):
+    if key in ("enter", " ", "tab"):
         return s, "run"
     return s, None
 
@@ -170,21 +180,6 @@ def _row(st: Style, label: str, on: bool, w: int = 0, what: str = "") -> str:
     return f"    {label.ljust(w)}{st.dim(what)}".rstrip()
 
 
-def screen(st: Style, s: State, info: str, cols: int, rows: int = 40) -> str:
-    out = ["", *_head(st, cols, rows), "", "  " + st.dim(info)]
-    w = max(len(label) for label, _, _ in MENU) + 3
-    i = 0
-    for group, items in GROUPS:
-        out += ([""] if rows >= 26 else []) + ["  " + st.dim(group.upper())]
-        for label, what, _ in items:
-            what = what if cols >= 64 else ""  # narrow terminals: labels only
-            out.append(_row(st, label, i == s.sel, w, what))
-            i += 1
-    foot = keys(st, [("↑↓", "choose"), ("←→", "period"), ("enter", "open"), ("?", "help"), ("d", "doctor"), ("q", "quit")])
-    out += ["", f"  {st.dim('period')}  ◂ {PERIODS[s.period][1]} ▸", "", _ends("  " + foot, st.dim(CREDIT), cols)]
-    return fit("\n".join(out), cols)
-
-
 def welcome_choices(found: list[str], year: int) -> list[tuple[str, str]]:
     """What a first run offers: the label, and what it does ('profile', 'interview', 'demo', 'wrapped', 'doctor').
     With no history there is still a way to start: the questions need none."""
@@ -213,24 +208,8 @@ def welcome(st: Style, sel: int, found: list[str], year: int, cols: int, rows: i
 
 
 def title(st: Style, name: str, sub: str, cols: int) -> list[str]:
-    """The top of every screen but the menu: where you are, and what you are looking at."""
+    """The top of a screen that asks you things line by line: where you are, and what you are looking at."""
     return ["", _ends("  " + st.bold("vibewrapped") + st.dim("  ›  ") + st.bold(name), st.dim(sub), cols), ""]
-
-
-def page(st: Style, name: str, sub: str, body: list[str], top: int, cols: int, rows: int,
-         extra: tuple[str, str] | None = None) -> tuple[str, int]:
-    """A report as a page of its own: the title at the top, the report in the middle, the keys at the bottom.
-    Returns the screen and the first line shown (kept in range)."""
-    head = title(st, name, sub, cols)
-    view = max(1, rows - len(head) - 2)
-    top = max(0, min(top, len(body) - view))
-    shown = [render.cut(ln, cols - 1) if vlen(ln) >= cols else ln for ln in body[top:top + view]]
-    more = len(body) > view
-    foot = keys(st, [*([("↑↓", "scroll"), ("space", "next page")] if more else []), *([extra] if extra else []),
-                     ("←", "back"), ("q", "quit")])
-    where = f"{top + 1}–{top + len(shown)} of {len(body)}" if more else ""
-    lines = head + shown + [""] * (view - len(shown)) + ["", _ends("  " + foot, st.dim(where), cols)]
-    return "\n".join(lines), top
 
 
 class _Resized(Exception):
@@ -306,8 +285,9 @@ def scroll(top: int, key: str, view: int) -> int | str:
     return top
 
 
-def capture(argv: list[str], color: bool) -> tuple[list[str], dict]:
-    """Run one command and keep what it prints, for a page. The report leaves out its own header and hints."""
+def capture(argv: list[str], color: bool, width: int | None = None) -> tuple[list[str], dict]:
+    """Run one command and keep what it prints, for a pane `width` cells wide. The report leaves out its own
+    header and hints, and nothing reaches the screen."""
     import contextlib
     import io
 
@@ -317,17 +297,17 @@ def capture(argv: list[str], color: bool) -> tuple[list[str], dict]:
     forced = os.environ.get("FORCE_COLOR")
     if color:
         os.environ["FORCE_COLOR"] = "1"
-    render.FRAME = frame
+    render.FRAME, render.WIDTH = frame, width
     problem = None
     try:
-        with contextlib.redirect_stdout(buf):
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
             cli.main(argv)
     except SystemExit as e:
         problem = None if e.code in (None, 0) else str(e.code)
     except KeyboardInterrupt:
         problem = "Stopped."
     finally:
-        render.FRAME = None
+        render.FRAME = render.WIDTH = None
         if forced is None:
             os.environ.pop("FORCE_COLOR", None)
         else:
@@ -338,6 +318,300 @@ def capture(argv: list[str], color: bool) -> tuple[list[str], dict]:
     if problem:
         lines += ["", "  " + problem]
     return lines, frame
+
+
+def load(kind: str, flags: list[str], period: str | None = None) -> Any:
+    """The numbers behind a pane or a badge, straight from the index: 'stats', 'limits', 'friction' and
+    'projects' give {"data", "period"}; 'human' gives (suggestions, questions)."""
+    import contextlib
+    import io
+
+    from . import cli, insights, profile
+    from .config import Config
+
+    args = cli._parser().parse_args(cli._years([kind, *([f"--{period}"] if period and kind in REPORTS else []), *flags]))
+    with contextlib.redirect_stderr(io.StringIO()):
+        con = insights.open_db(cli._ensure_index(args, Config.load()))
+    try:
+        if kind == "human":
+            return profile.suggestions(cli._scope(args, con, "profile"))
+        sc = cli._scope(args, con, "overview" if kind == "stats" else kind)
+        fn = {"stats": insights.overview, "limits": insights.limits, "friction": insights.friction,
+              "projects": insights.projects}[kind]
+        return {"data": fn(sc), "period": cli._period(sc)}
+    finally:
+        con.close()
+
+
+class App:
+    """What the app shows and what it has read so far. screen() draws it, press() takes a key, and fetch()
+    reads what the screen still needs; none of them touches the terminal, so each can be tested."""
+
+    def __init__(self, flags: list[str], st: Style, db: Path):
+        self.flags, self.st, self.db = list(flags), st, db
+        self.s = State()
+        self.focus = "side"  # which pane the keys go to: "side" or "main"
+        self.over: tuple[str, list[str]] | None = None  # help or doctor, shown in place of the chosen screen
+        self.top = 0  # the first line shown of a report
+        self.more = False  # whether the report is longer than the pane
+        self.query = ""
+        self.built = False  # the slides were asked for
+        self.show_file = False  # a narrow window: the file in place of the review
+        self.sure = False  # q was pressed once with lines not yet saved
+        self.rv: Review | None = None  # the HUMAN.md review, once read
+        self.cache: dict[tuple, Any] = {}
+        self.view, self.beside = 20, False  # set when drawn: the lines a pane shows, and whether the file has its own
+        self.counted = ""  # how much is indexed, once it is
+
+    # -- what is on screen
+
+    @property
+    def demo(self) -> bool:
+        return "--demo" in self.flags
+
+    def item(self) -> tuple[str, list[str]]:
+        return self.over or (MENU[self.s.sel][0], MENU[self.s.sel][2])
+
+    def period(self) -> str | None:
+        return PERIODS[self.s.period][0]
+
+    @staticmethod
+    def sizes(cols: int, rows: int) -> tuple[int, int, int]:
+        """The width used, the height of the panes, and the width of the list."""
+        cols = min(cols, panes.MAX_COLS)
+        return cols, rows - 1, 24 if cols >= 100 else 20
+
+    def want(self, cols: int, rows: int) -> list[tuple]:
+        """What the chosen screen is made from."""
+        cols, _, sw = self.sizes(cols, rows)
+        _, cmd = self.item()
+        kind, p = cmd[0], self.period()
+        if kind == "stats":
+            return [("facts", "stats", p), ("facts", "limits", p)]
+        if kind == "human":
+            return [("review",)]
+        if kind == "wrapped" and not self.built:
+            return []
+        if kind == "search":
+            return [("view", ("search", *self.query.split()), None, cols - sw - 2)] if self.query else []
+        return [("view", tuple(cmd), p if kind in REPORTS else None, cols - sw - 2)]
+
+    def pending(self, cols: int, rows: int) -> tuple | None:
+        """The next thing to read: what the screen needs, then the numbers beside the list, one at a time."""
+        if cols < panes.MIN_COLS or rows < panes.MIN_ROWS:
+            return None
+        badges = [("facts", k, self.period()) for k in ("stats", "limits", "friction", "projects")] + [("review",)]
+        for key in self.want(cols, rows) + (badges if self.db.exists() else []):
+            if key not in self.cache:
+                return key
+        return None
+
+    def fetch(self, key: tuple) -> None:
+        from .config import Config
+        from .human_ui import Review
+
+        try:
+            if key[0] == "facts":
+                self.cache[key] = load(key[1], self.flags, key[2])
+            elif key[0] == "review":
+                self.rv = Review.open(Config.load(), self.demo, *load("human", self.flags))
+                self.cache[key] = True
+            else:
+                _, cmd, p, w = key
+                argv = [*cmd, *([f"--{p}"] if p else []), *self.flags]
+                self.cache[key] = capture(argv, self.st.color, w)
+        except SystemExit as e:
+            self.cache[key] = {"error": str(e.code or "Stopped.")}
+        except KeyboardInterrupt:
+            self.cache[key] = {"error": "Stopped."}
+
+    def badges(self) -> dict[str, tuple[str, str, int | None]]:
+        """The number beside a row of the list, once it has been read."""
+        p, out = self.period(), {}
+
+        def facts(kind: str):
+            got = self.cache.get(("facts", kind, p))
+            return got["data"] if isinstance(got, dict) and "data" in got else None
+
+        if (d := facts("stats")) is not None:
+            out["Overview"] = (f"{d['hours']:,.0f}h", "", render.MUTED)
+            out["Your Wrapped"] = (d["period"]["end"][:4], "", render.MUTED) if not p else ("", "", None)
+        if (d := facts("limits")) is not None and d["hits_total"]:
+            n = d["hits_total"]
+            out["Limits"] = (f"{n} hit{'s' if n != 1 else ''}", str(n), ACCENT)
+        if (d := facts("friction")) is not None and d["prompts"]:
+            out["Friction"] = (f"{d['pushback_rate']:.1%}", "", render.MUTED)
+        if (d := facts("projects")) is not None and d:
+            out["Projects"] = (str(len(d)), "", render.MUTED)
+        if self.rv is not None:
+            ready = len(self.rv.ready())
+            new = sum(1 for i, c in enumerate(self.rv.cards) if c["kind"] == "suggestion" and i not in self.rv.answers)
+            if ready:
+                out["HUMAN.md"] = (f"{ready} ready", str(ready), ACCENT)
+            elif new:
+                out["HUMAN.md"] = (f"{new} new", str(new), SKY)
+        return out
+
+    def _main(self, w: int, h: int, keys: list[tuple]) -> tuple[str, str, list[str]]:
+        """The pane beside the list, for everything but the review: its title, what its title says on the
+        right, and its lines. `keys` is what it is made from."""
+        st = self.st
+        label, cmd = self.item()
+        kind = cmd[0]
+        self.more = False
+        got: list[Any] = [self.cache.get(k) for k in keys]
+        problem = next((g["error"] for g in got if isinstance(g, dict) and "error" in g), None)
+        if problem:
+            return label, "", ["", *("  " + x for x in panes.wrap(problem, w - 4))]
+        if any(g is None for g in got):
+            first = "" if self.db.exists() else " The first time takes about a minute."
+            return label, "", ["", "  " + st.dim("Reading your history…" + first)]
+        if kind in WAITS and not got:
+            return label, "", ["", *("  " + (x if i == 0 else st.dim(x)) for i, x in enumerate(WAITS[kind]))]
+        if kind == "stats":
+            d, lim = got[0], got[1]
+            return label, render.period_label(d["period"]), panes.overview(st, d["data"], lim["data"], lim["period"], w, h)
+        lines, frame = got[0]
+        lines = ([""] if h >= 26 else []) + panes.fold(lines, w)
+        self.more = len(lines) > h
+        self.top = max(0, min(self.top, len(lines) - h))
+        shown = lines[self.top:self.top + h]
+        sub = frame.get("subtitle", "").split(" · ")[0] if kind in REPORTS else frame.get("subtitle", "")
+        where = f"{self.top + 1}–{self.top + len(shown)} of {len(lines)}" if self.more else ""
+        return label, " · ".join(x for x in (sub, where) if x), shown
+
+    def keys(self, cols: int) -> list[tuple[str, str]]:
+        """The keys that work now, for the last line."""
+        _, cmd = self.item()
+        kind = cmd[0]
+        if self.focus == "side":
+            return [("↑↓", "move"), ("enter", "open"), ("←→", "period"), ("/", "search"), ("?", "help"),
+                    ("d", "doctor"), ("q", "quit")]
+        if kind == "human" and self.rv is not None:
+            wide = min(cols, panes.MAX_COLS) >= 100
+            return [("a", "add"), ("e", "edit"), ("s", "skip"), ("n", "never"), ("w", "save"),
+                    *([] if wide else [("p", "review" if self.show_file else "file")]), ("↑↓", "other"), ("esc", "back")]
+        extra = {"voice": [("w", "save voice.md")], "search": [("/", "search again")]}.get(
+            kind, [("m", "HUMAN.md")] if kind in NEXT else [])
+        return [*([("↑↓", "scroll"), ("space", "page")] if self.more else []), *extra, ("esc", "back"), ("q", "quit")]
+
+    def screen(self, cols: int, rows: int) -> str:
+        st = self.st
+        if cols < panes.MIN_COLS or rows < panes.MIN_ROWS:
+            return panes.too_small(st, cols, rows)
+        full = cols
+        cols, h, sw = self.sizes(cols, rows)
+        label, cmd = self.item()
+        mw, inside = cols - sw, self.focus == "main"
+        if not self.counted and self.db.exists() and self.cache:
+            self.counted = _info(self.db).split(" · ")[0]
+        note = "made-up data" if self.demo else self.counted
+        side = panes.sidebar(st, GROUPS, self.s.sel, not inside, sw, h, PERIODS[self.s.period][1], note, self.badges())
+        self.view, self.beside = h - 2, cols >= 100
+        if cmd[0] == "human" and self.rv is not None and self.cache.get(("review",)) is True:
+            rv = self.rv
+            where = f"{min(rv.at + 1, len(rv.cards))} of {len(rv.cards)}" if rv.cards else ""
+            if cols >= 100:
+                rw = 46
+                mains = [panes.frame(st, panes.review(st, rv, rw - 2, h - 2, True), rw, h, "Review", where, inside),
+                         panes.frame(st, panes.file_pane(st, rv, mw - rw - 2, h - 2), mw - rw, h, "HUMAN.md")]
+            elif self.show_file:
+                mains = [panes.frame(st, panes.file_pane(st, rv, mw - 2, h - 2), mw, h, "HUMAN.md", focus=inside)]
+            else:
+                mains = [panes.frame(st, panes.review(st, rv, mw - 2, h - 2, False), mw, h, "Review", where, inside)]
+        else:
+            title, right, body = self._main(mw - 2, h - 2, self.want(full, rows))
+            mains = [panes.frame(st, body, mw, h, title, right, inside)]
+        lines = [side[i] + "".join(m[i] for m in mains) for i in range(h)]
+        return "\n".join([*lines, panes.status(st, label.upper(), self.keys(cols), cols)])
+
+    # -- keys
+
+    def back(self) -> None:
+        self.over, self.focus, self.top, self.show_file = None, "side", 0, False
+
+    def goto(self, label: str) -> None:
+        self.over, self.top = None, 0
+        self.s = State(next(i for i, m in enumerate(MENU) if m[0] == label), self.s.period)
+
+    def press(self, key: str) -> str | None:
+        """One key. Returns what only the terminal can do next: 'quit', 'search' (ask what for), 'edit' (ask
+        for a wording), 'interview' or 'connect' (line-by-line screens), or nothing."""
+        if key == "resize" or not key:
+            return None
+        _, cmd = self.item()
+        kind = cmd[0]
+        if key in ("q", "ctrl-c", "ctrl-d") and self.rv is not None and self.rv.ready() and not self.sure:
+            n = len(self.rv.ready())
+            self.sure = True
+            self.goto("HUMAN.md")
+            self.focus = "main"
+            self.rv.note = f"{n} line{'s' if n != 1 else ''} not saved yet: w saves, q again leaves without saving."
+            return None
+        if key == "/":
+            self.goto("Search")
+            return "search"
+        if self.focus == "side":
+            was = (self.s.sel, self.s.period)
+            self.s, action = step(self.s, key)
+            if (self.s.sel, self.s.period) != was:
+                self.top, self.built, self.show_file = 0, False, False
+                self.cache = {k: v for k, v in self.cache.items() if not (isinstance(v, dict) and "error" in v)}
+            if action == "quit":
+                return "quit"
+            if action in ("help", "doctor"):
+                self.over, self.focus, self.top = KEYS["?" if action == "help" else "d"], "main", 0
+            elif action == "run":
+                now = MENU[self.s.sel][2][0]
+                if now == "search":
+                    return "search"
+                self.built = self.built or now == "wrapped"
+                self.focus = "main"
+            return None
+        if key in ("q", "ctrl-c", "ctrl-d"):
+            return "quit"
+        if kind == "human" and self.rv is not None:
+            return self._review_key(key, self.rv)
+        if key == "m" and kind in NEXT:
+            self.goto("HUMAN.md")
+            return None
+        if key == "w" and kind == "voice":
+            self.cache = {k: v for k, v in self.cache.items() if k[0] != "view" or k[1][0] != "voice"}
+            self.over, self.top = ("Voice", ["voice", "--write"]), 0
+            return None
+        moved = scroll(self.top, key, max(1, self.view))
+        if moved == "back":
+            self.back()
+        elif moved != "quit":
+            self.top = int(moved)
+        return None
+
+    def _review_key(self, key: str, rv: Review) -> str | None:
+        card = rv.cards[rv.at] if rv.at < len(rv.cards) else None
+        if key in ("esc", "left", "h", "backspace", "tab"):
+            if self.show_file:
+                self.show_file = False
+            else:
+                self.back()
+        elif key == "p":
+            self.show_file = not self.show_file
+        elif key in ("up", "k"):
+            rv.move(-1)
+        elif key in ("down", "j"):
+            rv.move(1)
+        elif key == "w":
+            if rv.ready() and not self.show_file and not self.beside:
+                self.show_file = True  # a narrow window: look at the file first, then w saves
+            else:
+                rv.save()
+                self.sure = False
+        elif key in ("i", "c"):
+            return "interview" if key == "i" else "connect"
+        elif card and key == "e" or (card and key == "a" and card["kind"] != "suggestion"):
+            return "edit"
+        elif card and key in ("a", "s", "n"):
+            rv.answer({"a": "add", "s": "skip", "n": "never"}[key])
+        return None
 
 
 def _info(db: Path) -> str:
@@ -356,17 +630,15 @@ def _info(db: Path) -> str:
 
 
 def run(flags: list[str], st: Style, db: Path, found: list[str] | None = None) -> None:
-    """The menu, and a page for each report. Everything happens on the alternate screen, like any app;
-    q leaves it and puts your terminal back as it was. A first run (no index yet) opens on a welcome."""
-    from datetime import date
-
+    """The app, on the alternate screen like any other; q leaves it and puts your terminal back as it was.
+    A first run (no index yet) opens on a welcome."""
     from . import cli
     from .config import data_dir
 
     if os.name == "nt":
         os.system("")  # a constant empty command: the documented way to turn on escape codes in the Windows console
     out = sys.stdout
-    s = State()
+    app = App(flags, st, db)
 
     def size() -> tuple[int, int]:
         try:
@@ -379,17 +651,41 @@ def run(flags: list[str], st: Style, db: Path, found: list[str] | None = None) -
         out.write("\x1b[H" + "\x1b[K\r\n".join(text.split("\n")) + "\x1b[K\x1b[J")
         out.flush()
 
-    def demo() -> str:
-        return "made-up data · " if "--demo" in flags else ""
+    # Keys are read one at a time and never echoed, also while a report is being read, so a key pressed then
+    # waits its turn. The line-by-line screens (the interview, a search) get the terminal back as it was.
+    typing = None
+    if os.name != "nt":
+        import termios
+        import tty
+
+        typing = termios.tcgetattr(sys.stdin.fileno())
+
+    def quiet(on: bool) -> None:
+        if typing is not None:
+            if on:
+                tty.setcbreak(sys.stdin.fileno())
+            else:
+                termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, typing)
+
+    def waiting(seconds: float) -> bool:
+        """Whether a key is already there, looking for at most this long."""
+        if os.name == "nt":
+            import msvcrt
+
+            return msvcrt.kbhit()
+        import select
+
+        return bool(select.select([sys.stdin.fileno()], [], [], seconds)[0])
 
     def talk(label: str, argv: list[str]) -> None:
         """A command that asks questions runs as typed, inside the app: its title stays at the top, the
         questions and answers scroll beneath it, and a key brings you back."""
         cols, rows = size()
-        head = title(st, label, demo().removesuffix(" · "), cols)
+        head = title(st, label, "made-up data" if app.demo else "", cols)
         hold = f"\x1b[{len(head) + 1};{rows}r" if rows > len(head) + 4 else ""  # only the lines below the title scroll
         out.write("\x1b[2J\x1b[H" + "\n".join(head) + hold + f"\x1b[{len(head) + 1};1H\x1b[?25h")
         out.flush()
+        quiet(False)
         try:
             cli.main(argv)
         except SystemExit as e:
@@ -397,65 +693,32 @@ def run(flags: list[str], st: Style, db: Path, found: list[str] | None = None) -
                 print(f"\n  {e.code}")
         except KeyboardInterrupt:
             print()
+        quiet(True)
         print("  " + keys(st, [("any key", "to go back")]), end="", flush=True)
         while read_key() == "resize":
             pass
         out.write("\x1b[r\x1b[?25l\x1b[2J")
 
-    def ask(label: str, prompt: str) -> str:
-        """One line typed on a page of its own, under the title. Empty when you change your mind."""
-        cols, rows = size()
-        head = title(st, label, demo().removesuffix(" · "), cols)
-        foot = keys(st, [("enter", "search"), ("enter with nothing typed", "go back")])
-        draw("\n".join([*head, "  " + prompt, *[""] * max(1, rows - len(head) - 2), "  " + foot]))
-        out.write(f"\x1b[{len(head) + 1};{len(prompt) + 3}H\x1b[?25h")
+    def ask(mode: str, prompt: str) -> str:
+        """One line typed on the last line of the screen. Empty when you change your mind."""
+        _, rows = size()
+        out.write(f"\x1b[{rows};1H\x1b[K" + st.on(ACCENT, 16, f" {mode} ", bold=True) + f"  {prompt}\x1b[?25h")
         out.flush()
+        quiet(False)
         try:
             return input().strip()
         except (EOFError, KeyboardInterrupt):
             return ""
         finally:
-            out.write("\x1b[?25l")
-
-    def show(label: str, cmd: list[str], query: str | None = None) -> str:
-        """Run one command and show it as a page. Returns 'quit', 'back', or 'again' (search for something else)."""
-        if cmd[0] in TALKS:
-            talk(label, argv_for(s, flags, cmd=cmd))
-            return "back"
-        cols, rows = size()
-        wait = "  Reading your history…" + (" The first time takes about a minute." if not db.exists() else "")
-        draw(page(st, label, "", [st.dim(wait)], 0, cols, rows)[0])
-        out.write("\x1b[6;1H")
-        out.flush()
-        argv = argv_for(s, flags, query, cmd)
-        body, frame = capture(argv, st.color)
-        extra = {"voice": ("w", "save voice.md"), "search": ("/", "search again")}.get(
-            cmd[0], ("m", "HUMAN.md") if cmd[0] in NEXT else None)
-        top = 0
-        while True:
-            cols, rows = size()
-            text, top = page(st, label, (demo() + frame.get("subtitle", "")).removesuffix(" · "), body, top, cols, rows, extra)
-            draw(text)
-            key = read_key()
-            if key == "m" and cmd[0] in NEXT:
-                talk("HUMAN.md", ["human", *flags])
-                continue
-            if key == "/" and cmd[0] == "search":
-                return "again"
-            if key == "w" and cmd[0] == "voice":
-                body, frame = capture([*argv, "--write"], st.color)
-                top = 0
-                continue
-            moved = scroll(top, key, max(1, rows - 5))
-            if moved in ("quit", "back"):
-                return str(moved)
-            top = int(moved)
+            quiet(True)
+            out.write("\x1b[?25l\x1b[2J")
 
     resized = getattr(signal, "SIGWINCH", None)  # not on Windows: there the screen is redrawn on the next key
     before = signal.signal(resized, _on_resize) if resized else None
     out.write("\x1b[?1049h\x1b[?25l\x1b[2J")
+    quiet(True)
     try:
-        if found is not None and not db.exists() and "--demo" not in flags:
+        if found is not None and not db.exists() and not app.demo:
             year = date.today().year - (1 if date.today().month == 1 else 0)
             choices, sel = welcome_choices(found, year), 0
             while True:
@@ -470,37 +733,45 @@ def run(flags: list[str], st: Style, db: Path, found: list[str] | None = None) -
                     break
             what = choices[sel][1]
             if what == "demo":
-                flags = [*flags, "--demo"]
-                db = data_dir() / "demo.db"
+                app.flags.append("--demo")
+                app.db = data_dir() / "demo.db"
                 what = "profile"
-            first = {"wrapped": ("Your Wrapped", ["wrapped"]), "profile": ("How I work", ["profile"]),
-                     "interview": ("HUMAN.md", ["human", "--interview"]), "doctor": ("Doctor", ["doctor"])}[what]
-            if show(*first) == "quit":
-                return
+            if what == "interview":
+                talk("HUMAN.md", ["human", "--interview", *app.flags])
+            if what == "doctor":
+                app.over = KEYS["d"]
+            else:
+                app.goto({"wrapped": "Your Wrapped", "profile": "How I work", "interview": "HUMAN.md"}[what])
+                app.built = what == "wrapped"
+            app.focus = "main"
+        moved = False
         while True:
             cols, rows = size()
-            draw(screen(st, s, demo() + _info(db), cols, rows))
-            s, action = step(s, read_key())
+            draw(app.screen(cols, rows))
+            todo = app.pending(cols, rows)
+            if todo and not waiting(0.15 if moved else 0):  # moving through the list reads nothing until you pause
+                app.fetch(todo)
+                moved = False
+                continue
+            was = (app.s.sel, app.s.period)
+            action = app.press(read_key())
+            moved = (app.s.sel, app.s.period) != was
             if action == "quit":
                 return
-            if action in ("help", "doctor"):
-                label, cmd = KEYS["?" if action == "help" else "d"]
-                if show(label, cmd) == "quit":
-                    return
-                continue
-            if action != "run":
-                continue
-            label, _, cmd = MENU[s.sel]
-            query, done = None, "again"
-            while done == "again":
-                if cmd == ["search"]:
-                    query = ask(label, "Search for: ")
-                    if not query:
-                        break
-                done = show(label, cmd, query)
-            if done == "quit":
-                return
+            if action == "search":
+                app.query = ask("SEARCH", "Search for: ")
+                app.focus, app.top = ("main", 0) if app.query else ("side", 0)
+            elif action == "edit" and app.rv is not None:
+                card = app.rv.cards[app.rv.at]
+                mine = ask("HUMAN.MD", "Your wording: " if card["kind"] == "suggestion" else "In your own words: ")
+                if mine:
+                    app.rv.answer("add", mine)
+            elif action in ("interview", "connect"):
+                talk("HUMAN.md", ["human", f"--{action}", *app.flags])
+                app.cache.pop(("review",), None)  # the file may have changed: read it again
+                app.rv = None
     finally:
+        quiet(False)
         if resized:
             signal.signal(resized, before)
         out.write("\x1b[r\x1b[?25h\x1b[?1049l")

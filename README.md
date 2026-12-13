@@ -255,7 +255,7 @@ how many projects you juggle and how you prompt. It's a bit of fun, built from b
 
 | Command | |
 |---|---|
-| `vibewrapped` | in a terminal, the app: pick a report with the arrow keys, change the period with ← →; each report opens as its own page (↑↓ to scroll, ← to go back) |
+| `vibewrapped` | in a terminal, the app: a list on the left and what you chose beside it; ↑↓ to move, ← → to change the period, enter to go into the pane (↑↓ to scroll, esc to go back). Needs a window of 80 × 24 or larger |
 | `vibewrapped wrapped` | your story as slides, a page and video (`--video`, `--png`) |
 | `vibewrapped human` | your HUMAN.md: review suggestions, `--interview`, `--add`, `--connect`, `--show`, `--export` |
 | `vibewrapped profile` · `friction` · `limits` · `projects` | how you work, what you keep repeating, where limits stop you, where your hours go |
