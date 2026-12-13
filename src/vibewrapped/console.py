@@ -517,19 +517,22 @@ class App:
 
     def _start(self, w: int, h: int) -> list[str]:
         st, badges = self.st, self.badges()
+        tools, facts = [], []
         if self.found is None:
             if not self.counted and self.db.exists():
                 self.counted = " · ".join(_info(self.db).split(" · ")[:2])
-            facts = [("made-up data" if self.demo else self.counted, True)]
+            foot = [(self.counted, True), *([("made-up data", True)] if self.demo else [])]
+            foot = [x for x in foot if x[0]]
         else:
-            facts = [("Found on this computer", True), (" · ".join(self.found), False)] if self.found else [
-                ("No AI tool history found on this computer yet.", False),
-                ("It reads Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Ollama and LM Studio.", True)]
-            facts += [("", False), ("Everything is analysed on this computer.", False),
-                      ("Your logs are only read: never changed, never sent anywhere.", True)]
+            tools = self.found
+            if not tools:
+                facts = [("No AI tool history on this computer yet.", False),
+                         ("It reads Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Ollama and LM Studio.", True)]
+            foot = [("Everything is analysed on this computer.", False),
+                    ("Your logs are only read: never changed, never sent anywhere.", True)]
         choices = [(label, what, (badges.get(to, ("", "", None))[0], badges.get(to, ("", "", None))[2]))
                    for label, what, to in self.home or []]
-        return panes.start(st, SAYS, facts, choices, self.pick, w, h)
+        return panes.start(st, SAYS, tools, facts, foot, choices, self.pick, w, h)
 
     def _start_key(self, key: str, home: list[tuple[str, str, str]]) -> str | None:
         if key in ("q", "esc", "ctrl-c", "ctrl-d"):

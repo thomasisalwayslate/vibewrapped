@@ -494,10 +494,11 @@ class Reports(unittest.TestCase):
         app = self.app()
         app.open_start(found)  # a first run: what it found, what it does with it, and the ways in
         text = app.screen(100, 30)
-        for want in ("|___/_//_.___/", console.SAYS, "Found on this computer", "Claude Code · Codex", "only read: never changed, never sent",
-                     "❯ Discover how I work, from my AI history", "Answer a few questions about how I like to work",
-                     "Explore with made-up data first", f"See my {date.today().year - (date.today().month == 1)} Wrapped",
-                     "[START]  ↑↓ move · enter open"):
+        for want in ("| | | | . | -_| | | |  _| .'| . | . | -_| . |", "┌─ vibewrapped ─", "┌─ Start ─", "Understand how you work with AI.",
+                     "Teach AI how to work with you.", "Found on this computer", "■ Claude Code", "■ Codex",
+                     "only read: never changed, never", "sent anywhere.", "❯ Discover how I work, from my AI history",
+                     "Answer a few questions about how I like to", "Explore with made-up data first",
+                     f"See my {date.today().year - (date.today().month == 1)} Wrapped", "[START]  ↑↓ move · enter open"):
             self.assertIn(want, text)
         self.assertIsNone(app.pending(100, 30))  # nothing is read before you choose
         self.assertEqual([to for _, _, to in console.start_choices(found, 2026)],
@@ -513,13 +514,13 @@ class Reports(unittest.TestCase):
         self.assertEqual((app.item()[0], app.built, app.focus), ("Your Wrapped", True, "main"))
         many = self.app()
         many.open_start(["Claude Code", "Codex", "Cursor", "OpenCode", "Gemini CLI", "Ollama (experimental)", "LM Studio"])
-        text = many.screen(80, 24)  # a long list breaks between tools, and everything still fits
-        self.assertIn("Gemini CLI\n", "\n".join(x.rstrip() for x in text.split("\n")))
-        self.assertIn("Ollama (experimental) · LM Studio", text)
-        self.assertIn("See my", text)
+        text = many.screen(80, 24)  # too many for a line each: a list that breaks between tools, and all of it fits
+        for want in ("Claude Code · Codex · Cursor · OpenCode", "Ollama (experimental)", "LM Studio", "sent anywhere.", "See my"):
+            self.assertIn(want, text)
+        self.assertNotIn("■", text)
         none = self.app()
         none.open_start([])  # nothing of yours to read: the questions still work, and come first
-        self.assertIn("No AI tool history found", none.screen(100, 30))
+        self.assertIn("No AI tool history on this computer yet.", none.screen(100, 30))
         self.assertIn("❯ Answer a few questions", none.screen(100, 30))
         self.assertEqual([to for _, _, to in console.start_choices([], 2026)], ["interview", "demo", "doctor"])
         none.press("3")
@@ -547,7 +548,7 @@ class Reports(unittest.TestCase):
         colour.open_start()
         with mock.patch.dict(os.environ, {"COLORTERM": ""}):
             text = colour.screen(100, 30)
-        self.assertIn("\x1b[38;5;202m(_)", text)  # the dot of the i is the one orange mark in the name
+        self.assertIn("\x1b[38;5;202m|_|", text)  # the dot of the i is the one orange mark in the name
         self.assertIn("\x1b[48;5;202;38;5;16m  How I work", text)
 
     def test_app_screen_fits(self):

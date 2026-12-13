@@ -12,15 +12,15 @@ LETTERS = {
     "e": ["▄▄▄▄", "█▄▄█", "█▄▄▄"], "w": ["▄   ▄", "█ ▄ █", "▀▄▀▄▀"], "r": ["▄▄▄", "█  ", "█  "],
     "a": ["▄▄▄▄", "▄▄▄█", "█▄▄█"], "p": ["▄▄▄▄", "█▄▄█", "█   "], "d": ["▄▄▄█", "█  █", "█▄▄█"],
 }
-# The same name in plain ASCII, slanted, for the app's start screen: six rows, neighbours sharing a stroke.
+# The same name in plain ASCII for the app's start screen: small outlined letters, neighbours sharing a stroke.
 ASCII = [
-    r"        _  __                                                  __",
-    r" _   __(_)/ /_  ___  _      ___________ _____  ____  ___  ____/ /",
-    r"| | / / // __ \/ _ \| | /| / / ___/ __ `/ __ \/ __ \/ _ \/ __  /",
-    r"| |/ / // /_/ /  __/| |/ |/ / /  / /_/ / /_/ / /_/ /  __/ /_/ /",
-    r"|___/_//_.___/\___/ |__/|__/_/   \__,_/ .___/ .___/\___/\__,_/",
-    r"                                     /_/   /_/",
+    r"     _ _                                   _",
+    r" _ _|_| |_ ___ _ _ _ ___ ___ ___ ___ ___ _| |",
+    r"| | | | . | -_| | | |  _| .'| . | . | -_| . |",
+    r" \_/|_|___|___|_____|_| |__,|  _|  _|___|___|",
+    r"                            |_| |_|",
 ]
+DOT = {(0, 5), (1, 4), (1, 5), (1, 6)}  # (row, column) of the cells that draw the dot of the i
 ACCENT = "#FF5C38"  # where you are and what needs you, in everything that is not Wrapped; black text goes on it
 # What you read is blue: four steps from navy to sky for charts, a grey-blue for a fourth series, and the
 # near-white that goes on navy. Each with the nearest of a terminal's 256 colours.

@@ -134,45 +134,70 @@ def wordmark(st: Style) -> list[str]:
     """The name in ASCII letters: lightest at the top, darker to the foot, the dot of the i in orange."""
     w = max(map(len, brand.ASCII))
     out = []
-    for row, code in zip(brand.ASCII, [st.ramp[3]] * 2 + [st.ramp[2]] * 2 + [st.ramp[1]] * 2, strict=True):
-        row, k = row.ljust(w), row.find("(_)")
-        parts = [(code, row)] if k < 0 else [(code, row[:k]), (ACCENT, "(_)"), (code, row[k + 3:])]
-        out.append("".join(st.bold(st.fg(c, x)) for c, x in parts))
+    for r, (row, code) in enumerate(zip(brand.ASCII, [st.ramp[3]] * 2 + [st.ramp[2]] + [st.ramp[1]] * 2, strict=True)):
+        line, run, at = "", "", None
+        for i, ch in enumerate(row.ljust(w)):  # one colour code for each run of cells, not one a cell
+            c = ACCENT if (r, i) in brand.DOT else code
+            if c != at and run:
+                line, run = line + st.bold(st.fg(at, run)), ""
+            run, at = run + ch, c
+        out.append(line + st.bold(st.fg(at, run)))
     return out
 
 
-def start(st: Style, says: str, facts: list[tuple[str, bool]], choices: list[tuple[str, str, tuple[str, int | None]]],
-          pick: int, w: int, h: int) -> list[str]:
-    """What the app opens on: the name, what it is for, what it knows so far, and the ways in. A fact is
-    (text, whether it is said quietly); a choice is (label, what it is, (a number beside it, its colour)).
-    One block, in the middle of the window."""
-    mark = wordmark(st)
-    bw = min(w - 4, max(vlen(mark[0]), len(says)))
-    lw = max(len(label) for label, _, _ in choices)
-    body = [*mark, "", says, ""]
-    for text, quiet in facts:
-        lines = [""]
-        for part in text.split(" · "):  # a list breaks between its items, never inside a name
-            joined = f"{lines[-1]} · {part}" if lines[-1] else part
-            if len(joined) <= bw:
-                lines[-1] = joined
-            else:
-                lines += wrap(part, bw)
-        body += [st.dim(x) if quiet else x for x in lines]
-    body.append("")
-    for i, (label, what, (badge, code)) in enumerate(choices):
-        room = bw - lw - 4 - len(badge) - (2 if badge else 0)
-        what = what if len(what) <= room else ""
-        gap = " " * (bw - lw - 4 - len(what) - len(badge))
-        if i == pick and not st.color:
-            body.append(f"❯ {label.ljust(lw)}  {what}{gap}{badge}")
-        elif i == pick:
-            body.append(st.chip(f"  {label.ljust(lw)}  {what}{gap}{badge} "))  # the whole row, black on orange
+def _listed(items: list[str], n: int) -> list[str]:
+    """Names in as few lines of n cells as they need: a line breaks between two names, never inside one."""
+    lines = [""]
+    for item in items:
+        joined = f"{lines[-1]} · {item}" if lines[-1] else item
+        if len(joined) <= n:
+            lines[-1] = joined
         else:
-            body.append(f"  {label.ljust(lw)}  " + st.dim(what) + gap + st.fg(code, badge))
-    left, top = " " * ((w - bw) // 2), max(0, (h - len(body)) // 2)
-    lines = [""] * top + [left + x for x in body]
-    return [pad(x, w) for x in (lines + [""] * h)[:h]]
+            lines += wrap(item, n)
+    return lines
+
+
+def start(st: Style, says: str, tools: list[str], facts: list[tuple[str, bool]], foot: list[tuple[str, bool]],
+          choices: list[tuple[str, str, tuple[str, int | None]]], pick: int, w: int, h: int) -> list[str]:
+    """What the app opens on, in its own two panes. On the left the name, what it is for, the tools it found
+    (`tools`, on a first run) or what it has to say instead (`facts`), and at the foot what it has read. On the
+    right the ways in. A fact is (text, whether it is said quietly); a choice is (label, what it is, (a number
+    beside it, its colour))."""
+    lw = 52 if w >= 100 else 49
+    inner = lw - 4
+    mark = wordmark(st)
+    # what it is for: one sentence a line when both do not fit on one
+    lines = [says] if len(says) <= inner else [x for part in says.split(". ") for x in wrap(part.rstrip(".") + ".", inner)]
+    below = [x for text, quiet in foot for x in ([st.dim(y) for y in wrap(text, inner)] if quiet else wrap(text, inner))]
+    room = h - 2 - len(below) - 2  # the lines above the rule
+    block = [*mark, "", *lines]
+    if tools:
+        rows = [st.fg(BLUE, "■") + " " + name for name in tools]
+        if len(block) + 2 + len(rows) > room - 1:  # too many for a line each
+            rows = _listed(tools, inner)
+        block += ["", st.dim("Found on this computer"), *rows]
+    for i, (text, quiet) in enumerate(facts):
+        block += [""] * (i == 0) + [st.dim(x) if quiet else x for x in wrap(text, inner)]
+    top = max(1 if len(block) < room else 0, (room - len(block)) // 2)
+    body = ([""] * top + [" " + x for x in block] + [""] * room)[:room]
+    left = frame(st, [*body, RULE, *(" " + x for x in below)], lw, h, "vibewrapped")
+
+    inner = w - lw - 2
+    body = [""] * (1 if h < 28 else 2)
+    for i, (label, what, (badge, code)) in enumerate(choices):
+        for k, line in enumerate(wrap(label, inner - 4 - (len(badge) + 1 if badge else 0))):
+            mine = badge if k == 0 else ""
+            text = line + " " * (inner - 3 - len(line) - len(mine))
+            if i == pick and not st.color:  # without colour, an arrow says where you are
+                body.append(("❯ " if k == 0 else "  ") + text + mine)
+            elif i == pick:
+                body.append(st.chip("  " + text + mine + " "))
+            else:
+                body.append("  " + st.bold(text) + st.fg(code, mine))
+        body += ["  " + st.dim(x) for x in wrap(what, inner - 4)] if what else []
+        body.append("")
+    right = frame(st, body, w - lw, h, "Start", focus=True)
+    return [a + b for a, b in zip(left, right, strict=True)]
 
 
 # ---------------------------------------------------------------- the overview
