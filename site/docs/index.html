@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · vibewrapped</title>
+<meta name="description" content="Every vibewrapped command: the app, how you work, friction, limits, HUMAN.md, Wrapped, the agent skill, supported tools, how the numbers work and privacy.">
+<link rel="canonical" href="https://vibewrapped.alt8.app/docs">
+<meta name="theme-color" content="#FFFFFF">
+<meta property="og:title" content="Docs · vibewrapped">
+<meta property="og:description" content="Every vibewrapped command: the app, how you work, friction, limits, HUMAN.md, Wrapped, the agent skill, supported tools, how the numbers work and privacy.">
+<meta property="og:image" content="https://vibewrapped.alt8.app/media/og.png?v=0.5.0">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:url" content="https://vibewrapped.alt8.app/docs">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"%3E%3Crect width="64" height="64" rx="14.08" fill="%23000000"/%3E%3Cg shape-rendering="crispEdges"%3E%3Crect x="14.08" y="19.20" width="10.24" height="5.12" fill="%23A8C3A0"/%3E%3Crect x="39.68" y="19.20" width="10.24" height="5.12" fill="%23A8C3A0"/%3E%3Crect x="14.08" y="24.32" width="10.24" height="5.12" fill="%23A8C3A0"/%3E%3Crect x="39.68" y="24.32" width="10.24" height="5.12" fill="%23A8C3A0"/%3E%3Crect x="19.20" y="29.44" width="10.24" height="5.12" fill="%239DB8C9"/%3E%3Crect x="34.56" y="29.44" width="10.24" height="5.12" fill="%239DB8C9"/%3E%3Crect x="19.20" y="34.56" width="10.24" height="5.12" fill="%23C9B4EC"/%3E%3Crect x="34.56" y="34.56" width="10.24" height="5.12" fill="%23C9B4EC"/%3E%3Crect x="24.32" y="39.68" width="15.36" height="5.12" fill="%23F0B27E"/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="/site.css?v=0.5.0">
+<script src="/site.js?v=0.5.0" defer></script>
+</head>
+<body>
+<!-- Tool logos: LobeHub Icons (MIT, github.com/lobehub/lobe-icons). Names and logos belong to their owners. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="lg-github" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"></path></symbol></defs></svg>
+
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="mark" href="/"><svg role="img" aria-label="vibewrapped" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 173.4 16.8" width="173.4" height="16.8" shape-rendering="crispEdges"><rect x="0.00" y="2.80" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="10.20" y="2.80" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="3.40" y="14.00" width="6.80" height="2.80" fill="#FFFFFF"/><rect x="17.00" y="0.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="17.00" y="5.60" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="23.80" y="0.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="23.80" y="5.60" width="3.40" height="8.40" fill="#FFFFFF"/><rect x="23.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="23.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="34.00" y="5.60" width="3.40" height="8.40" fill="#FFFFFF"/><rect x="40.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="40.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="40.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="40.80" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="40.80" y="11.20" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="51.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="57.80" y="2.80" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="71.40" y="2.80" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="64.60" y="8.40" width="3.40" height="5.60" fill="#FFFFFF"/><rect x="61.20" y="14.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="68.00" y="14.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="78.20" y="2.80" width="10.20" height="2.80" fill="#FFFFFF"/><rect x="78.20" y="5.60" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="91.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="91.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="91.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="102.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="102.00" y="11.20" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="91.80" y="11.20" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="108.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="108.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="108.80" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="108.80" y="11.20" width="3.40" height="5.60" fill="#FFFFFF"/><rect x="119.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="125.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="125.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="125.80" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="125.80" y="11.20" width="3.40" height="5.60" fill="#FFFFFF"/><rect x="136.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="11.20" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="153.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="170.00" y="0.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="170.00" y="5.60" width="3.40" height="8.40" fill="#FFFFFF"/><rect x="159.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="159.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="159.80" y="5.60" width="3.40" height="8.40" fill="#FFFFFF"/></svg></a>
+    <div class="links">
+      <a href="/human">HUMAN.md</a>
+      <a href="/wrapped">Wrapped</a>
+      <a href="/docs" aria-current="page">Docs</a>
+      <a href="/about">About</a>
+      <a class="gh" href="https://github.com/thomasisalwayslate/vibewrapped"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-github"/></svg>GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<main class="light">
+<div class="wrap docs">
+  <details class="side" open>
+    <summary>On this page</summary>
+    <nav aria-label="Docs">
+      <h2>Start</h2>
+      <a href="#install">Install</a>
+      <a href="#app">The app</a>
+      <h2>Understand</h2>
+      <a href="#overview">Overview</a>
+      <a href="#profile">How I work</a>
+      <a href="#friction">Friction</a>
+      <a href="#limits">Limits</a>
+      <a href="#projects">Projects</a>
+      <a href="#search">Search</a>
+      <h2>HUMAN.md</h2>
+      <a href="#file">The file</a>
+      <a href="#review">Review suggestions</a>
+      <a href="#interview">Interview</a>
+      <a href="#own-lines">Your own lines</a>
+      <a href="#connect">Connect your tools</a>
+      <h2>Wrapped</h2>
+      <a href="#wrapped">Wrapped</a>
+      <a href="#card">Cards</a>
+      <h2>Agents</h2>
+      <a href="#skill">Agent skill</a>
+      <a href="#voice">Voice</a>
+      <h2>Reference</h2>
+      <a href="#commands">Every command</a>
+      <a href="#options">Periods and filters</a>
+      <a href="#tools">Supported tools</a>
+      <a href="#history">Keep your history</a>
+      <a href="#config">Configuration</a>
+      <h2>Method</h2>
+      <a href="#numbers">How the numbers work</a>
+      <a href="#privacy">Privacy</a>
+    </nav>
+  </details>
+
+  <article class="doc">
+    <h1>Docs</h1>
+
+    <h2 id="install">Install</h2>
+    <pre><code>uvx vibewrapped</code></pre>
+    <p>That runs it without installing. It needs <a href="https://docs.astral.sh/uv/">uv</a> and nothing else. To keep it:</p>
+    <pre><code>uv tool install vibewrapped     <i># or: pipx install vibewrapped</i></code></pre>
+    <p>Installed, you type <code>vibewrapped</code>, as the rest of this page does. Python 3.12 or newer, no dependencies.</p>
+    <ul>
+      <li><code>uvx</code> reuses the version it downloaded first. <code>uvx vibewrapped@latest</code> gets the newest one.</li>
+      <li><code>uv tool upgrade vibewrapped</code> updates an installed copy.</li>
+      <li><code>vibewrapped doctor</code> shows which tools it found, how much of each is indexed and what to fix.</li>
+    </ul>
+
+    <h2 id="app">The app</h2>
+    <pre><code>vibewrapped           <i># your history</i>
+vibewrapped --demo    <i># made-up data, before it reads anything</i></code></pre>
+    <p>In a terminal, <code>vibewrapped</code> opens the app: a start screen, then a list on the left and what you chose beside it. It needs a window of 80 × 24 or larger.</p>
+    <div class="table"><table>
+      <tr><th>Key</th><th>Does</th></tr>
+      <tr><td><code>↑</code> <code>↓</code></td><td>Move through the list, or scroll inside a pane</td></tr>
+      <tr><td><code>enter</code></td><td>Open, or go into the pane</td></tr>
+      <tr><td><code>←</code> <code>→</code></td><td>Change the period</td></tr>
+      <tr><td><code>esc</code></td><td>Go back</td></tr>
+      <tr><td><code>q</code></td><td>Quit</td></tr>
+    </table></div>
+    <p>Everything in the app is also a command, listed below. <code>--demo</code> works on every one.</p>
+
+    <h2 id="overview">Overview</h2>
+    <pre><code>vibewrapped stats</code></pre>
+    <p>Activity, streaks, tools, models and tokens. Plain <code>vibewrapped</code> prints the same when it is not in a terminal.</p>
+
+    <h2 id="profile">How I work</h2>
+    <pre><code>vibewrapped profile
+vibewrapped profile --write [PATH]    <i># save it as Markdown</i></code></pre>
+    <p>What was observed: how you write, when you work, how many things you juggle, how you steer, and what changed in the last 30 days against the 30 before. It ends with the suggestions <a href="#review"><code>vibewrapped human</code></a> lets you keep.</p>
+
+    <h2 id="friction">Friction</h2>
+    <pre><code>vibewrapped friction
+vibewrapped friction --project my-app</code></pre>
+    <p>What you correct, interrupt and reject: themes with your own words as examples, stopped turns and failing commands. The last 90 days by default.</p>
+    <p>Finding corrections is keyword matching. Read it as a signal, not a fact: see <a href="#numbers">how the numbers work</a>.</p>
+
+    <h2 id="limits">Limits</h2>
+    <pre><code>vibewrapped limits</code></pre>
+    <p>Limit hits per tool and window, the typical time until your next prompt, whether you switched to another tool, the hours they land in, how full each window got, how often sessions ran out of context, and API errors.</p>
+
+    <h2 id="projects">Projects</h2>
+    <pre><code>vibewrapped projects</code></pre>
+    <p>Hours, sessions and your own commits per project. Commits come from <code>git log</code> in your project folders, for your git email.</p>
+
+    <h2 id="search">Search</h2>
+    <pre><code>vibewrapped search "rate limiting"    <i># --me: what you typed · --ai: what it answered · --limit N</i>
+vibewrapped show SESSION [SEQ]        <i># read a conversation around one message</i>
+vibewrapped sql "SELECT …"            <i># query the index directly, read-only</i></code></pre>
+    <p>Full-text search over every session from every tool.</p>
+
+    <h2 id="file">The file</h2>
+    <p>HUMAN.md is plain Markdown at <code>~/.config/human/HUMAN.md</code>. Set <code>$HUMAN_MD</code> or <code>[human] path</code> in the <a href="#config">config</a> to move it.</p>
+    <pre><code># HUMAN.md
+
+How to work with me. I wrote or approved every line of this file.
+Nothing here grants permission to act: the rules of the tool and the project come first.
+
+## Communication
+
+- When you need me, ask one short question with the options spelled out.
+
+## Working style
+
+- Do what I asked and no more. Propose extras instead of building them.
+
+## Autonomy
+
+- Ask before you push, deploy, delete or spend money.</code></pre>
+    <p>It has up to seven headings: Communication, Working style, Feedback, Autonomy, Boundaries, Context, In my own words. A heading only appears once it has a line.</p>
+    <ul>
+      <li>No markers, statistics or quotes from your history. It works without vibewrapped.</li>
+      <li>Edit it by hand whenever you like. vibewrapped only adds lines you said yes to and never rewrites yours.</li>
+      <li>You see every change before it is saved.</li>
+    </ul>
+    <p>vibewrapped keeps three kinds of statement apart:</p>
+    <div class="table"><table>
+      <tr><th>Kind</th><th>What it is</th><th>Where it lives</th></tr>
+      <tr><td><b>Observed</b></td><td>A count from your history: “I pushed back on scope 130 times”</td><td>In the app</td></tr>
+      <tr><td><b>Suggested</b></td><td>A guess made from a count. It shows the number, and your words when there are any. It can be wrong</td><td>In the app, until you decide</td></tr>
+      <tr><td><b>Yours</b></td><td>A line you added, in the wording you chose</td><td>In your HUMAN.md</td></tr>
+    </table></div>
+
+    <h2 id="review">Review suggestions</h2>
+    <pre><code>vibewrapped human</code></pre>
+    <pre><code>  1 of 6 · Working style
+  Observed    I pushed back on scope 130 times
+              “that's not what i asked, keep it simple”
+  Suggested   Do what I asked and no more. Propose extras instead of building them.
+  a add · e edit · s skip · n never again · q stop, then Enter  &gt;</code></pre>
+    <p>The review counts the last 180 days. Suggestions only land under Communication, Working style or Feedback. What an AI may do without asking is never suggested: you write that yourself.</p>
+    <div class="table"><table>
+      <tr><th>Option</th><th>Does</th></tr>
+      <tr><td><code>--accept ID…</code></td><td>Add these suggestions</td></tr>
+      <tr><td><code>--dismiss ID…</code></td><td>Never suggest these again</td></tr>
+      <tr><td><code>--dry-run</code></td><td>Show the change without saving it</td></tr>
+      <tr><td><code>--yes</code></td><td>Save without asking again</td></tr>
+      <tr><td><code>--show</code> · <code>--path</code></td><td>Print the file · print where it is</td></tr>
+      <tr><td><code>--export PATH</code></td><td>Copy the file somewhere</td></tr>
+    </table></div>
+
+    <h2 id="interview">Interview</h2>
+    <pre><code>vibewrapped human --interview</code></pre>
+    <p>Seven questions. It works with no history at all, and you can skip any of them.</p>
+    <ol>
+      <li>How do you like information: short bullets, step by step, big picture first, examples?</li>
+      <li>What helps you focus?</li>
+      <li>What derails you?</li>
+      <li>How do you want feedback and disagreement from an AI?</li>
+      <li>What may an AI do without asking you, and what always needs your OK?</li>
+      <li>What should an AI never do?</li>
+      <li>Anything else an AI should know about how you work? Only what you want to share.</li>
+    </ol>
+
+    <h2 id="own-lines">Your own lines</h2>
+    <pre><code>vibewrapped human --add "Three points at most, then ask." --section "In my own words"</code></pre>
+    <p><code>--section</code> takes any of the seven headings. Or open the file and type.</p>
+
+    <h2 id="connect">Connect your tools</h2>
+    <pre><code>vibewrapped human --connect</code></pre>
+    <p>Each tool reads instructions in its own way. This shows what each tool on your computer needs, and which steps are yours.</p>
+    <div class="table"><table>
+      <tr><th>Tool</th><th>How</th><th>What you do</th></tr>
+      <tr><td><b>Claude Code</b></td><td>Loaded every session</td><td>One line in <code>~/.claude/CLAUDE.md</code>: <code>@~/.config/human/HUMAN.md</code>. vibewrapped offers to add it and shows the change first</td></tr>
+      <tr><td><b>Codex, OpenCode, Gemini CLI</b></td><td>One line you add</td><td>In your global <code>AGENTS.md</code> or <code>GEMINI.md</code>: <code>Before you start, read ~/.config/human/HUMAN.md: it says how to work with me.</code></td></tr>
+      <tr><td><b>Cursor</b></td><td>Paste by hand</td><td>Copy the file into Cursor Settings → Rules → User Rules. It won't update on its own</td></tr>
+    </table></div>
+    <p>A tool that runs in the cloud sends your HUMAN.md to its provider with your conversation, like any other instruction. How closely a tool follows the file depends on the tool and the model. vibewrapped does not measure that yet.</p>
+
+    <h2 id="wrapped">Wrapped</h2>
+    <pre><code>vibewrapped wrapped                <i># this year (in January, the year that just ended)</i>
+vibewrapped wrapped --year 2025    <i># or --month, --week, --today, --days 90, --all</i></code></pre>
+    <p>Seven slides: your hours, tools, usage limits and prompting style, your archetype and its signature move, and a share card. It writes one SVG per slide and a page that opens in your browser, where Play runs the story, Save video records it and Share prefills a caption.</p>
+    <div class="table"><table>
+      <tr><th>Option</th><th>Does</th></tr>
+      <tr><td><code>--png</code></td><td>Also save PNGs. Uses Chrome, Edge or Chromium if installed</td></tr>
+      <tr><td><code>--video [story|square|wide]</code></td><td>Also save an MP4: 9:16, 1:1 or 16:9. Uses the same browser, and ffmpeg if installed</td></tr>
+      <tr><td><code>--out FOLDER</code></td><td>Where to write</td></tr>
+      <tr><td><code>--no-open</code></td><td>Don't open the page</td></tr>
+    </table></div>
+    <ul>
+      <li>No slide names a project or quotes a prompt.</li>
+      <li>If your logs start after 1 January, the story says where your history begins.</li>
+      <li>The archetype is a bit of fun, built from when you work and how you prompt. It says nothing about you as a person.</li>
+    </ul>
+
+    <h2 id="card">Cards</h2>
+    <pre><code>vibewrapped card --style all</code></pre>
+    <p>The same as a card in your terminal, with no project names or message text. Six looks: <code>wrapped</code>, <code>character</code>, <code>receipt</code>, <code>tiles</code>, <code>heatmap</code>, <code>compact</code>.</p>
+
+    <h2 id="skill">Agent skill</h2>
+    <pre><code>vibewrapped skill install    <i># --target claude, codex, opencode or agents</i></code></pre>
+    <p>Optional. It copies one plain <code>SKILL.md</code> so Claude Code, Codex and OpenCode can use your history themselves:</p>
+    <ul>
+      <li>“What did we decide about the auth flow last week?”</li>
+      <li>“Why do I keep hitting my Claude limit, and what should I change?”</li>
+      <li>“Turn my friction into rules for my AGENTS.md.”</li>
+      <li>“Build my HUMAN.md and interview me for the rest.”</li>
+    </ul>
+    <p>Or install it as a plugin:</p>
+    <pre><code><i># Claude Code</i>
+claude plugin marketplace add thomasisalwayslate/vibewrapped
+claude plugin install vibewrapped@vibewrapped
+
+<i># Codex</i>
+codex plugin marketplace add thomasisalwayslate/vibewrapped
+codex plugin add vibewrapped@vibewrapped</code></pre>
+    <p>Every report takes <code>--json</code> for agents and scripts. vibewrapped itself uses no AI, account or API key.</p>
+
+    <h2 id="voice">Voice</h2>
+    <pre><code>vibewrapped voice --write --samples ~/Documents/writing</code></pre>
+    <p>Optional. Saves <code>voice.md</code>, a second file for agents that draft an email, a post or a README in your name:</p>
+    <ul>
+      <li>do and don't lines from what you keep correcting in AI writing, each with how often you asked;</li>
+      <li>your habits, measured: sentence length, capitals, contractions, punctuation, greetings, spelling;</li>
+      <li>the AI favourites you never use;</li>
+      <li>the shape of your commit messages, read with <code>git log</code>.</li>
+    </ul>
+    <p>Prompts show how you chat with a tool, not how you write to people. <code>--samples</code> reads text you wrote yourself; it is only read, never stored. Your prompts are never quoted.</p>
+
+    <h2 id="commands">Every command</h2>
+    <div class="table"><table>
+      <tr><th>Command</th><th>Gives</th></tr>
+      <tr><td><code>vibewrapped</code></td><td>The app</td></tr>
+      <tr><td><code>vibewrapped stats</code></td><td>Overview: activity, streaks, tools, models, tokens</td></tr>
+      <tr><td><code>vibewrapped profile</code></td><td>How you work, and what changed</td></tr>
+      <tr><td><code>vibewrapped friction</code></td><td>What you correct, interrupt and reject</td></tr>
+      <tr><td><code>vibewrapped human</code></td><td>Your HUMAN.md</td></tr>
+      <tr><td><code>vibewrapped limits</code></td><td>Usage limits, context and errors</td></tr>
+      <tr><td><code>vibewrapped projects</code></td><td>Where your hours go</td></tr>
+      <tr><td><code>vibewrapped voice</code></td><td>How you write</td></tr>
+      <tr><td><code>vibewrapped search QUERY</code></td><td>Find anything you or an AI said</td></tr>
+      <tr><td><code>vibewrapped show SESSION [SEQ]</code></td><td>Read part of a conversation</td></tr>
+      <tr><td><code>vibewrapped sql "SELECT …"</code></td><td>Query the index, read-only</td></tr>
+      <tr><td><code>vibewrapped wrapped</code></td><td>Your story as slides, a page and video</td></tr>
+      <tr><td><code>vibewrapped card</code></td><td>The same as a card</td></tr>
+      <tr><td><code>vibewrapped doctor</code></td><td>Which tools were found, and what to fix</td></tr>
+      <tr><td><code>vibewrapped sources</code></td><td>Which tools were found, and where</td></tr>
+      <tr><td><code>vibewrapped index</code></td><td>Rebuild the index now</td></tr>
+      <tr><td><code>vibewrapped skill install</code></td><td>Install the agent skill</td></tr>
+      <tr><td><code>vibewrapped help [COMMAND]</code></td><td>Every command, or every option of one</td></tr>
+    </table></div>
+
+    <h2 id="options">Periods and filters</h2>
+    <p>Every report takes these.</p>
+    <div class="table"><table>
+      <tr><th>Option</th><th>Means</th></tr>
+      <tr><td><code>--today</code> · <code>--week</code> · <code>--month</code></td><td>The last 1, 7 or 30 days</td></tr>
+      <tr><td><code>--year [YYYY]</code></td><td>This calendar year so far, or the one you name</td></tr>
+      <tr><td><code>--days N</code> · <code>--all</code></td><td>The last N days · everything</td></tr>
+      <tr><td><code>--source NAME</code></td><td>One tool: <code>claude-code</code>, <code>codex</code>, <code>opencode</code>…</td></tr>
+      <tr><td><code>--project NAME</code></td><td>One project</td></tr>
+      <tr><td><code>--json</code></td><td>Machine-readable output</td></tr>
+      <tr><td><code>--no-color</code></td><td>No colour. <code>NO_COLOR</code> works too</td></tr>
+      <tr><td><code>--refresh</code> · <code>--no-refresh</code></td><td>Rebuild the index first · never rebuild it</td></tr>
+      <tr><td><code>--demo</code></td><td>Made-up data</td></tr>
+    </table></div>
+
+    <h2 id="tools">Supported tools</h2>
+    <div class="table"><table>
+      <tr><th>Tool</th><th>Reads</th><th>Notes</th></tr>
+      <tr><td><b>Claude Code</b></td><td><code>~/.claude/projects</code>, <code>~/.claude/history.jsonl</code></td><td>Sessions, subagents, tokens, limit hits, compactions</td></tr>
+      <tr><td><b>Codex</b></td><td><code>~/.codex/sessions</code>, <code>archived_sessions</code>, <code>state_*.sqlite</code></td><td>CLI, IDE and app. Tokens, 5-hour and weekly window readings</td></tr>
+      <tr><td><b>Cursor</b></td><td><code>Cursor/User/globalStorage/state.vscdb</code></td><td>Agent and chat conversations, models, tool calls; tokens when Cursor logs them</td></tr>
+      <tr><td><b>OpenCode</b></td><td><code>~/.local/share/opencode/opencode.db</code></td><td>Any provider, including local models; cost</td></tr>
+      <tr><td><b>Gemini CLI</b></td><td><code>~/.gemini/tmp/*/chats</code></td><td>Sessions, subagents, tokens, tool calls, quota errors</td></tr>
+      <tr><td><b>Ollama app</b></td><td><code>~/Library/Application Support/Ollama/db.sqlite</code></td><td>Desktop app chats, macOS</td></tr>
+      <tr><td><b>LM Studio</b></td><td><code>~/.lmstudio/conversations</code></td><td>Experimental: the format is undocumented</td></tr>
+      <tr><td><b>Anything else</b></td><td><code>~/.local/share/vibewrapped/imports/*.jsonl</code></td><td>A <a href="https://github.com/thomasisalwayslate/vibewrapped/blob/main/src/vibewrapped/sources/jsonl.py">simple JSONL format</a> for your own scripts</td></tr>
+    </table></div>
+    <p>Ollama or LM Studio models used through OpenCode, Codex or another agent are counted through that tool.</p>
+
+    <h2 id="history">Keep your history</h2>
+    <p>Claude Code deletes transcripts after 30 days by default, so vibewrapped can only see your last month of Claude Code work. To keep more, set this in <code>~/.claude/settings.json</code>:</p>
+    <pre><code>{ "cleanupPeriodDays": 3650 }</code></pre>
+    <p>Codex and OpenCode keep everything.</p>
+
+    <h2 id="config">Configuration</h2>
+    <p>Optional, in <code>~/.config/vibewrapped/config.toml</code>:</p>
+    <pre><code>[projects]
+roots = ["~/clients"]                 <i># folders whose subfolders are projects</i>
+aliases = { "old-name" = "new-name" } <i># merge renamed projects</i>
+
+[sources]
+disabled = ["lmstudio"]
+paths = { opencode = "/data/opencode/opencode.db" }
+
+[index]
+max_age_minutes = 60                  <i># rebuild before a report when the index is older</i>
+
+[human]
+path = "~/notes/HUMAN.md"             <i># where your HUMAN.md lives</i></code></pre>
+
+    <h2 id="numbers">How the numbers work</h2>
+    <h3>Hours</h3>
+    <p>Every message you typed is credited with the time since your previous one, in any tool, capped at 15 minutes. Parallel sessions don't double count. An hour of letting an agent run counts only up to when you last typed.</p>
+    <h3>Pushback</h3>
+    <p>English keyword matching: “no,”, “that's wrong”, “I said”, “undo that”, “you forgot”. It misses some and catches false ones. On made-up prompts written to trip it up, about 7 in 10 of the prompts it flags are pushback, and it finds about 6 in 10. That is why pushback appears under Friction and never on a card or a slide.</p>
+    <h3>Limits</h3>
+    <p>Hits come from the limit messages Claude Code and OpenCode log, and from Codex windows reaching 100%. “Typically back after” is the median gap to your next typed message, capped at 12 hours. That gap can hold a night's sleep, so it is never called waiting and never added up.</p>
+    <h3>Tokens</h3>
+    <p>Counted once per model call. Cache reads are shown separately.</p>
+    <h3>Suggestions</h3>
+    <p>Simple rules over counts from your messages. Each shows the number it was read from. They are guesses until you add them, and none of them widens what an AI may do.</p>
+
+    <h2 id="privacy">Privacy</h2>
+    <ul>
+      <li>Your logs are only read. The index is one SQLite file at <code>~/.local/share/vibewrapped/vibewrapped.db</code>. Delete it any time; it is rebuilt from your logs.</li>
+      <li>vibewrapped sends nothing anywhere: no analytics, no update checks, no model calls, no GitHub API.</li>
+      <li>Common API-key formats are masked as <code>[REDACTED]</code> while indexing. Tool output and file contents are never stored, only a one-line summary of each tool call.</li>
+      <li>Your HUMAN.md holds no statistics and no quotes from your history.</li>
+      <li>Cards and Wrapped leave out project names and message text.</li>
+      <li>What your AI tools do is up to them. Once you connect your HUMAN.md or the skill to a tool that runs in the cloud, what that tool reads goes to its provider, like the rest of your conversation with it.</li>
+    </ul>
+  </article>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 <a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a>. MIT licence.</span>
+    <nav aria-label="Links"><a href="/human">HUMAN.md</a> <a href="/wrapped">Wrapped</a> <a href="/docs">Docs</a> <a href="/about">About</a> <a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a></nav>
+    <small>Everything shown is made-up data.</small>
+  </div>
+</footer>
+<p class="sr" id="copied" aria-live="polite"></p>
+</body>
+</html>

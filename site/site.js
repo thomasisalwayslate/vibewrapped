@@ -45,3 +45,20 @@ if (segs.length) {
   };
   addEventListener('scroll', fill, {passive: true}); fill();
 }
+
+// Docs: the list on the left marks the section you're reading. On a narrow screen it starts closed, and closes
+// again once you pick a section.
+const side = document.querySelector('.side');
+if (side) {
+  const narrow = matchMedia('(max-width: 820px)');
+  if (narrow.matches) side.open = false;
+  const links = [...side.querySelectorAll('a[href^="#"]')];
+  const heads = links.map(a => document.getElementById(a.hash.slice(1)));
+  const mark = () => {
+    let at = 0;
+    heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 140) at = i; });
+    links.forEach((a, i) => a.classList.toggle('on', i === at));
+  };
+  addEventListener('scroll', mark, {passive: true}); mark();
+  side.addEventListener('click', e => { if (narrow.matches && e.target.closest('a')) side.open = false; });
+}
