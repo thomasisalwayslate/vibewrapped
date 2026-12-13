@@ -6,7 +6,7 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
-## [0.4.1] - 2026-12-12
+## [0.4.1] - 2026-12-13
 
 ### Removed
 
@@ -15,6 +15,21 @@ last number, a new feature the middle one, and a change that breaks how you use 
   all counted. vibewrapped no longer says who wrote or ran a commit. `voice --json` loses `by_ai`,
   `unmatched` and `ai_share` under `commits`; how your commit messages read, and the share with an AI's
   Co-authored-by line, stay.
+
+### Compatibility
+
+What can break a script, an agent or a habit when you move from 0.4.0:
+
+- `voice --json` no longer has `by_ai`, `unmatched` and `ai_share` under `commits`.
+- `friction --json`: a theme's `count` is pushback only, so the numbers are lower than in 0.4.0, and a
+  theme with no pushback is no longer listed. What you typed after stopping a turn is in `after_stopping`.
+  "I pushed back on scope N times" in the profile is lower for the same reason.
+- `profile --write` and `voice --write` stop with an error and write nothing when there is too little
+  history, or when the file exists without an "In my own words" section. They used to write the file anyway.
+- `vibewrapped wrapped` stops with an error when the period has no sessions.
+- The index, `profile.md` and `voice.md` are mode 600: another account on the same computer can no longer
+  read them.
+- The index is rebuilt once, on the first run after upgrading.
 
 ### Fixed
 
