@@ -35,6 +35,15 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - The app and `vibewrapped help` open on how you work and your HUMAN.md; your activity and Wrapped follow. A
   first run offers to discover how you work from your history, to answer a few questions (which needs no
   history), to look around on made-up data, or to see your Wrapped.
+- A new look in the terminal: black, white and grey, with one colour, orange (#FF5C38). The orange marks what
+  needs your eye and nothing else: the row you are on (black text on orange), a limit nearly reached, the
+  words a search matched, the lines about to be saved to your HUMAN.md. The four pastels are gone from the
+  app and the reports; Wrapped's cards and slides keep their own colours. A terminal with a light
+  background that says so (`COLORFGBG`) gets the greys the other way round.
+- The app is one screen from start to end. HUMAN.md and the questions open inside it, under the same title
+  line as every report, and no longer drop you back to the command line. Every screen ends with its keys,
+  written the same way. Resizing the window redraws the screen at once (macOS and Linux). After a search,
+  `/` searches again.
 - Reviewing a suggestion shows what was observed and what is suggested on two labelled lines, and suggestions
   that come from your own words are shown first, each quote once. Typing in lowercase no longer suggests
   anything about the replies you want.

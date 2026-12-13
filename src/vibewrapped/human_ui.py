@@ -57,7 +57,7 @@ def _apply(st: Style, args, path: Path, old: str, new: str) -> bool:
         return False
     print(f"\n  {'This creates' if not old.strip() else 'This adds to'} {st.bold(human.tilde(path))}:\n")
     for x in lines:
-        print(("    " + st.fg(render.RAMP[3], "+ ") + x).rstrip())
+        print(("    " + st.accent("+ ") + x).rstrip())
     print()
     if args.dry_run:
         print("  " + st.dim("Nothing was saved (--dry-run)."))
@@ -78,17 +78,19 @@ def _review(st: Style, pend: list[dict], questions: list[dict], text: str) -> tu
     items: list[tuple[str, str]] = []
     accepted: dict[str, str] = {}
     dismissed: list[str] = []
+    cols = shutil.get_terminal_size((100, 24)).columns
+    room = min(78, cols - 16)  # what is left beside the 14-column label, so a narrow terminal wraps cleanly
     for n, s in enumerate(pend, 1):
         print(f"\n  {st.dim(f'{n} of {len(pend)} · {s['section']}')}")
-        seen = _wrap(s["why"], "", 78)
+        seen = _wrap(s["why"], "", room)
         print("\n".join(st.dim(("  Observed    " if i == 0 else " " * 14) + x) for i, x in enumerate(seen)))
         for q in s.get("evidence", [])[:3]:
             print("\n".join(st.dim(x) for x in _wrap(f"“{q}”", " " * 14)))
-        rule = _wrap(s["rule"], "", 78)
+        rule = _wrap(s["rule"], "", room)
         print("\n".join((st.dim("  Suggested   ") if i == 0 else " " * 14) + st.bold(x) for i, x in enumerate(rule)))
-        keys = " · ".join(f"{st.accent(k)} {what}" for k, what in (("a", "add"), ("e", "edit"), ("s", "skip"),
+        keys = " · ".join(f"{st.bold(k)} {st.dim(what)}" for k, what in (("a", "add"), ("e", "edit"), ("s", "skip"),
                                                                     ("n", "never again"), ("q", "stop")))
-        a = _ask(f"  {keys}, then Enter  > ").lower()[:1]
+        a = _ask(f"  {keys}{', then Enter' if cols >= 72 else ''}  > ").lower()[:1]
         if a == "q":
             break
         if a == "a":
@@ -120,7 +122,7 @@ def _connect(st: Style, path: Path, demo: bool = False) -> None:
            "paste": "copy the content in by hand; it will not update on its own"}
     print(f"\n  Handing {st.bold(human.tilde(path))} to your agents\n")
     for r in rows:
-        mark = st.fg(render.RAMP[3], "●") if r["connected"] else st.dim("○")
+        mark = "●" if r["connected"] else st.dim("○")
         state = "connected" if r["connected"] else ("" if r["found"] else "not found on this computer")
         print(f"  {mark} {r['tool'].ljust(12)} {st.dim(how[r['how']])}" + (f"  {st.dim('· ' + state)}" if state else ""))
         if not r["connected"] and r["found"]:
@@ -136,7 +138,7 @@ def _connect(st: Style, path: Path, demo: bool = False) -> None:
     elif claude["found"] and not claude["connected"] and _tty():
         old, new = human.connect(claude["file"], claude["line"])
         print(f"\n  vibewrapped can add this one line to {human.tilde(claude['file'])} for you:\n\n    "
-              + st.fg(render.RAMP[3], "+ ") + claude["line"] + "\n")
+              + st.accent("+ ") + claude["line"] + "\n")
         if _ask("  Add it? [y/N] ").lower() in ("y", "yes"):
             claude["file"].parent.mkdir(parents=True, exist_ok=True)
             if human.read(claude["file"]) != old:
@@ -239,11 +241,13 @@ def run(args, cfg: Config, st: Style, load: Load) -> None:
         return
 
     pend = human.pending(suggestions, state, text)
-    print(f"\n  {st.accent(st.bold('HUMAN.md'))}  {st.dim(human.tilde(path))}")
-    print("  " + st.dim("One file that tells any AI how to work with you. Yours to edit; nothing is added without a yes."))
+    print(f"\n  {st.bold('HUMAN.md')}  {st.dim(human.tilde(path))}")
+    print("\n".join(st.dim(x) for x in _wrap("One file that tells any AI how to work with you. Yours to edit; nothing "
+                                             "is added without a yes.", "  ")))
     if pend and _tty():
         seen = f" in {pend[0]['period']}" if pend[0].get("period") else ""
-        print("  " + st.dim(f"A suggestion is a guess from what was observed{seen}. It is only yours once you add it."))
+        print("\n".join(st.dim(x) for x in _wrap(f"A suggestion is a guess from what was observed{seen}. It is only "
+                                                 "yours once you add it.", "  ")))
     if carry:
         print("\n".join(_wrap(f"Found your profile.md: the {len(carry)} line{'s' if len(carry) != 1 else ''} you wrote "
                               "yourself will be copied in, word for word. profile.md stays where it is.", "  ")))

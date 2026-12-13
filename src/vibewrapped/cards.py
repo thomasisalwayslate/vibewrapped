@@ -5,7 +5,18 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from . import NAME, SITE
-from .render import RAMP, WARN, Style, bar, fit, heatmap, num, pad, period_label, spark, vlen, width
+from .render import BAR, Style, bar, fit, heatmap, num, pad, period_label, spark, vlen, width
+
+WARN = 216
+
+
+class Pastel(Style):
+    """Wrapped has colours of its own. The cards keep the lilac they were drawn in until Wrapped's palette
+    is redrawn; the rest of the terminal is black, white and one orange."""
+    ramp, empty = [60, 103, 146, 183], 238
+
+    def accent(self, s: str) -> str:
+        return self.fg(183, s)
 
 STYLES = ("wrapped", "character", "receipt", "tiles", "heatmap", "compact")
 
@@ -213,7 +224,7 @@ def receipt(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
         tear,
         st.bold(line("LONGEST STREAK", f"{d['longest_streak']} DAYS")),
         tear,
-        st.fg(RAMP[2], "".join(reversed(code))),
+        st.fg(BAR, "".join(reversed(code))),
         st.dim("thank you for prompting".center(inner)),
         st.dim(SITE.center(inner)),
     ]
@@ -277,4 +288,4 @@ RENDER = {"wrapped": wrapped, "character": character, "receipt": receipt, "tiles
 
 
 def render(style: str, st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
-    return RENDER[style](st, d, lim, fr, sig)
+    return RENDER[style](Pastel(st.color), d, lim, fr, sig)

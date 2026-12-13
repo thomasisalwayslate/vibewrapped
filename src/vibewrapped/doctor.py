@@ -146,7 +146,7 @@ def render_text(st: render.Style, d: dict) -> str:
     rows = []
     for s in d["sources"]:
         on = s["found"] and not s["disabled"]
-        mark = st.fg(render.GOOD, "●") if on else st.dim("○")
+        mark = "●" if on else st.dim("○")
         if s["disabled"]:
             what, where = st.dim("turned off in config.toml"), ""
         elif s["found"] and indexed:
@@ -162,7 +162,7 @@ def render_text(st: render.Style, d: dict) -> str:
     ww = max(render.vlen(r[2]) for r in rows) + 2
     out += render.section(st, "Your AI tools")
     for mark, label, what, where in rows:
-        out.append(f"    {mark} {label.ljust(lw)}{render.pad(what, ww)}{st.dim(squeeze(where, w - 6 - lw - ww))}".rstrip())
+        out.append(f"    {mark} {label.ljust(lw)}{render.pad(what, ww)}{st.dim(squeeze(where, w - 7 - lw - ww))}".rstrip())
 
     ix = d["index"]
     table = [("Index", f"{render.num(ix['sessions'])} sessions · built {ix['built']} · {ix['size_mb']} MB" if indexed
@@ -184,11 +184,11 @@ def render_text(st: render.Style, d: dict) -> str:
     out += render.section(st, "Setup")
     for label, value, hint in table:
         out.append(f"    {st.dim(label.ljust(render.LABEL_W))}{value.ljust(vw)}"
-                   f"{st.dim(squeeze(hint, w - 4 - render.LABEL_W - vw))}".rstrip())
+                   f"{st.dim(squeeze(hint, w - 5 - render.LABEL_W - vw))}".rstrip())
     if d["issues"]:
         n = len(d["issues"])
         out += render.section(st, f"{n} thing{'s' if n != 1 else ''} to look at")
-        out += render.bullets(st, [(st.fg(render.WARN, "•"), typed(i), "") for i in d["issues"]])
+        out += render.bullets(st, [(st.accent("•"), typed(i), "") for i in d["issues"]])
     else:
-        out += ["", f"  {st.fg(render.GOOD, '✓')} Nothing to fix."]
+        out += ["", "  ✓ Nothing to fix."]
     return render.done(out)

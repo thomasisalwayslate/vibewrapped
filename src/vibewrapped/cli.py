@@ -342,7 +342,7 @@ def _main(argv: list[str] | None = None):
             return
         print()
         for r in rows:
-            mark = st.fg(render.RAMP[3], "●") if r["found"] and not r["disabled"] else st.dim("○")
+            mark = "●" if r["found"] and not r["disabled"] else st.dim("○")
             where = ", ".join(r["locations"]) if r["found"] else "not found"
             print(f"  {mark} {r['label'].ljust(26)} {st.dim(where)}" + (st.dim("  (disabled)") if r["disabled"] else ""))
         print(st.dim(f"\n  index   {default_db()}\n  config  {config_path()}" + ("" if config_path().exists() else " (none)")))
@@ -350,7 +350,7 @@ def _main(argv: list[str] | None = None):
         for mod in all_sources():
             note = getattr(mod, "retention_note", lambda _ctx: None)(ctx)
             if note:
-                print(render.fit("  " + st.fg(render.WARN, "!") + " " + note + "\n"))
+                print(render.fit("  " + st.accent("!") + " " + note + "\n"))
         return
     if cmd == "index":
         db = _db_path(args)
@@ -520,7 +520,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
                   "  Couldn't record the video here (needs Chrome, Edge or Chromium); use “Save video” on the page.")
         if sig.get("enough_data"):  # the recap leads into the file every AI can read
             print(f"\n  {st.bold('Next')}  keep the lines you agree with in a HUMAN.md any AI can read:")
-            print(f"        {st.accent(typed('vibewrapped human'))}")
+            print(f"        {st.bold(typed('vibewrapped human'))}")
         print()
         if not args.no_open:
             webbrowser.open(Path(paths["page"]).as_uri())
@@ -545,7 +545,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             raise SystemExit(f"No session {args.session}")
         print(f"\n  {st.bold(meta['title'] or args.session)}  {st.dim(' · '.join(x for x in (meta['source'], meta['project'], (meta['started_at'] or '')[:10]) if x))}\n")
         for m in rows:
-            who = st.accent("you") if m["author"] == "human" else (st.dim("ai ") if m["role"] == "assistant" else st.dim("···"))
+            who = st.bold("you") if m["author"] == "human" else (st.dim("ai ") if m["role"] == "assistant" else st.dim("···"))
             text = m["text"] if len(m["text"]) < 1500 else m["text"][:1500] + " …"
             print(f"  {st.dim(str(m['seq']).rjust(4))} {who}  " + text.replace("\n", "\n            "))
         print(st.dim(f"\n  full transcript: {meta['source_path']}\n"))

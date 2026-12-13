@@ -1,6 +1,7 @@
-"""vibewrapped's mark: the name in half-block letters, the way the terminal draws it, one soft colour a letter.
+"""vibewrapped's mark: the name in half-block letters, the way the terminal draws it.
 
-The same letters make the menu's banner, the slides' corner mark, the favicon and the plugin icon.
+The same letters make the menu's banner (in the terminal's own text colour), the slides' corner mark, the
+favicon and the plugin icon (one soft colour a letter: Wrapped's colours, until its palette is redrawn).
 """
 
 from __future__ import annotations
@@ -11,8 +12,8 @@ LETTERS = {
     "e": ["▄▄▄▄", "█▄▄█", "█▄▄▄"], "w": ["▄   ▄", "█ ▄ █", "▀▄▀▄▀"], "r": ["▄▄▄", "█  ", "█  "],
     "a": ["▄▄▄▄", "▄▄▄█", "█▄▄█"], "p": ["▄▄▄▄", "█▄▄█", "█   "], "d": ["▄▄▄█", "█  █", "█▄▄█"],
 }
-SOFT = [151, 110, 183, 216]  # sage, mist, lilac, apricot in the 256-colour palette
-HEX = ["#A8C3A0", "#9DB8C9", "#C9B4EC", "#F0B27E"]  # the same four, for the web and the slides
+ACCENT = "#FF5C38"  # the one colour of everything that is not Wrapped; black text goes on it
+HEX = ["#A8C3A0", "#9DB8C9", "#C9B4EC", "#F0B27E"]  # sage, mist, lilac, apricot: the slides and the icon
 BLACK, WHITE = "#000000", "#FFFFFF"
 
 

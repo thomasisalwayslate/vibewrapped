@@ -507,6 +507,57 @@ class Reports(unittest.TestCase):
         self.assertNotIn("▄", console.screen(st, console.State(), "info", 40))  # plain name when narrow
         self.assertFalse(cli._wants_menu(cli._parser().parse_args([])))  # tests don't run in a terminal
 
+    def test_one_colour(self):
+        """The terminal is black, white and grey with one orange; only Wrapped's cards have colours of their own."""
+        import re
+
+        with mock.patch.dict(os.environ, {"COLORTERM": ""}):
+            st = render.Style(True)
+        self.assertEqual(st.accent("x"), "\x1b[38;5;202mx\x1b[0m")  # the nearest of 256 colours
+        self.assertEqual(st.fg(None, "x"), "x")  # the terminal's own text colour
+        with mock.patch.dict(os.environ, {"COLORTERM": "truecolor"}):
+            true = render.Style(True)
+        self.assertEqual(true.accent("x"), "\x1b[38;2;255;92;56mx\x1b[0m")  # #FF5C38 itself
+        self.assertEqual(true.chip("x"), "\x1b[48;2;255;92;56;38;5;16mx\x1b[0m")  # black text on it
+        plain = render.Style(False)
+        self.assertEqual((plain.accent("x"), plain.chip("x"), plain.mark("["), plain.fg(render.BAR, "x")), ("x", "x", "[", "x"))
+
+        ramp, empty = st.ramp, st.empty
+        allowed = {"0", "1", f"38;5;{render.MUTED}", f"38;5;{empty}", "38;5;202", "48;5;202;38;5;16", "1;38;5;202",
+                   *(f"38;5;{c}" for c in ramp if c is not None)}
+        lim, fr = insights.limits(self.sc), insights.friction(self.sc)
+        shown = [render.overview(st, insights.overview(self.sc)), render.limits(st, lim, {"days": 365}),
+                 render.friction(st, fr, {"days": 365}), render.profile(st, profile.signals(self.sc), []),
+                 render.search(st, insights.search(self.con, "tests", limit=5), "tests"),
+                 console.screen(st, console.State(), "info", 100), console.welcome(st, 0, ["Codex"], 2026, 100),
+                 console.page(st, "Overview", "sub", ["x"] * 50, 0, 100, 30, ("m", "HUMAN.md"))[0]]
+        for text in shown:
+            self.assertLessEqual(set(re.findall(r"\x1b\[([0-9;]*)m", text)), allowed)
+        menu = console.screen(st, console.State(sel=2), "info", 100)
+        self.assertEqual(menu.count("\x1b[48;5;202;38;5;16m"), 1)  # the row you are on, and nothing else
+        self.assertIn("\x1b[48;5;202;38;5;16m Friction \x1b[0m", menu)
+        self.assertNotIn("❯", menu)
+        self.assertIn("❯ Friction", console.screen(plain, console.State(sel=2), "info", 100))  # no colour: an arrow
+        dark, light = render.greys("15;0")[0][:3], render.greys("0;15")[0][:3]
+        self.assertEqual((dark, light), (sorted(dark), sorted(light, reverse=True)))  # a light background: more is darker
+        self.assertIsNone(render.greys("0;15")[0][3])
+        card = cards.render("character", st, insights.overview(self.sc), lim, fr, profile.signals(self.sc))
+        self.assertIn("\x1b[38;5;183m", card)  # Wrapped keeps its colours
+        self.assertNotIn("38;5;202", card)
+
+    def test_page_keys(self):
+        st = render.Style(False)
+        text, top = console.page(st, "Search", "tests", ["line"] * 80, 500, 100, 30, ("/", "search again"))
+        self.assertEqual(top, 80 - (30 - 5))  # kept in range
+        self.assertIn("vibewrapped  ›  Search", text)
+        self.assertIn("↑↓ scroll · space next page · / search again · ← back · q quit", text)
+        self.assertEqual(len(text.split("\n")), 30)
+        short, _ = console.page(st, "Doctor", "", ["line"], 0, 100, 30)
+        self.assertIn("← back · q quit", short)
+        self.assertNotIn("scroll", short)
+        self.assertEqual(console.scroll(3, "resize", 20), 3)  # a resize only redraws
+        self.assertEqual(console.step(console.State(sel=1), "resize"), (console.State(sel=1), None))
+
     def test_brand_marks(self):
         from vibewrapped import brand
 

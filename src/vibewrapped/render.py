@@ -8,16 +8,23 @@ import shutil
 import sys
 from datetime import date, datetime, timedelta
 
-from . import typed
-from .brand import SOFT
+from . import brand, typed
 from .core import parse_ts
 
-RAMP = [60, 103, 146, 183]  # bars and the activity grid, dim to bright
-ACCENT = 183
+# The terminal is black, white and grey, with one colour: #FF5C38. It marks what needs your eye (the row you
+# are on, a limit nearly reached, a match, a line about to be saved) and nothing else.
+ACCENT = -1  # for Style.fg: the one colour
+BAR = -2  # for Style.fg: the grey of bars and sparklines
 MUTED = 245
-WARN = 216
-GOOD = 151
 LABEL_W = 18  # the label column of every report
+
+
+def greys(colorfgbg: str = "") -> tuple[list[int | None], int]:
+    """The four steps of the activity grid, least to most, and the dot of an empty day. The last step is the
+    terminal's own text colour. A terminal with a light background that says so (COLORFGBG) gets the steps
+    the other way round, so more is still darker."""
+    light = colorfgbg.rpartition(";")[2] in ("7", "15")
+    return ([250, 246, 241, None], 252) if light else ([240, 244, 249, None], 238)
 
 # Set by the console while it shows a report as a page: the page draws the title and the key hints,
 # so the report leaves out its own header and the "next" hint. header() records its title here.
@@ -25,6 +32,10 @@ FRAME: dict | None = None
 
 
 class Style:
+    ramp, empty = greys(os.environ.get("COLORFGBG", ""))
+    # the one colour, as it is where the terminal has every colour, and the nearest of 256 where it has not
+    orange = (";".join(str(int(brand.ACCENT[i:i + 2], 16)) for i in (1, 3, 5)), 202)
+
     def __init__(self, color: bool | None = None):
         if color is None:
             if os.environ.get("FORCE_COLOR"):
@@ -32,9 +43,18 @@ class Style:
             else:
                 color = sys.stdout.isatty() and not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
         self.color: bool = bool(color)
+        self.truecolor: bool = os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit")
 
-    def fg(self, code: int, s: str) -> str:
-        return f"\x1b[38;5;{code}m{s}\x1b[0m" if self.color else s
+    def _accent(self, ground: int = 38) -> str:
+        return f"{ground};2;{self.orange[0]}" if self.truecolor else f"{ground};5;{self.orange[1]}"
+
+    def fg(self, code: int | None, s: str) -> str:
+        """Text in one of the 256 colours, in ACCENT or BAR, or (None) in the terminal's own colour."""
+        if code == BAR:
+            code = self.ramp[2]
+        if not self.color or code is None:
+            return s
+        return f"\x1b[{self._accent() if code == ACCENT else f'38;5;{code}'}m{s}\x1b[0m"
 
     def bold(self, s: str) -> str:
         return f"\x1b[1m{s}\x1b[0m" if self.color else s
@@ -44,6 +64,14 @@ class Style:
 
     def accent(self, s: str) -> str:
         return self.fg(ACCENT, s)
+
+    def chip(self, s: str) -> str:
+        """Black text on the one colour: the row you are on."""
+        return f"\x1b[{self._accent(48)};38;5;16m{s}\x1b[0m" if self.color else s
+
+    def mark(self, s: str) -> str:
+        """The start of a highlight inside a line of plain text (a search match); `\x1b[0m` ends it."""
+        return f"\x1b[1;{self._accent()}m" if self.color else s
 
 
 def width() -> int:
@@ -144,7 +172,7 @@ def local_time(ts: str | None, fmt: str = "%a %H:%M") -> str:
     return datetime.fromtimestamp(e).strftime(fmt) if e else "–"
 
 
-def bar(st: Style, frac: float, n: int = 18, code: int = RAMP[2]) -> str:
+def bar(st: Style, frac: float, n: int = 18, code: int = BAR) -> str:
     frac = max(0.0, min(1.0, frac or 0))
     full = int(round(frac * n))
     return st.fg(code, "█" * full) + st.dim("░" * (n - full))
@@ -153,7 +181,7 @@ def bar(st: Style, frac: float, n: int = 18, code: int = RAMP[2]) -> str:
 SPARK = "▁▂▃▄▅▆▇█"
 
 
-def spark(st: Style, values: list[float], code: int = RAMP[2]) -> str:
+def spark(st: Style, values: list[float], code: int = BAR) -> str:
     top = max(values) if values else 0
     if not top:
         return st.dim(SPARK[0] * len(values))
@@ -198,11 +226,11 @@ def heatmap(st: Style, daily: dict[str, float], end: date, weeks: int, indent: i
                 continue
             lv = level(daily.get(d.isoformat(), 0))
             if st.color:
-                row.append(st.fg(238, "·") if lv == 0 else st.fg(RAMP[lv - 1], "■"))
+                row.append(st.fg(st.empty, "·") if lv == 0 else st.fg(st.ramp[lv - 1], "■"))
             else:
                 row.append("·" if lv == 0 else plain[lv])
         lines.append(" " * indent + f"{st.dim(label.ljust(3))} " + "".join(row))
-    legend = " ".join(st.fg(c, "■") for c in RAMP) if st.color else "░ ▒ ▓ █"
+    legend = " ".join(st.fg(c, "■") for c in st.ramp) if st.color else "░ ▒ ▓ █"
     lines.append(" " * (indent + 4) + st.dim("less ") + legend + st.dim(" more"))
     return lines
 
@@ -220,21 +248,21 @@ def header(st: Style, title: str, subtitle: str) -> list[str]:
     if FRAME is not None:
         FRAME.update(title=title, subtitle=subtitle)
         return [""]
-    name = st.accent(st.bold("vibewrapped")) + (f" {st.bold(title)}" if title else "")
+    name = st.bold("vibewrapped") + (st.dim("  ›  ") + st.bold(title) if title else "")
     return ["", f"  {name}  {st.dim(subtitle)}", ""]
 
 
 def numbers(st: Style, items: list[tuple[str, str]]) -> list[str]:
-    """The key numbers of a report, each value over its label, in the wordmark's colours."""
+    """The key numbers of a report, each value over its label."""
     if not items:
         return []
     cw = min(24, max(max(len(v), len(k)) for k, v in items) + 4)
     per = max(1, min(len(items), (width() - 2) // cw))
     out = []
     for i in range(0, len(items), per):
-        chunk = list(enumerate(items))[i:i + per]
-        out.append("  " + "".join(pad(st.bold(st.fg(SOFT[j % len(SOFT)], v)), cw) for j, (_, v) in chunk).rstrip())
-        out.append("  " + "".join(pad(st.dim(k), cw) for _, (k, _) in chunk).rstrip())
+        chunk = items[i:i + per]
+        out.append("  " + "".join(pad(st.bold(v), cw) for _, v in chunk).rstrip())
+        out.append("  " + "".join(pad(st.dim(k), cw) for k, _ in chunk).rstrip())
     return out
 
 
@@ -376,7 +404,7 @@ def limits(st: Style, d: dict, period: dict) -> str:
             pairs.append(("Switched tools", f"{d['switched_tools']}× within 30 minutes"))
         wk = d["hits_by_weekday"]
         top_day = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][max(range(7), key=lambda i: wk[i])]
-        pairs.append(("When", f"{spark(st, d['hits_by_hour'], code=WARN)}  {st.dim('most on ' + top_day)}"))
+        pairs.append(("When", f"{spark(st, d['hits_by_hour'], code=ACCENT)}  {st.dim('most on ' + top_day)}"))
         out += rows(st, pairs) + ["    " + " " * LABEL_W + st.dim("0     6     12    18   23")]
     else:
         out.append("    " + st.dim("No usage-limit hits in this period."))
@@ -388,7 +416,7 @@ def limits(st: Style, d: dict, period: dict) -> str:
                 now = f"last {w['latest']:.0f}%" + (f" · resets {local_time(w['resets_at'])}" if w["resets_at"] else "")
             typ = w["typical_peak"] or 0
             out.append(f"    {st.dim((w['source'] + ' ' + w['window'])[:LABEL_W - 1].ljust(LABEL_W))}"
-                       f"peak {bar(st, w['peak'] / 100, 10, WARN if w['peak'] >= 90 else RAMP[2])} {w['peak']:>3.0f}%   "
+                       f"peak {bar(st, w['peak'] / 100, 10, ACCENT if w['peak'] >= 90 else BAR)} {w['peak']:>3.0f}%   "
                        f"typical {bar(st, typ / 100, 10)} {typ:>3.0f}%   {st.dim(now)}".rstrip())
     if c["sessions"]:
         out += section(st, "Context")
@@ -403,7 +431,7 @@ def limits(st: Style, d: dict, period: dict) -> str:
         out += rows(st, [(e["kind"], f"{e['count']:,}") for e in d["api_errors"][:6]])
     if d["notes"]:
         out += section(st, "What it means", "rules of thumb, not verdicts")
-        out += bullets(st, [(st.accent("•"), n, "") for n in d["notes"]])
+        out += bullets(st, [(st.dim("•"), n, "") for n in d["notes"]])
     out += hint(st, "Next: vibewrapped friction, for what you keep correcting.")
     return done(out)
 
@@ -481,10 +509,10 @@ def search(st: Style, rows_: list[dict], query: str) -> str:
     if not rows_:
         return done(out + ["  " + st.dim("No matches. Try fewer words, or one that you remember exactly.")])
     for r in rows_:
-        who = st.accent("you") if r["author"] == "human" else st.dim("ai ")
+        who = st.bold("you") if r["author"] == "human" else st.dim("ai ")
         meta = " · ".join(x for x in (r["source"], r["project"], (r["title"] or "")[:50]) if x)
         snip = " ".join((r["hit"] or "").split())
-        snip = snip.replace("\x01", "\x1b[1;38;5;183m" if st.color else "[").replace("\x02", "\x1b[0m" if st.color else "]")
+        snip = snip.replace("\x01", st.mark("[")).replace("\x02", "\x1b[0m" if st.color else "]")
         out += [f"  {st.dim((r['timestamp'] or '')[:10])}  {who}  {st.dim(meta)}", f"      {snip}",
                 st.dim(typed(f"      vibewrapped show {r['session_id']} {r['seq']}")), ""]
     return done(out[:-1])
@@ -515,10 +543,10 @@ def profile(st: Style, sig: dict, rules: list[dict], changes: dict | None = None
     if changes and changes.get("items"):
         n = changes["days"]
         out += section(st, "Since last month", f"the last {n} days against the {n} before")
-        out += bullets(st, [(st.fg(SOFT[0] if x["direction"] == "up" else SOFT[3], "↑" if x["direction"] == "up" else "↓"),
+        out += bullets(st, [("↑" if x["direction"] == "up" else "↓",
                              x["text"], "") for x in changes["items"]])
     out += section(st, "How an AI could adapt to you", "suggestions from your patterns, not yet instructions")
-    out += bullets(st, [(st.accent("•"), x["rule"], "because " + x["why"] if x["why"] else "")
+    out += bullets(st, [(st.dim("•"), x["rule"], "because " + x["why"] if x["why"] else "")
                         for x in rules or [{"rule": "No strong patterns yet.", "why": ""}]])
     out += hint(st, "Next: vibewrapped human, to keep the ones you agree with in your HUMAN.md.")
     return done(out)
@@ -572,7 +600,7 @@ def voice(st: Style, v: dict) -> str:
         if c.get("examples"):
             out += ["    " + " " * LABEL_W + st.dim("“" + e + "”") for e in c["examples"]]
     out += section(st, "How an AI should write as you", "from your corrections and habits")
-    out += bullets(st, [(st.accent("•"), x["rule"], "because " + x["why"] if x["why"] else "")
+    out += bullets(st, [(st.dim("•"), x["rule"], "because " + x["why"] if x["why"] else "")
                         for x in v["rules"] or [{"rule": "No strong patterns yet.", "why": ""}]])
     if v["never"]:
         shown = ", ".join(v["never"][:8]) + (f" (+{len(v['never']) - 8} more)" if len(v["never"]) > 8 else "")
