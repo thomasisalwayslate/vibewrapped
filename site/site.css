@@ -139,6 +139,20 @@ code,pre{font-family:var(--mono)}
 .doc th,.doc td{padding:11px 20px 11px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .doc th{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--black);white-space:nowrap}
 .doc td:first-child code{white-space:nowrap}
+/* HUMAN.md and About: one column of words */
+.essay{padding-top:72px}
+.essay h1{max-width:12em}
+.essay .lead{max-width:32em;font-size:21px;line-height:1.45;margin-top:24px}
+.essay h1 + h2,.essay .lead + h2{margin-top:56px}
+.by{font:600 14px var(--mono)}
+.holds{margin-top:8px}
+.holds dt{margin-top:22px;color:var(--black);font-weight:700;font-size:18px;letter-spacing:-.01em}
+.holds dt::before{content:"";display:inline-block;width:9px;height:9px;margin-right:10px;background:var(--deep)}
+.holds dd{margin:4px 0 0 19px;color:var(--on-light)}
+.doc .more-link{margin-top:8px}
+.doc .files3{max-width:34em}
+.doc .files3 p:not(:last-child){margin-top:0}
+.doc .files3 code{padding:0;background:none}
 
 footer{border-top:1px solid var(--dark-line);color:var(--grey)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 28px;padding-top:32px;padding-bottom:48px;font-size:14px}

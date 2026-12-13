@@ -14,8 +14,7 @@ last number, a new feature the middle one, and a change that breaks how you use 
   vibewrapped. It lives in `~/.config/human/HUMAN.md` (or `$HUMAN_MD`, or `[human] path` in the config).
   `--interview` writes it from a few questions, with or without any history; `--add` adds a line of your
   own; `--connect` shows how each tool reads it and says which steps are manual; `--export` copies it;
-  `--json`, `--accept`, `--dismiss` and `--dry-run` are there for agents. The name and headings follow the
-  HUMAN.md convention proposed at github.com/Informationlab/human.md.
+  `--json`, `--accept`, `--dismiss` and `--dry-run` are there for agents.
 - What you wrote under "In my own words" in an older `profile.md` is carried into your first HUMAN.md, word
   for word, as part of the preview. `profile.md` is never changed or deleted.
 - Objects from `--json` carry `schema_version`.
@@ -62,6 +61,9 @@ last number, a new feature the middle one, and a change that breaks how you use 
 - The website's front page is short and black and white, with one scale of blue: the line, the command, the
   app running from its start screen, what is inside, HUMAN.md, Wrapped and five questions. Wrapped's page
   keeps its own colours.
+- The website has three more pages. HUMAN.md: what the file is, how a line gets in, how each tool reads it, and
+  what is and isn't known about whether such a file helps, with the studies linked. Docs: every command, the
+  supported tools, how the numbers work and privacy. About: why it exists and what it holds to.
 - The website and the README lead with how you work with AI and your HUMAN.md, say which statements are
   observed, suggested or yours, and say what a connected cloud tool sees. Wrapped has its own page at
   vibewrapped.alt8.app/wrapped.

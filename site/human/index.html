@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUMAN.md · vibewrapped</title>
+<meta name="description" content="HUMAN.md is a plain Markdown file that says how an AI should work with you: what is in it, how a line gets in, how each tool reads it, and what is and isn't known about whether it helps.">
+<link rel="canonical" href="https://vibewrapped.alt8.app/human">
+<meta name="theme-color" content="#FFFFFF">
+<meta property="og:title" content="HUMAN.md · vibewrapped">
+<meta property="og:description" content="HUMAN.md is a plain Markdown file that says how an AI should work with you: what is in it, how a line gets in, how each tool reads it, and what is and isn't known about whether it helps.">
+<meta property="og:image" content="https://vibewrapped.alt8.app/media/og.png?v=0.5.0">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:url" content="https://vibewrapped.alt8.app/human">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"%3E%3Crect width="64" height="64" rx="14.08" fill="%23000000"/%3E%3Cg shape-rendering="crispEdges"%3E%3Crect x="14.08" y="19.20" width="10.24" height="5.12" fill="%23A8C3A0"/%3E%3Crect x="39.68" y="19.20" width="10.24" height="5.12" fill="%23A8C3A0"/%3E%3Crect x="14.08" y="24.32" width="10.24" height="5.12" fill="%23A8C3A0"/%3E%3Crect x="39.68" y="24.32" width="10.24" height="5.12" fill="%23A8C3A0"/%3E%3Crect x="19.20" y="29.44" width="10.24" height="5.12" fill="%239DB8C9"/%3E%3Crect x="34.56" y="29.44" width="10.24" height="5.12" fill="%239DB8C9"/%3E%3Crect x="19.20" y="34.56" width="10.24" height="5.12" fill="%23C9B4EC"/%3E%3Crect x="34.56" y="34.56" width="10.24" height="5.12" fill="%23C9B4EC"/%3E%3Crect x="24.32" y="39.68" width="15.36" height="5.12" fill="%23F0B27E"/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="/site.css?v=0.5.0">
+<script src="/site.js?v=0.5.0" defer></script>
+</head>
+<body>
+<!-- Tool logos: LobeHub Icons (MIT, github.com/lobehub/lobe-icons). Names and logos belong to their owners. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="lg-github" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"></path></symbol></defs></svg>
+
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="mark" href="/"><svg role="img" aria-label="vibewrapped" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 173.4 16.8" width="173.4" height="16.8" shape-rendering="crispEdges"><rect x="0.00" y="2.80" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="10.20" y="2.80" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="3.40" y="14.00" width="6.80" height="2.80" fill="#FFFFFF"/><rect x="17.00" y="0.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="17.00" y="5.60" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="23.80" y="0.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="23.80" y="5.60" width="3.40" height="8.40" fill="#FFFFFF"/><rect x="23.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="23.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="34.00" y="5.60" width="3.40" height="8.40" fill="#FFFFFF"/><rect x="40.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="40.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="40.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="40.80" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="40.80" y="11.20" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="51.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="57.80" y="2.80" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="71.40" y="2.80" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="64.60" y="8.40" width="3.40" height="5.60" fill="#FFFFFF"/><rect x="61.20" y="14.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="68.00" y="14.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="78.20" y="2.80" width="10.20" height="2.80" fill="#FFFFFF"/><rect x="78.20" y="5.60" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="91.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="91.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="91.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="102.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="102.00" y="11.20" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="91.80" y="11.20" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="108.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="108.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="108.80" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="108.80" y="11.20" width="3.40" height="5.60" fill="#FFFFFF"/><rect x="119.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="125.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="125.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="125.80" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="125.80" y="11.20" width="3.40" height="5.60" fill="#FFFFFF"/><rect x="136.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="11.20" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="153.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="170.00" y="0.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="170.00" y="5.60" width="3.40" height="8.40" fill="#FFFFFF"/><rect x="159.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="159.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="159.80" y="5.60" width="3.40" height="8.40" fill="#FFFFFF"/></svg></a>
+    <div class="links">
+      <a href="/human" aria-current="page">HUMAN.md</a>
+      <a href="/wrapped">Wrapped</a>
+      <a href="/docs">Docs</a>
+      <a href="/about">About</a>
+      <a class="gh" href="https://github.com/thomasisalwayslate/vibewrapped"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-github"/></svg>GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<main class="light">
+<div class="wrap">
+  <article class="doc essay">
+    <h1>HUMAN.md</h1>
+    <p class="lead">A plain Markdown file that says how an AI should work with you.</p>
+
+    <div class="files3">
+      <p><code>README.md</code><span>What is this project?</span></p>
+      <p><code>AGENTS.md</code><span>How should an agent work on it?</span></p>
+      <p><code>HUMAN.md</code><span>How should an agent work with you?</span></p>
+    </div>
+
+    <h2 id="file">The file</h2>
+    <pre><code># HUMAN.md
+
+How to work with me. I wrote or approved every line of this file.
+Nothing here grants permission to act: the rules of the tool and the project come first.
+
+## Communication
+
+- When you need me, ask one short question with the options spelled out.
+- Explain the why in plain words.
+
+## Working style
+
+- Do what I asked and no more. Propose extras instead of building them.
+
+## Autonomy
+
+- Ask before you push, deploy, delete or spend money.
+
+## In my own words
+
+- Long lists lose me. Three points at most, then ask.</code></pre>
+    <div class="table"><table>
+      <tr><th>Heading</th><th>What goes under it</th></tr>
+      <tr><td><b>Communication</b></td><td>How you want to be told things</td></tr>
+      <tr><td><b>Working style</b></td><td>How you want the work done</td></tr>
+      <tr><td><b>Feedback</b></td><td>How you want to be disagreed with</td></tr>
+      <tr><td><b>Autonomy</b></td><td>What needs your OK first</td></tr>
+      <tr><td><b>Boundaries</b></td><td>What an AI should never do</td></tr>
+      <tr><td><b>Context</b></td><td>What stays true about your setup</td></tr>
+      <tr><td><b>In my own words</b></td><td>Anything else</td></tr>
+    </table></div>
+    <p>A heading appears once it has a line. Skip the ones you don't need.</p>
+
+    <h2 id="lines">How a line gets in</h2>
+    <div class="table"><table>
+      <tr><th>Step</th><th>What happens</th></tr>
+      <tr><td><b>Observed</b></td><td>vibewrapped counts something in your history: “I pushed back on scope 130 times.”</td></tr>
+      <tr><td><b>Suggested</b></td><td>It turns the count into a line you could keep, and shows the number and your own words. It is a guess.</td></tr>
+      <tr><td><b>Yours</b></td><td>You add it, reword it, skip it or say never again. Only what you add is written.</td></tr>
+    </table></div>
+    <p>No history yet? Answer seven questions instead, or open the file and type.</p>
+
+    <h2 id="rules">What it is, and isn't</h2>
+    <dl class="holds">
+      <dt>Yours.</dt>
+      <dd>Plain text at <code>~/.config/human/HUMAN.md</code>. No markers, no statistics, no quotes from your history. It works without vibewrapped.</dd>
+      <dt>About the work, not about you.</dt>
+      <dd>It says how to work with you. It is not a profile of who you are.</dd>
+      <dt>Not a permission slip.</dt>
+      <dd>Nothing in it lets an AI do more without asking. What an AI may do is only ever written by you.</dd>
+      <dt>Short.</dt>
+      <dd>Every line costs attention. Keep the ones an AI can actually check itself against.</dd>
+      <dt>Alive.</dt>
+      <dd>An AI follows an old line even when it is no longer true. Delete what you've outgrown.</dd>
+    </dl>
+
+    <h2 id="portable">One file, every tool</h2>
+    <p>The file isn't tied to a tool. No tool loads a HUMAN.md on its own yet, so each one gets it in its own way:</p>
+    <div class="table"><table>
+      <tr><th>Tool</th><th>How it gets the file</th></tr>
+      <tr><td><b>Claude Code</b></td><td>One import line. Loaded every session</td></tr>
+      <tr><td><b>Codex, OpenCode, Gemini CLI</b></td><td>One line asking the agent to read it. It works when the agent opens the file</td></tr>
+      <tr><td><b>Cursor</b></td><td>Pasted into User Rules by hand</td></tr>
+    </table></div>
+    <p><code>vibewrapped human --connect</code> shows the steps for the tools on your computer. <a href="/docs#connect">More in the docs</a>.</p>
+    <p>Many tools now keep their own memory of your preferences, each inside itself. If you use one tool and its memory is enough, use that. HUMAN.md is the part you can read, edit and carry.</p>
+
+    <h2 id="evidence">What we know, and what we don't</h2>
+    <dl class="holds">
+      <dt>Agents mostly follow the files they load.</dt>
+      <dd>A 2026 study found coding agents follow such instructions <a href="https://arxiv.org/abs/2611.13709">more often than not</a>, though some are never respected.</dd>
+      <dt>Following is not the same as doing better.</dt>
+      <dd>For project files, researchers found <a href="https://arxiv.org/abs/2602.11988">no general gain in task success</a>, and a higher cost.</dd>
+      <dt>Preferences fade in long conversations.</dt>
+      <dd>In a 2025 benchmark, most models kept to a stated preference <a href="https://arxiv.org/abs/2502.09597">less than one time in ten after ten turns</a>, unless reminded.</dd>
+      <dt>Old lines get followed too.</dt>
+      <dd>Agents followed an outdated instruction file over the code in front of them <a href="https://arxiv.org/abs/2610.30571">nine times in ten</a>.</dd>
+      <dt>Profiles can make an AI agree with you more.</dt>
+      <dd>Memory of who a user is <a href="https://arxiv.org/abs/2509.12517">raised agreement</a> in tests. That is why this file holds work rules, not beliefs.</dd>
+      <dt>Nobody has tested a file about a person.</dt>
+      <dd>Not us either. Whether a HUMAN.md makes an AI work better with you is not measured yet.</dd>
+    </dl>
+
+    <h2 id="start">Write yours</h2>
+    <pre><code>uvx vibewrapped human --interview</code></pre>
+    <p><a class="more-link" href="/docs#file">Every option, in the docs →</a></p>
+  </article>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 <a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a>. MIT licence.</span>
+    <nav aria-label="Links"><a href="/human">HUMAN.md</a> <a href="/wrapped">Wrapped</a> <a href="/docs">Docs</a> <a href="/about">About</a> <a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a></nav>
+    <small>Everything shown is made-up data.</small>
+  </div>
+</footer>
+<p class="sr" id="copied" aria-live="polite"></p>
+</body>
+</html>
