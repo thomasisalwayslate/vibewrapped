@@ -1,7 +1,7 @@
-"""vibewrapped's mark: the name in half-block letters, and in plain ASCII for the app's start screen.
+"""vibewrapped's mark: the name in half-block letters.
 
-The half-block letters make the slides' corner mark, the favicon and the plugin icon (one soft colour a
-letter: Wrapped's colours, until its palette is redrawn). The ASCII letters open the app, in blue.
+They make the website's logo and the app's start screen (white on blue), and the slides' corner mark, the
+favicon and the plugin icon (one soft colour a letter: Wrapped's colours, until its palette is redrawn).
 """
 
 from __future__ import annotations
@@ -12,15 +12,6 @@ LETTERS = {
     "e": ["▄▄▄▄", "█▄▄█", "█▄▄▄"], "w": ["▄   ▄", "█ ▄ █", "▀▄▀▄▀"], "r": ["▄▄▄", "█  ", "█  "],
     "a": ["▄▄▄▄", "▄▄▄█", "█▄▄█"], "p": ["▄▄▄▄", "█▄▄█", "█   "], "d": ["▄▄▄█", "█  █", "█▄▄█"],
 }
-# The same name in plain ASCII for the app's start screen: small outlined letters, neighbours sharing a stroke.
-ASCII = [
-    r"     _ _                                   _",
-    r" _ _|_| |_ ___ _ _ _ ___ ___ ___ ___ ___ _| |",
-    r"| | | | . | -_| | | |  _| .'| . | . | -_| . |",
-    r" \_/|_|___|___|_____|_| |__,|  _|  _|___|___|",
-    r"                            |_| |_|",
-]
-DOT = {(0, 5), (1, 4), (1, 5), (1, 6)}  # (row, column) of the cells that draw the dot of the i
 ACCENT = "#FF5C38"  # where you are and what needs you, in everything that is not Wrapped; black text goes on it
 # What you read is blue: four steps from navy to sky for charts, a grey-blue for a fourth series, and the
 # near-white that goes on navy. Each with the nearest of a terminal's 256 colours.
@@ -28,6 +19,11 @@ NAVY, DEEP, BLUE, SKY, STEEL, PAPER = "#29366F", "#3B5DC9", "#41A6F6", "#73EFF7"
 NEAREST = {ACCENT: 202, NAVY: 60, DEEP: 62, BLUE: 75, SKY: 123, STEEL: 110, PAPER: 255}
 HEX = ["#A8C3A0", "#9DB8C9", "#C9B4EC", "#F0B27E"]  # sage, mist, lilac, apricot: the slides and the icon
 BLACK, WHITE = "#000000", "#FFFFFF"
+
+
+def rows(word: str = "vibewrapped") -> list[str]:
+    """The word as three rows of half blocks, one blank cell between letters: the mark, in a terminal."""
+    return [" ".join(LETTERS[c][r] for c in word) for r in range(3)]
 
 
 def cells(word: str) -> int:

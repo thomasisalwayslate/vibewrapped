@@ -4,7 +4,8 @@ The CLI draws with 256-colour codes, which Rich exports as fixed xterm colours; 
 for the palette the site and slides use. Real terminals keep their own theme.
 """
 
-from html import escape
+import re
+from html import escape, unescape
 
 from rich.console import Console
 from rich.terminal_theme import TerminalTheme
@@ -31,6 +32,39 @@ def recolour(svg: str) -> str:
     for old, new in SWAP.items():
         svg = svg.replace(old, new)
     return svg
+
+
+# Block characters, as the part of their cell they fill: (from the top, height), in eighths.
+BLOCKS = {"▀": (0, 4), **{ch: (8 - n, n) for n, ch in enumerate("▁▂▃▄▅▆▇█", 1)}}
+_TEXT = re.compile(r'<text class="([\w-]+)" x="([\d.]+)" y="([\d.]+)" textLength="[\d.]+" clip-path="([^"]*)">([^<]*)</text>')
+
+
+def blocks(svg: str) -> str:
+    """Block characters as exact rectangles. A font draws them a little short of the cell, which leaves a
+    hairline between two rows of blocks; a terminal fills the cell, and so does this."""
+    fills = dict(re.findall(r"\.([\w-]+) \{ fill: (#[0-9a-fA-F]{6})", svg))
+
+    def draw(m: re.Match) -> str:
+        cls, x, y, clip, text = m[1], float(m[2]), float(m[3]), m[4], unescape(m[5])
+        if cls not in fills or not any(ch in BLOCKS for ch in text):
+            return m[0]
+        top, out, i = y - 20 + 1.5, [], 0  # where Rich puts the line's own background
+        while i < len(text):
+            n = 1
+            while i + n < len(text) and text[i + n] == text[i]:
+                n += 1
+            if text[i] in BLOCKS:
+                at, tall = BLOCKS[text[i]]
+                out.append(f'<rect fill="{fills[cls]}" x="{x + i * CHAR_W:.2f}" y="{top + at * LINE_H / 8:.2f}" '
+                           f'width="{n * CHAR_W:.2f}" height="{tall * LINE_H / 8 + 0.25:.2f}" shape-rendering="crispEdges"/>')
+            i += n
+        rest = "".join("\xa0" if ch in BLOCKS else ch for ch in text)
+        if rest.strip("\xa0 "):  # what is left of the line stays text, where it was
+            out.append(f'<text class="{cls}" x="{x:g}" y="{y:g}" textLength="{len(rest) * CHAR_W:g}" clip-path="{clip}">'
+                       + escape(rest).replace("\xa0", "&#160;").replace(" ", "&#160;") + "</text>")
+        return "".join(out)
+
+    return _TEXT.sub(draw, svg)
 
 
 # A plain macOS Terminal window in place of Rich's own frame (which adds a white outline and a web font).
@@ -81,4 +115,5 @@ def window(console: Console, title: str, *, rounded: bool = True, soft: bool = T
                        "BG": BG, "TB": TITLE_BAR,
                        "MID": w / 2, "TITLE": escape(title), "X0": X0, "Y0": Y0}.items():
         svg = svg.replace(f"@{key}@", str(value))
+    svg = blocks(svg)
     return recolour(svg) if soft else svg

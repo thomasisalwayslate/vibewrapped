@@ -41,9 +41,10 @@ last number, a new feature the middle one, and a change that breaks how you use 
   the hours of your day, headings, and the lines about to be saved to your HUMAN.md. The four pastels are
   gone from the app and the reports; Wrapped's cards and slides keep their own colours. A terminal with a
   light background that says so (`COLORFGBG`) gets the blues the other way round.
-- The app opens on a start screen in its own two panes: on the left the name in outlined ASCII letters and how
-  much it has read, on the right the four screens people open most, each with its number once it is read. A first run says there what it found and that
-  nothing leaves this computer. It replaces the half-block banner of the old welcome.
+- The app opens on a start screen in its own two panes: on the left the logo (white on blue, as on the
+  website) and how much it has read, on the right the four screens people open most, each with its number
+  once it is read. A first run says there what it found and that nothing leaves this computer. It replaces
+  the old welcome.
 - The app is one screen of panes: the list on the left, with a number beside a row once it is read (hours,
   limit hits, suggestions waiting), what you chose beside it, and the keys that work on the last line. Moving
   through the list shows each screen at once; enter or tab goes into the pane to scroll it, and esc comes

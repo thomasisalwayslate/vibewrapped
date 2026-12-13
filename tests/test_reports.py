@@ -488,16 +488,15 @@ class Reports(unittest.TestCase):
     def test_start_screen(self):
         from vibewrapped import brand
 
-        self.assertTrue(all(row.isascii() for row in brand.ASCII))  # the name, in plain ASCII
-        self.assertLessEqual(max(map(len, brand.ASCII)), panes.MIN_COLS - 4)
+        self.assertEqual({len(row) for row in brand.rows()}, {brand.cells("vibewrapped")})  # the logo, three rows
         found = ["Claude Code", "Codex"]
         app = self.app()
         app.open_start(found)  # a first run: what it found, what it does with it, and the ways in
         text = app.screen(100, 30)
-        for want in ("| | | | . | -_| | | |  _| .'| . | . | -_| . |", "┌─ vibewrapped ─", "┌─ Start ─", "Understand how you work with AI.",
+        for want in (*brand.rows(), "┌─ vibewrapped ─", "┌─ Start ─", "Understand how you work with AI.",
                      "Teach AI how to work with you.", "Found on this computer", "■ Claude Code", "■ Codex",
-                     "only read: never changed, never", "sent anywhere.", "❯ Discover how I work, from my AI history",
-                     "Answer a few questions about how I like to", "Explore with made-up data first",
+                     "only read: never changed, never sent", "anywhere.", "❯ Discover how I work, from my AI history",
+                     "Answer a few questions about how I like", "Explore with made-up data first",
                      f"See my {date.today().year - (date.today().month == 1)} Wrapped", "[START]  ↑↓ move · enter open"):
             self.assertIn(want, text)
         self.assertIsNone(app.pending(100, 30))  # nothing is read before you choose
@@ -515,7 +514,7 @@ class Reports(unittest.TestCase):
         many = self.app()
         many.open_start(["Claude Code", "Codex", "Cursor", "OpenCode", "Gemini CLI", "Ollama (experimental)", "LM Studio"])
         text = many.screen(80, 24)  # too many for a line each: a list that breaks between tools, and all of it fits
-        for want in ("Claude Code · Codex · Cursor · OpenCode", "Ollama (experimental)", "LM Studio", "sent anywhere.", "See my"):
+        for want in ("Claude Code · Codex · Cursor · OpenCode", "Ollama (experimental) · LM Studio", "anywhere.", "See my"):
             self.assertIn(want, text)
         self.assertNotIn("■", text)
         none = self.app()
@@ -548,7 +547,7 @@ class Reports(unittest.TestCase):
         colour.open_start()
         with mock.patch.dict(os.environ, {"COLORTERM": ""}):
             text = colour.screen(100, 30)
-        self.assertIn("\x1b[38;5;202m|_|", text)  # the dot of the i is the one orange mark in the name
+        self.assertIn("\x1b[48;5;62;38;5;255m " + brand.rows()[0], text)  # the logo: white on a band of blue
         self.assertIn("\x1b[48;5;202;38;5;16m  How I work", text)
 
     def test_app_screen_fits(self):

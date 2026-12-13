@@ -130,19 +130,13 @@ def too_small(st: Style, cols: int, rows: int) -> str:
 
 # ---------------------------------------------------------------- the start screen
 
-def wordmark(st: Style) -> list[str]:
-    """The name in ASCII letters: lightest at the top, darker to the foot, the dot of the i in orange."""
-    w = max(map(len, brand.ASCII))
-    out = []
-    for r, (row, code) in enumerate(zip(brand.ASCII, [st.ramp[3]] * 2 + [st.ramp[2]] + [st.ramp[1]] * 2, strict=True)):
-        line, run, at = "", "", None
-        for i, ch in enumerate(row.ljust(w)):  # one colour code for each run of cells, not one a cell
-            c = ACCENT if (r, i) in brand.DOT else code
-            if c != at and run:
-                line, run = line + st.bold(st.fg(at, run)), ""
-            run, at = run + ch, c
-        out.append(line + st.bold(st.fg(at, run)))
-    return out
+def wordmark(st: Style, w: int) -> list[str]:
+    """The logo as it is on the website: the name in half-block letters, white on a band of blue w cells wide.
+    Five rows: the band starts and ends half a row above and below the letters."""
+    letters = [" " + row for row in brand.rows()]
+    if not st.color:
+        return ["", *letters, ""]
+    return [st.fg(DEEP, "▄" * w), *(st.on(DEEP, PAPER, row.ljust(w)) for row in letters), st.fg(DEEP, "▀" * w)]
 
 
 def _listed(items: list[str], n: int) -> list[str]:
@@ -163,23 +157,24 @@ def start(st: Style, says: str, tools: list[str], facts: list[tuple[str, bool]],
     (`tools`, on a first run) or what it has to say instead (`facts`), and at the foot what it has read. On the
     right the ways in. A fact is (text, whether it is said quietly); a choice is (label, what it is, (a number
     beside it, its colour))."""
-    lw = 52 if w >= 100 else 49
+    lw = brand.cells("vibewrapped") + 4  # the logo's band is the width of the pane
     inner = lw - 4
-    mark = wordmark(st)
+    mark = wordmark(st, lw - 2)
     # what it is for: one sentence a line when both do not fit on one
     lines = [says] if len(says) <= inner else [x for part in says.split(". ") for x in wrap(part.rstrip(".") + ".", inner)]
     below = [x for text, quiet in foot for x in ([st.dim(y) for y in wrap(text, inner)] if quiet else wrap(text, inner))]
     room = h - 2 - len(below) - 2  # the lines above the rule
-    block = [*mark, "", *lines]
+    block = ["", *lines]
     if tools:
         rows = [st.fg(BLUE, "■") + " " + name for name in tools]
-        if len(block) + 2 + len(rows) > room - 1:  # too many for a line each
+        if len(mark) + len(block) + 2 + len(rows) > room - 1:  # too many for a line each
             rows = _listed(tools, inner)
         block += ["", st.dim("Found on this computer"), *rows]
     for i, (text, quiet) in enumerate(facts):
         block += [""] * (i == 0) + [st.dim(x) if quiet else x for x in wrap(text, inner)]
+    block = [*mark, *(" " + x for x in block)]
     top = max(1 if len(block) < room else 0, (room - len(block)) // 2)
-    body = ([""] * top + [" " + x for x in block] + [""] * room)[:room]
+    body = ([""] * top + block + [""] * room)[:room]
     left = frame(st, [*body, RULE, *(" " + x for x in below)], lw, h, "vibewrapped")
 
     inner = w - lw - 2
