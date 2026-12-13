@@ -1,7 +1,7 @@
-"""vibewrapped's mark: the name in half-block letters, the way the terminal draws it.
+"""vibewrapped's mark: the name in half-block letters, and in plain ASCII for the app's start screen.
 
-The same letters make the menu's banner (in the terminal's own text colour), the slides' corner mark, the
-favicon and the plugin icon (one soft colour a letter: Wrapped's colours, until its palette is redrawn).
+The half-block letters make the slides' corner mark, the favicon and the plugin icon (one soft colour a
+letter: Wrapped's colours, until its palette is redrawn). The ASCII letters open the app, in blue.
 """
 
 from __future__ import annotations
@@ -12,6 +12,15 @@ LETTERS = {
     "e": ["▄▄▄▄", "█▄▄█", "█▄▄▄"], "w": ["▄   ▄", "█ ▄ █", "▀▄▀▄▀"], "r": ["▄▄▄", "█  ", "█  "],
     "a": ["▄▄▄▄", "▄▄▄█", "█▄▄█"], "p": ["▄▄▄▄", "█▄▄█", "█   "], "d": ["▄▄▄█", "█  █", "█▄▄█"],
 }
+# The same name in plain ASCII, slanted, for the app's start screen: six rows, neighbours sharing a stroke.
+ASCII = [
+    r"        _  __                                                  __",
+    r" _   __(_)/ /_  ___  _      ___________ _____  ____  ___  ____/ /",
+    r"| | / / // __ \/ _ \| | /| / / ___/ __ `/ __ \/ __ \/ _ \/ __  /",
+    r"| |/ / // /_/ /  __/| |/ |/ / /  / /_/ / /_/ / /_/ /  __/ /_/ /",
+    r"|___/_//_.___/\___/ |__/|__/_/   \__,_/ .___/ .___/\___/\__,_/",
+    r"                                     /_/   /_/",
+]
 ACCENT = "#FF5C38"  # where you are and what needs you, in everything that is not Wrapped; black text goes on it
 # What you read is blue: four steps from navy to sky for charts, a grey-blue for a fourth series, and the
 # near-white that goes on navy. Each with the nearest of a terminal's 256 colours.

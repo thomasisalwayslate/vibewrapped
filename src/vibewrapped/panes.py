@@ -10,7 +10,7 @@ from __future__ import annotations
 import difflib
 from datetime import date
 
-from . import __version__, human, render
+from . import __version__, brand, human, render
 from .render import ACCENT, BLUE, DEEP, FAINT, LINE, MUTED, NAVY, PAPER, SKY, STEEL, Style, cut, pad, vlen
 
 MIN_COLS, MIN_ROWS, MAX_COLS = 80, 24, 120  # smaller than the first two, the app asks for a larger window
@@ -126,6 +126,53 @@ def too_small(st: Style, cols: int, rows: int) -> str:
            st.dim("q quits. Every screen is also a command:"), st.dim("vibewrapped help")]
     top = max(0, (rows - len(msg)) // 2)
     return "\n".join(([""] * top + [clip(" " + x, cols).rstrip() for x in msg])[:rows])
+
+
+# ---------------------------------------------------------------- the start screen
+
+def wordmark(st: Style) -> list[str]:
+    """The name in ASCII letters: lightest at the top, darker to the foot, the dot of the i in orange."""
+    w = max(map(len, brand.ASCII))
+    out = []
+    for row, code in zip(brand.ASCII, [st.ramp[3]] * 2 + [st.ramp[2]] * 2 + [st.ramp[1]] * 2, strict=True):
+        row, k = row.ljust(w), row.find("(_)")
+        parts = [(code, row)] if k < 0 else [(code, row[:k]), (ACCENT, "(_)"), (code, row[k + 3:])]
+        out.append("".join(st.bold(st.fg(c, x)) for c, x in parts))
+    return out
+
+
+def start(st: Style, says: str, facts: list[tuple[str, bool]], choices: list[tuple[str, str, tuple[str, int | None]]],
+          pick: int, w: int, h: int) -> list[str]:
+    """What the app opens on: the name, what it is for, what it knows so far, and the ways in. A fact is
+    (text, whether it is said quietly); a choice is (label, what it is, (a number beside it, its colour)).
+    One block, in the middle of the window."""
+    mark = wordmark(st)
+    bw = min(w - 4, max(vlen(mark[0]), len(says)))
+    lw = max(len(label) for label, _, _ in choices)
+    body = [*mark, "", says, ""]
+    for text, quiet in facts:
+        lines = [""]
+        for part in text.split(" · "):  # a list breaks between its items, never inside a name
+            joined = f"{lines[-1]} · {part}" if lines[-1] else part
+            if len(joined) <= bw:
+                lines[-1] = joined
+            else:
+                lines += wrap(part, bw)
+        body += [st.dim(x) if quiet else x for x in lines]
+    body.append("")
+    for i, (label, what, (badge, code)) in enumerate(choices):
+        room = bw - lw - 4 - len(badge) - (2 if badge else 0)
+        what = what if len(what) <= room else ""
+        gap = " " * (bw - lw - 4 - len(what) - len(badge))
+        if i == pick and not st.color:
+            body.append(f"❯ {label.ljust(lw)}  {what}{gap}{badge}")
+        elif i == pick:
+            body.append(st.chip(f"  {label.ljust(lw)}  {what}{gap}{badge} "))  # the whole row, black on orange
+        else:
+            body.append(f"  {label.ljust(lw)}  " + st.dim(what) + gap + st.fg(code, badge))
+    left, top = " " * ((w - bw) // 2), max(0, (h - len(body)) // 2)
+    lines = [""] * top + [left + x for x in body]
+    return [pad(x, w) for x in (lines + [""] * h)[:h]]
 
 
 # ---------------------------------------------------------------- the overview

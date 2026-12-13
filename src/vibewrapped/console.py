@@ -18,19 +18,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import CREDIT, NAME, REPO, __version__, command, panes, render
-from .brand import LETTERS
-from .render import ACCENT, SKY, Style, fit, vlen
+from .render import ACCENT, SKY, Style, vlen
 
 if TYPE_CHECKING:
     from .human_ui import Review
-
-
-def banner(st: Style, word: str = "vibewrapped") -> list[str]:
-    rows = ["", "", ""]
-    for i, ch in enumerate(word):
-        for r in range(3):
-            rows[r] += ("" if i == 0 else " ") + LETTERS[ch][r]
-    return rows
 
 
 HELP = [
@@ -164,47 +155,28 @@ def _ends(left: str, right: str, cols: int) -> str:
     return left + (" " * gap + right if right and gap >= 2 else "")
 
 
-def _head(st: Style, cols: int, rows: int) -> list[str]:
-    return ["  " + r for r in banner(st)] if cols >= 56 and rows >= 28 else ["  " + st.bold("vibewrapped")]
-
-
 def keys(st: Style, pairs: list[tuple[str, str]]) -> str:
     """The keys at the foot of every screen: the key in the text colour, what it does in grey."""
     return st.dim(" · ").join(f"{k} {st.dim(what)}" for k, what in pairs)
 
 
-def _row(st: Style, label: str, on: bool, w: int = 0, what: str = "") -> str:
-    """One line you can choose. The one you are on is the only colour on the screen: black on orange."""
-    if on:  # without colour, an arrow says where you are
-        return f"  {' ' if st.color else '❯'}{st.chip(' ' + label + ' ')}{' ' * max(0, w - len(label) - 1)}{what}".rstrip()
-    return f"    {label.ljust(w)}{st.dim(what)}".rstrip()
+SAYS = "Understand how you work with AI. Teach AI how to work with you."
 
 
-def welcome_choices(found: list[str], year: int) -> list[tuple[str, str]]:
-    """What a first run offers: the label, and what it does ('profile', 'interview', 'demo', 'wrapped', 'doctor').
+def start_choices(found: list[str] | None, year: int) -> list[tuple[str, str, str]]:
+    """The ways in from the start screen: the label, what it is, and where it leads (a screen of the list, or
+    'interview', 'demo' or 'doctor'). `found` is the tools with history on a first run, and None after it.
     With no history there is still a way to start: the questions need none."""
-    ask = ("Answer a few questions about how I like to work", "interview")
+    if found is None:
+        return [("How I work", "your habits with AI", "How I work"),
+                ("HUMAN.md", "what every AI tool should know about you", "HUMAN.md"),
+                ("Overview", "activity, tools and limits", "Overview"),
+                ("Your Wrapped", "your year, as slides to share", "Your Wrapped")]
+    ask = ("Answer a few questions about how I like to work", "", "interview")
     if found:
-        return [("Discover how I work, from my AI history", "profile"), ask,
-                ("Explore with made-up data first", "demo"), (f"See my {year} Wrapped", "wrapped")]
-    return [ask, ("Explore with made-up data", "demo"), ("See where it looked", "doctor")]
-
-
-def welcome(st: Style, sel: int, found: list[str], year: int, cols: int, rows: int = 40) -> str:
-    """The first run: which tools it found, what it will and won't do, and the ways in."""
-    out = ["", *_head(st, cols, rows), "", "  " + st.bold("Welcome to vibewrapped."), ""]
-    if found:
-        out += ["  " + st.dim("Found on this computer")]
-        out += [f"  ● {name}" for name in found]
-    else:
-        out += ["  No AI tool history found on this computer yet.",
-                "  " + st.dim("It reads Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Ollama and LM Studio.")]
-    out += ["", "  Everything is analysed on this computer.",
-            "  " + st.dim("Your tools' logs are only read: never changed, never sent anywhere."), ""]
-    for i, (label, _) in enumerate(welcome_choices(found, year)):
-        out.append(_row(st, label, i == sel))
-    out += ["", _ends("  " + keys(st, [("↑↓", "choose"), ("enter", "open"), ("q", "quit")]), st.dim(CREDIT), cols)]
-    return fit("\n".join(out), cols)
+        return [("Discover how I work, from my AI history", "", "How I work"), ask,
+                ("Explore with made-up data first", "", "demo"), (f"See my {year} Wrapped", "", "Your Wrapped")]
+    return [ask, ("Explore with made-up data", "", "demo"), ("See where it looked", "", "doctor")]
 
 
 def title(st: Style, name: str, sub: str, cols: int) -> list[str]:
@@ -362,6 +334,9 @@ class App:
         self.cache: dict[tuple, Any] = {}
         self.view, self.beside = 20, False  # set when drawn: the lines a pane shows, and whether the file has its own
         self.counted = ""  # how much is indexed, once it is
+        self.home: list[tuple[str, str, str]] | None = None  # the start screen's choices, while it shows
+        self.pick = 0
+        self.found: list[str] | None = None  # the tools with history, on a first run
 
     # -- what is on screen
 
@@ -397,8 +372,9 @@ class App:
         return [("view", tuple(cmd), p if kind in REPORTS else None, cols - sw - 2)]
 
     def pending(self, cols: int, rows: int) -> tuple | None:
-        """The next thing to read: what the screen needs, then the numbers beside the list, one at a time."""
-        if cols < panes.MIN_COLS or rows < panes.MIN_ROWS:
+        """The next thing to read: what the screen needs, then the numbers beside the list, one at a time.
+        A first run reads nothing until you have chosen: the first read takes about a minute."""
+        if cols < panes.MIN_COLS or rows < panes.MIN_ROWS or (self.home is not None and self.found is not None):
             return None
         badges = [("facts", k, self.period()) for k in ("stats", "limits", "friction", "projects")] + [("review",)]
         for key in self.want(cols, rows) + (badges if self.db.exists() else []):
@@ -484,6 +460,8 @@ class App:
         """The keys that work now, for the last line."""
         _, cmd = self.item()
         kind = cmd[0]
+        if self.home is not None:
+            return [("↑↓", "move"), ("enter", "open"), ("?", "help"), ("d", "doctor"), ("q", "quit")]
         if self.focus == "side":
             return [("↑↓", "move"), ("enter", "open"), ("←→", "period"), ("/", "search"), ("?", "help"),
                     ("d", "doctor"), ("q", "quit")]
@@ -501,6 +479,8 @@ class App:
             return panes.too_small(st, cols, rows)
         full = cols
         cols, h, sw = self.sizes(cols, rows)
+        if self.home is not None:
+            return "\n".join([*self._start(cols, h), panes.status(st, "START", self.keys(cols), cols)])
         label, cmd = self.item()
         mw, inside = cols - sw, self.focus == "main"
         if not self.counted and self.db.exists() and self.cache:
@@ -525,6 +505,65 @@ class App:
         lines = [side[i] + "".join(m[i] for m in mains) for i in range(h)]
         return "\n".join([*lines, panes.status(st, label.upper(), self.keys(cols), cols)])
 
+    # -- the start screen
+
+    def open_start(self, found: list[str] | None = None) -> None:
+        """Show the start screen. `found` on a first run: the tools with history on this computer."""
+        today = date.today()
+        self.found, self.pick = found, 0
+        self.home = start_choices(found, today.year - (1 if today.month == 1 else 0))
+        if found is None:
+            self.goto(self.home[0][2])
+
+    def _start(self, w: int, h: int) -> list[str]:
+        st, badges = self.st, self.badges()
+        if self.found is None:
+            if not self.counted and self.db.exists():
+                self.counted = " · ".join(_info(self.db).split(" · ")[:2])
+            facts = [("made-up data" if self.demo else self.counted, True)]
+        else:
+            facts = [("Found on this computer", True), (" · ".join(self.found), False)] if self.found else [
+                ("No AI tool history found on this computer yet.", False),
+                ("It reads Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Ollama and LM Studio.", True)]
+            facts += [("", False), ("Everything is analysed on this computer.", False),
+                      ("Your logs are only read: never changed, never sent anywhere.", True)]
+        choices = [(label, what, (badges.get(to, ("", "", None))[0], badges.get(to, ("", "", None))[2]))
+                   for label, what, to in self.home or []]
+        return panes.start(st, SAYS, facts, choices, self.pick, w, h)
+
+    def _start_key(self, key: str, home: list[tuple[str, str, str]]) -> str | None:
+        if key in ("q", "esc", "ctrl-c", "ctrl-d"):
+            return "quit"
+        if key in KEYS:
+            self.home, self.over, self.focus, self.top = None, KEYS[key], "main", 0
+            return None
+        if key in ("up", "k", "down", "j", "tab"):
+            self.pick = (self.pick + (-1 if key in ("up", "k") else 1)) % len(home)
+            if self.found is None:
+                self.goto(home[self.pick][2])  # so what it leads to is read while you look
+            return None
+        if key.isdigit() and 1 <= int(key) <= len(home):
+            self.pick = int(key) - 1
+        elif key not in ("enter", " "):
+            return None
+        to, first = home[self.pick][2], self.found is not None
+        self.home, self.focus = None, "main"
+        if to == "demo":
+            from .config import data_dir
+
+            self.flags.append("--demo")
+            self.db, self.found, to = data_dir() / "demo.db", None, "How I work"
+        if to == "doctor":
+            self.over = KEYS["d"]
+            return None
+        if to == "interview":
+            self.goto("HUMAN.md")
+            return "interview"
+        self.goto(to)
+        if to == "Your Wrapped":  # a first run asked for its slides; after that, the pane says what enter does
+            self.built, self.focus = first, "main" if first else "side"
+        return None
+
     # -- keys
 
     def back(self) -> None:
@@ -539,6 +578,8 @@ class App:
         for a wording), 'interview' or 'connect' (line-by-line screens), or nothing."""
         if key == "resize" or not key:
             return None
+        if self.home is not None:
+            return self._start_key(key, self.home)
         _, cmd = self.item()
         kind = cmd[0]
         if key in ("q", "ctrl-c", "ctrl-d") and self.rv is not None and self.rv.ready() and not self.sure:
@@ -631,9 +672,8 @@ def _info(db: Path) -> str:
 
 def run(flags: list[str], st: Style, db: Path, found: list[str] | None = None) -> None:
     """The app, on the alternate screen like any other; q leaves it and puts your terminal back as it was.
-    A first run (no index yet) opens on a welcome."""
+    It opens on the start screen; on a first run (no index yet) that says what was found and what it does."""
     from . import cli
-    from .config import data_dir
 
     if os.name == "nt":
         os.system("")  # a constant empty command: the documented way to turn on escape codes in the Windows console
@@ -718,32 +758,7 @@ def run(flags: list[str], st: Style, db: Path, found: list[str] | None = None) -
     out.write("\x1b[?1049h\x1b[?25l\x1b[2J")
     quiet(True)
     try:
-        if found is not None and not db.exists() and not app.demo:
-            year = date.today().year - (1 if date.today().month == 1 else 0)
-            choices, sel = welcome_choices(found, year), 0
-            while True:
-                cols, rows = size()
-                draw(welcome(st, sel, found, year, cols, rows))
-                key = read_key()
-                if key in ("q", "esc", "ctrl-c", "ctrl-d"):
-                    return
-                if key in ("up", "k", "down", "j", "tab"):
-                    sel = (sel + (-1 if key in ("up", "k") else 1)) % len(choices)
-                if key in ("enter", " "):
-                    break
-            what = choices[sel][1]
-            if what == "demo":
-                app.flags.append("--demo")
-                app.db = data_dir() / "demo.db"
-                what = "profile"
-            if what == "interview":
-                talk("HUMAN.md", ["human", "--interview", *app.flags])
-            if what == "doctor":
-                app.over = KEYS["d"]
-            else:
-                app.goto({"wrapped": "Your Wrapped", "profile": "How I work", "interview": "HUMAN.md"}[what])
-                app.built = what == "wrapped"
-            app.focus = "main"
+        app.open_start(found if found is not None and not db.exists() and not app.demo else None)
         moved = False
         while True:
             cols, rows = size()

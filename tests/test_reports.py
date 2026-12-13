@@ -485,27 +485,72 @@ class Reports(unittest.TestCase):
         for _, cmd in console.KEYS.values():
             cli._parser().parse_args(cmd)
 
-    def test_first_run_welcome(self):
-        st = render.Style(False)
+    def test_start_screen(self):
+        from vibewrapped import brand
+
+        self.assertTrue(all(row.isascii() for row in brand.ASCII))  # the name, in plain ASCII
+        self.assertLessEqual(max(map(len, brand.ASCII)), panes.MIN_COLS - 4)
         found = ["Claude Code", "Codex"]
-        text = console.welcome(st, 0, found, 2026, 100)
-        for want in ("Welcome to vibewrapped.", "● Claude Code", "● Codex", "only read: never changed, never sent",
+        app = self.app()
+        app.open_start(found)  # a first run: what it found, what it does with it, and the ways in
+        text = app.screen(100, 30)
+        for want in ("|___/_//_.___/", console.SAYS, "Found on this computer", "Claude Code · Codex", "only read: never changed, never sent",
                      "❯ Discover how I work, from my AI history", "Answer a few questions about how I like to work",
-                     "Explore with made-up data first", "See my 2026 Wrapped"):
+                     "Explore with made-up data first", f"See my {date.today().year - (date.today().month == 1)} Wrapped",
+                     "[START]  ↑↓ move · enter open"):
             self.assertIn(want, text)
-        self.assertEqual([w for _, w in console.welcome_choices(found, 2026)], ["profile", "interview", "demo", "wrapped"])
-        none = console.welcome(st, 0, [], 2026, 100)
-        self.assertIn("No AI tool history found", none)
-        # nothing of yours to read: the questions still work, and come first
-        self.assertEqual([w for _, w in console.welcome_choices([], 2026)], ["interview", "demo", "doctor"])
-        self.assertIn("❯ Answer a few questions", none)
-        for cols in (100, 60, 40):
-            self.assertTrue(all(render.vlen(x) <= cols for x in console.welcome(st, 1, found, 2026, cols).split("\n")))
+        self.assertIsNone(app.pending(100, 30))  # nothing is read before you choose
+        self.assertEqual([to for _, _, to in console.start_choices(found, 2026)],
+                         ["How I work", "interview", "demo", "Your Wrapped"])
+        for cols, lines in ((80, 24), (100, 30), (200, 50)):
+            rows = app.screen(cols, lines).split("\n")
+            self.assertEqual((len(rows), {render.vlen(x) for x in rows}), (lines, {min(cols, panes.MAX_COLS)}))
+        self.assertIn("needs 80 × 24", app.screen(70, 20))
+        self.assertEqual((app.press("down"), app.pick, app.press("enter")), (None, 1, "interview"))
+        self.assertEqual((app.home, app.item()[0], app.focus), (None, "HUMAN.md", "main"))
+        app.open_start(found)
+        app.press("4")  # a first run that asks for its Wrapped gets the slides
+        self.assertEqual((app.item()[0], app.built, app.focus), ("Your Wrapped", True, "main"))
+        many = self.app()
+        many.open_start(["Claude Code", "Codex", "Cursor", "OpenCode", "Gemini CLI", "Ollama (experimental)", "LM Studio"])
+        text = many.screen(80, 24)  # a long list breaks between tools, and everything still fits
+        self.assertIn("Gemini CLI\n", "\n".join(x.rstrip() for x in text.split("\n")))
+        self.assertIn("Ollama (experimental) · LM Studio", text)
+        self.assertIn("See my", text)
+        none = self.app()
+        none.open_start([])  # nothing of yours to read: the questions still work, and come first
+        self.assertIn("No AI tool history found", none.screen(100, 30))
+        self.assertIn("❯ Answer a few questions", none.screen(100, 30))
+        self.assertEqual([to for _, _, to in console.start_choices([], 2026)], ["interview", "demo", "doctor"])
+        none.press("3")
+        self.assertEqual((none.home, none.item()[0]), (None, "Doctor"))
+
+        app = self.app()
+        app.open_start()  # every later run: how much it knows, and the screens people open most
+        text = self.settle(app, 100, 30)
+        for want in ("sessions · ", "❯ How I work", "HUMAN.md", "Overview", "Your Wrapped", "your habits with AI"):
+            self.assertIn(want, text)
+        self.assertNotIn("only read", text)
+        self.assertIn(app.badges()["Overview"][0], text)  # the numbers beside the list are here too
+        app.press("down")
+        self.assertEqual((app.pick, app.item()[0]), (1, "HUMAN.md"))  # what it leads to is read while you look
+        app.press("up")
+        app.press("k")
+        app.press("enter")  # after the first run the pane says what enter does: no browser opens by surprise
+        self.assertEqual((app.home, app.item()[0], app.built, app.focus), (None, "Your Wrapped", False, "side"))
+        app.open_start()
+        self.assertEqual(app.press("?"), None)
+        self.assertEqual((app.home, app.item()[0], app.focus), (None, "Help", "main"))
+        app.open_start()
+        self.assertEqual(app.press("q"), "quit")
+        colour = self.app(True)
+        colour.open_start()
+        with mock.patch.dict(os.environ, {"COLORTERM": ""}):
+            text = colour.screen(100, 30)
+        self.assertIn("\x1b[38;5;202m(_)", text)  # the dot of the i is the one orange mark in the name
+        self.assertIn("\x1b[48;5;202;38;5;16m  How I work", text)
 
     def test_app_screen_fits(self):
-        st = render.Style(False)
-        rows = console.banner(st)
-        self.assertEqual(len({len(r) for r in rows}), 1)
         app = self.app()
         for label in (m[0] for m in console.MENU):  # every screen is exactly the window, at any size it accepts
             app.goto(label)
@@ -646,6 +691,9 @@ class Reports(unittest.TestCase):
         app = console.App(["--db", str(self.db), "--no-refresh"], st, self.db)
         app.goto("Overview")
         with mock.patch.dict(os.environ, {"COLORTERM": ""}):
+            app.open_start(["Codex"])
+            start = app.screen(100, 30)
+            app.home = None
             overview = self.settle(app, 100, 30)
             app.goto("HUMAN.md")
             app.focus = "main"
@@ -653,7 +701,7 @@ class Reports(unittest.TestCase):
         shown = [render.overview(st, insights.overview(self.sc)), render.limits(st, lim, {"days": 365}),
                  render.friction(st, fr, {"days": 365}), render.profile(st, profile.signals(self.sc), []),
                  render.search(st, insights.search(self.con, "tests", limit=5), "tests"),
-                 console.welcome(st, 0, ["Codex"], 2026, 100), overview, review]
+                 start, overview, review]
         for text in shown:
             codes = {int(n) for sgr in re.findall(r"\x1b\[([0-9;]*)m", text) for n in re.findall(r"[34]8;5;(\d+)", sgr)}
             self.assertLessEqual(codes, used)
@@ -677,7 +725,7 @@ class Reports(unittest.TestCase):
         for svg in (brand.svg(), brand.icon(64)):
             root = ET.fromstring(svg)
             self.assertGreater(len(root.findall(".//{http://www.w3.org/2000/svg}rect")), 5)
-        self.assertEqual(brand.cells("vibewrapped"), len(console.banner(render.Style(False))[0]))
+        self.assertEqual(brand.cells("vibewrapped"), 51)
 
     def test_report_panes(self):
         st = render.Style(False)
