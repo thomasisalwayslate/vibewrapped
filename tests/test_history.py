@@ -241,10 +241,15 @@ class Forgetting(Case):
         self.assertEqual(self.anywhere(CANARY), [])
         self.assertEqual(kept.size(kept.folder())[0], 2)
         # only a fingerprint is left: not its id, its title, its project or a word of it
-        left = history_path().read_text()
-        for word in ("a1", "atlas", "launch", CANARY):
-            self.assertNotIn(word, left.replace(History.load().salt, ""))
-        self.assertEqual(len(History.load().forgotten), 1)
+        left = json.loads(history_path().read_text())
+        self.assertEqual(set(left), {"format", "keep", "keep_since", "salt", "forgotten", "excluded"})
+        (mark, when), = left["forgotten"].items()
+        self.assertRegex(mark, r"^[0-9a-f]{32}$")  # a keyed hash, the same length whatever the id was
+        self.assertRegex(when, r"^20\d\d-")
+        for word in ("atlas", "launch", "claude", CANARY):
+            self.assertNotIn(word, history_path().read_text())
+        other = History(salt="00" * 16)
+        self.assertNotEqual(other.fingerprint("claude-code", "a1"), mark)  # and it means nothing without this file's key
         for _ in range(2):  # its log is still there: every rebuild meets it again, and leaves it out
             info = self.build()
             self.assertEqual(info["forgotten_left_out"], "2")
