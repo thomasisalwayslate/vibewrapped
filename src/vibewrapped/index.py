@@ -287,6 +287,7 @@ class _Sift:
                 totals["forgotten_left_out"] += 1
                 continue
             if head.get("project") is not None and head["project"] in self.hist.excluded:
+                path.unlink(missing_ok=True)  # an exclude that was cut short, or a copy put back from a backup
                 totals["excluded_left_out"] += 1
                 continue
             try:
