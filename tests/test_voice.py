@@ -91,17 +91,12 @@ class Voice(unittest.TestCase):
         self.assertNotIn("delve", used)  # only asked an AI to drop it
         self.assertEqual(used, {"leverage": 1})  # the quoted mention doesn't count, the real use does
 
-    def test_rules_need_evidence(self):
-        docs = chat(*["ok fix it please"] * 300)
-        t = {**voice._traits(docs, chat=True), "median_words": 4, "lowercase_share": 1.0,
-             "languages": [{"language": "English", "share": 1.0}]}
-        rules = {r["key"]: r for r in voice._rules(t, None, [{"key": "casual", "short": "s", "rule": "r", "count": 1}],
-                                                   [], t["words"])}
-        self.assertNotIn("casual", rules)  # one correction is not a pattern
-        self.assertIn("em-dash", rules)  # 1,200 words without one is
-        self.assertIn("capitals", rules)  # lowercase prompts are a chat register, not how to write to people
-        few = {r["key"] for r in voice._rules({**t, "words": 100}, None, [], [], 100)}
-        self.assertNotIn("em-dash", few)
+    def test_it_measures_and_writes_no_rules(self):
+        self.assertFalse(hasattr(voice, "_rules"))
+        self.assertEqual({len(row) for row in voice.FEEDBACK}, {3})  # a key, a name and a pattern: no instruction
+        for _key, label, _rx in voice.FEEDBACK:
+            self.assertNotRegex(label, r"(?i)\b(don't|never|always|should|must)\b")
+            self.assertLess(len(label), 18, label)  # fits the label column of a report
 
     def test_read_samples_only_reads_text_files(self):
         with tempfile.TemporaryDirectory() as tmp:

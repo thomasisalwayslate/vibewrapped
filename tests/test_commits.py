@@ -1,4 +1,4 @@
-"""Commit messages: read from git and turned into a rule."""
+"""Commit messages: read from git and measured."""
 
 import os
 import shutil
@@ -12,7 +12,7 @@ from vibewrapped.demo import demo_commits
 
 
 class Commits(unittest.TestCase):
-    def test_style_and_rule(self):
+    def test_style(self):
         c = commits.summarize(demo_commits())
         self.assertIsNotNone(c)
         assert c is not None
@@ -20,12 +20,8 @@ class Commits(unittest.TestCase):
         self.assertFalse({"by_ai", "unmatched", "ai_share"} & set(c))  # who ran or wrote a commit is not claimed
         self.assertEqual(c["mood_key"], "imperative")
         self.assertEqual(c["period_share"], 0)
-        r = commits.rule(c)
-        self.assertIn("my voice", r["rule"])
-        self.assertNotIn("AI ran", r["why"])
-        self.assertIn("imperative", r["rule"])
-        self.assertIn("no full stop", r["rule"])
-        self.assertIn("no type prefix", r["rule"])
+        self.assertEqual(c["prefix_share"], 0)
+        self.assertFalse(hasattr(commits, "rule"))  # measured, not turned into an instruction
         self.assertIsNone(commits.summarize(demo_commits()[:3]))  # too few to say anything
 
     def test_moods_and_prefixes(self):
@@ -38,7 +34,7 @@ class Commits(unittest.TestCase):
         c = commits.summarize(items)
         assert c is not None
         self.assertEqual(c["prefixes"], ["feat"])
-        self.assertIn("feat:", commits.rule(c)["rule"])
+        self.assertEqual(c["prefix_share"], 1)
 
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_reads_only_your_commits(self):

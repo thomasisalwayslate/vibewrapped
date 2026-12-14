@@ -1,10 +1,11 @@
-"""A voice profile: how you write, so an AI can draft things in your name that sound like you.
+"""How you write, measured, for anything an AI writes in your name.
 
-It measures the words you typed to AI tools (your chat register), what you asked AIs to change in
-their writing, and, if you point it at a folder, plain-text or Markdown files you wrote yourself
-(how you write to people). Like the profile it uses simple, explainable rules: no model is called
-and nothing leaves your machine. It never quotes your prompts; short example sentences come only
-from your own samples, and only when you ask for them.
+It measures the words you typed to AI tools (your chat register), counts what you asked AIs to change
+in their writing and says where you said it, and, if you point it at a folder, measures plain-text or
+Markdown files you wrote yourself (how you write to people). It measures and counts; it writes no
+rules. What the numbers mean for an email or a post is for you, or the agent you ask, to work out.
+No model is called and nothing leaves your machine. voice.md never quotes your prompts; short example
+sentences come only from your own samples, and only when you ask for them.
 """
 
 from __future__ import annotations
@@ -18,7 +19,6 @@ from pathlib import Path
 
 from . import insights, profile
 from .commits import MOODS
-from .commits import rule as commit_rule
 from .core import NOT_TYPED_PREFIXES, request_part
 
 OWN_WORDS_TEMPLATE = """- Who I usually write to, and how formal I am with them:
@@ -28,7 +28,6 @@ OWN_WORDS_TEMPLATE = """- Who I usually write to, and how formal I am with them:
 
 MIN_SAMPLE_WORDS = 150  # below this, samples are too thin to describe how you write
 MIN_WORDS_FOR_NEVER = 800  # "I never use X" needs at least this much text
-MIN_FEEDBACK = 2  # a correction has to recur before it becomes a rule
 SAMPLE_SUFFIXES = {".txt", ".md", ".markdown", ".text"}
 SKIP_DIRS = {"node_modules", "venv", "__pycache__", "site-packages", "dist", "build"}
 MAX_SAMPLE_FILES = 2000
@@ -201,40 +200,41 @@ de la le les het een van en et der die das und""".split())
 for _s in profile.STOP_SETS.values():
     FUNCTION_WORDS |= _s
 
-# What you ask an AI to change about its writing. Each recurring one becomes a do/don't line.
+# What you ask an AI to change about its writing: a name for each kind, and the words that give it away.
 FEEDBACK = [
-    ("shorter", "Keep it short.", "Keep it short: say it in fewer words and cut anything that doesn't add something.",
+    ("shorter", "Make it shorter",
      r"\b(too (long|wordy|verbose)|shorter|shorten|more concise|less wordy|tl;?dr|cut it down|wall of text)\b"),
-    ("casual", "Sound like me, not a letter.", "Write casually, the way I talk; no stiff or formal phrasing.",
+    ("casual", "Less formal",
      r"\b(too formal|less formal|more casual|more relaxed|too stiff|too polite|like i talk|like a (human|person)|"
      r"more human|more natural|less corporate|too corporate)\b"),
-    ("not-ai", "Don't sound like AI.", "Don't sound like an AI or a press release: no buzzwords, hype or filler.",
+    ("not-ai", "Sounds like AI",
      r"\b(sounds? (like )?(an? )?(ai|chatgpt|gpt|robot|bot|llm)|(like|as if) an? (ai|bot|robot) wrote|ai[- ]?(sounding|"
      r"slop|speak)|robotic|buzzwords?|marketing (speak|talk|fluff)|salesy|fluff|filler|cringe|cheesy)\b"),
-    ("em-dash", "No em dashes.", "Don't use em dashes (—); use a comma, a colon or a new sentence.",
+    ("em-dash", "About dashes",
      r"\b(em[- ]?dash(es)?|en[- ]?dash(es)?|no dashes)\b"),
-    ("no-emoji", "No emoji.", "Leave out emoji.",
+    ("no-emoji", "Fewer or no emoji",
      r"\b((no|without|drop|remove|fewer|less|too many|lose) (the )?(emojis?|emoticons?)|emojis? everywhere)\b"),
-    ("exclamation", "Calm, not cheerful.", "Keep the tone calm: no exclamation marks or cheerleading.",
+    ("exclamation", "Less enthusiasm",
      r"\b((no|without|drop|remove|fewer|less|too many) (the )?exclamation|too (enthusiastic|excited|eager|cheerful|"
      r"upbeat|peppy)|over the top)\b"),
-    ("plain", "Plain words.", "Use plain words, no jargon; explain a technical term if the reader needs it.",
+    ("plain", "Plainer words",
      r"\b(jargon|plain (english|words|language)|simpler words|too technical|big words|fancy words)\b"),
-    ("formatting", "Prose, not slides.", "Write in plain paragraphs: no headers, bold or bullet lists unless I ask.",
+    ("formatting", "Less formatting",
      r"\b((no|without|drop|fewer|too many) (bullet points?|bullets|headers?|headings?|bold|markdown|lists?|formatting)|"
      r"less formatting|not (a list|bullet points|bullets)|(as|in) (a )?(paragraphs?|prose))\b"),
-    ("direct", "Get to the point.", "Lead with the point: no warm-up sentences, hedging or apologies.",
+    ("direct", "Get to the point",
      r"\b(get to the point|more direct|straight to the point|stop (hedging|apologi[sz]ing)|no (preamble|intro)|"
      r"too apologetic|too many caveats)\b"),
-    ("longer", "Enough detail.", "Don't cut too much: give the reader enough detail to act on.",
+    ("longer", "More detail",
      r"\b(too short|more detail(ed)?|make it longer|a bit longer|expand on|flesh (it|this) out)\b"),
-    ("tone", "Watch the tone.", "Check the tone before it goes out: it should sound like me, not like a template.",
+    ("tone", "Tone or wording",
      r"\b(tone|wording|phrasing|doesn'?t sound like me|not how i (talk|write|speak))\b"),
-    ("language", "Use the reader's language.", "Write in the language of the thread or the reader; ask if unsure.",
+    ("language", "Another language",
      r"\b(in|into) (english|french|dutch|german|spanish|italian|portuguese)\b|\bwrong language\b"),
 ]
-FEEDBACK_RX = [(k, re.compile(rx)) for k, _s, _r, rx in FEEDBACK]
-FEEDBACK_TEXT = {k: (short, rule) for k, short, rule, _rx in FEEDBACK}
+FEEDBACK_RX = [(k, re.compile(rx)) for k, _label, rx in FEEDBACK]
+FEEDBACK_LABEL = {k: label for k, label, _rx in FEEDBACK}
+MAX_QUOTES = 3  # per kind of correction: the most recent ones, each with where it was said
 
 
 def feedback_keys(text: str) -> list[str]:
@@ -291,16 +291,18 @@ def _sample_docs(samples: list[tuple[str, str]]) -> list[Doc]:
     return [d for d in docs if d.words]
 
 
-def corrections_and_replies(sc: insights.Scope) -> list[str]:
-    """Your corrections (pushback, interrupts, rejected tool calls) and replies to AI text, once each."""
+def corrections_and_replies(sc: insights.Scope) -> list[dict]:
+    """Your corrections (pushback, interrupts, rejected tool calls) and replies to AI text, once each, oldest
+    first, each with where it was said."""
     seen: set = set()
     out = []
-    for key, text in [(r["message_id"] or r["text"], r["text"]) for r in insights.corrections(sc) if r["text"]] + \
-                     [(r["id"], r["text"]) for r in insights.replies_to_ai(sc)]:
-        if key not in seen and text:
+    rows = [(r["message_id"] or r["text"], r) for r in insights.corrections(sc) if r["text"]] + \
+           [(r["id"], r) for r in insights.replies_to_ai(sc)]
+    for key, r in rows:
+        if key not in seen and r["text"]:
             seen.add(key)
-            out.append(text)
-    return out
+            out.append({k: r[k] for k in ("text", "session_id", "seq", "timestamp", "source", "project")})
+    return sorted(out, key=lambda r: r["timestamp"] or "")
 
 
 # ---------------------------------------------------------------- measuring
@@ -316,15 +318,6 @@ def _shape(line: str, rx: re.Pattern) -> str | None:
         return m.group(0) + (rest[:1] if rest[:1] in ",!." else "")
     rest = re.sub(r"[^\W\d_][\w'’.-]*(?:\s+[^\W\d_][\w'’.-]*)*", "[name]", rest, count=1)
     return (m.group(0) + rest).strip()
-
-
-def _habit(counts: dict[str, int]) -> tuple[str, int, int] | None:
-    """The form you use most, if it is a habit: at least twice and at least half the time."""
-    if not counts:
-        return None
-    form, n = max(counts.items(), key=lambda kv: kv[1])
-    total = sum(counts.values())
-    return (form, n, total) if n >= 2 and n / total >= 0.5 else None
 
 
 def _lang_sure(text: str) -> str | None:
@@ -475,109 +468,6 @@ def _basics(docs: list[Doc]) -> dict:
     }
 
 
-# ---------------------------------------------------------------- turning it into rules
-
-def _rules(chat: dict | None, written: dict | None, feedback: list[dict], never: list[str], words_checked: int) -> list[dict]:
-    rules: dict[str, dict] = {}
-
-    def add(key: str, short: str, rule: str, why: str):
-        if key in rules:
-            rules[key]["why"] += f"; {why}"
-        else:
-            rules[key] = {"key": key, "short": short, "rule": rule, "why": why}
-
-    for f in feedback:
-        if f["count"] >= MIN_FEEDBACK:
-            add(f["key"], f["short"], f["rule"], f"I corrected this {f['count']} times")
-
-    srcs = [s for s in (chat, written) if s]
-    words = sum(s["words"] for s in srcs)
-    where = " and ".join(x for x, s in (("prompts", chat), ("writing samples", written)) if s)
-
-    def absent(key: str, below: float) -> bool:  # rare in every source, with enough text to tell
-        return words >= MIN_WORDS_FOR_NEVER and all(s[key] < below for s in srcs)
-
-    def total(key: str) -> int:
-        return round(sum(s[key] * s["words"] / 1000 for s in srcs))
-
-    if srcs and absent("em_dash_per_1k", 0.1):
-        add("em-dash", "No em dashes.", "Don't use em dashes (—); use a comma, a colon or a new sentence.",
-            f"I used {total('em_dash_per_1k')} in {words:,} words of my {where}")
-    if srcs and absent("emoji_per_1k", 0.1):
-        add("no-emoji", "No emoji.", "Leave out emoji.", f"I used {total('emoji_per_1k')} in {words:,} words")
-    if srcs and absent("exclamation_per_1k", 0.5):
-        add("exclamation", "Calm, not cheerful.", "Go easy on exclamation marks: I almost never use them.",
-            f"I used {total('exclamation_per_1k')} in {words:,} words")
-    main = written or chat
-    unit = "writing samples" if written else "prompts"
-    if main:
-        if main["exclamation_share"] >= 0.3 and "exclamation" not in rules:
-            add("exclamation-ok", "Warmth is fine.", "A friendly exclamation mark is fine, one at most.",
-                f"{main['exclamation_share']:.0%} of my {unit} have one")
-        if main["emoji_share"] >= 0.15 and "no-emoji" not in rules:
-            add("emoji-ok", "An emoji is fine.", "An emoji now and then is fine; don't decorate with them.",
-                f"{main['emoji_share']:.0%} of my {unit} have one")
-        med = main["median_sentence_words"]
-        if 0 < med <= 12:
-            add("shorter", "Keep it short.", f"Keep sentences short: mine are about {med:.0f} words.",
-                f"half my sentences are {med:.0f} words or fewer")
-        elif med >= 22:
-            add("long-sentences", "Longer sentences are fine.", f"Longer, flowing sentences are fine: mine average "
-                f"{med:.0f} words.", f"my median sentence is {med:.0f} words")
-        cs = main["contractions_share"]
-        if cs is not None and cs >= 0.75:
-            add("contractions", "Use contractions.", "Use contractions (don't, it's, I'm), like I do.",
-                f"I contract {cs:.0%} of the time")
-        elif cs is not None and cs <= 0.25:
-            add("contractions", "Write words out.", "Write words out in full (do not, it is); I rarely contract.",
-                f"I contract only {cs:.0%} of the time")
-    uk = sum(s["spelling"]["british"] for s in srcs)
-    us = sum(s["spelling"]["american"] for s in srcs)
-    if uk + us >= 5 and max(uk, us) / (uk + us) >= 0.8:
-        add("spelling", "British spelling." if uk > us else "American spelling.",
-            "Use British spelling (organise, behaviour, favourite)." if uk > us
-            else "Use American spelling (organize, behavior, favorite).",
-            f"I spelled {max(uk, us)} of {uk + us} words that have both spellings the "
-            f"{'British' if uk > us else 'American'} way")
-    if written and (h := _habit(written["greetings"])):
-        add("greeting", "Open like me.", f"Open emails and messages with “{h[0]}”.",
-            f"{h[1]} of the {h[2]} writing samples that open with a greeting do")
-    if written and (h := _habit(written["signoffs"])):
-        add("signoff", "Sign off like me.", f"Sign off with “{h[0]}”.",
-            f"{h[1]} of the {h[2]} writing samples with a sign-off use it")
-    if chat and chat["lowercase_share"] >= 0.5:
-        if written and written["lowercase_share"] >= 0.5:
-            add("lowercase", "Lowercase is me.", "I write in lowercase even to people; keep that in casual messages.",
-                f"{written['lowercase_share']:.0%} of my writing samples are all lowercase")
-        elif written:
-            add("capitals", "Capitalise properly.", "Capitalise normally in anything that goes out; my all-lowercase "
-                "is only for quick chats with AI.", f"{chat['lowercase_share']:.0%} of my prompts are all lowercase, "
-                f"{written['lowercase_share']:.0%} of my writing samples")
-        else:
-            add("capitals", "Capitalise properly.", "My all-lowercase typing is how I chat with AI; capitalise "
-                "normally in emails and posts unless I say otherwise.",
-                f"{chat['lowercase_share']:.0%} of my prompts are all lowercase")
-    if main:
-        langs = [x for x in main["languages"] if x["share"] >= 0.15]
-        if len(langs) >= 2:
-            names = " and ".join(x["language"] for x in langs)
-            mixed = main["mixed_language_share"]
-            add("language", "Use the reader's language.", f"I write in {names}; write in the language of the thread "
-                "or the reader, not in English by default.",
-                ", ".join(f"{x['language']} {x['share']:.0%}" for x in langs) + f" of my {unit}"
-                + (f", and {mixed:.0%} mix languages" if mixed >= 0.05 else ""))
-        mk = main["markers"][:3]
-        if mk:
-            add("my-words", "Use my words.", f"Words that sound like me: {', '.join(m['word'] for m in mk)}. Use them "
-                "where they fit; don't sprinkle them in.",
-                "I use " + ", ".join(f"“{m['word']}” {m['per_1k']:.0f}" for m in mk) + " times per 1,000 words")
-    if never:
-        listed = ", ".join(never[:8]) + (", and the rest of the list below" if len(never) > 8 else "")
-        add("never-words", "Skip words I never use.", f"Don't use words I never use: {listed}.",
-            f"none of them appear in {words_checked:,} words I wrote")
-    return list(rules.values())
-
-
 def _examples(docs: list[Doc], n: int = 3) -> list[str]:
     """A few typical sentences from your own samples: no numbers, names, links or quotes."""
     sents = [len(_words(s)) for d in docs for s in d.sentences]
@@ -618,12 +508,16 @@ def collect(sc: insights.Scope, samples: list[tuple[str, str]] | None = None, sa
         written = {**_traits(sample_docs, chat=False), **_basics(sample_docs)}
 
     hits: Counter = Counter()
+    said: dict[str, list[dict]] = {}
     asked = 0
-    for text in corrections_and_replies(sc):
-        keys = feedback_keys(text)
+    for r in corrections_and_replies(sc):
+        keys = feedback_keys(r["text"])
         hits.update(keys)
         asked += bool(keys)
-    feedback = [{"key": k, "short": FEEDBACK_TEXT[k][0], "rule": FEEDBACK_TEXT[k][1], "count": c}
+        for k in keys:
+            said.setdefault(k, []).append({**r, "text": insights._quote(r["text"])})
+    # What you asked for, how often, and the most recent times you said it: counts and places, no rules.
+    feedback = [{"key": k, "label": FEEDBACK_LABEL[k], "count": c, "quotes": said[k][-MAX_QUOTES:][::-1]}
                 for k, c in hits.most_common()]
 
     srcs = [s for s in (chat, written) if s]
@@ -642,7 +536,6 @@ def collect(sc: insights.Scope, samples: list[tuple[str, str]] | None = None, sa
         "feedback": feedback,
         "never": never,
         "never_checked_words": checked,
-        "rules": _rules(chat, written, feedback, never, checked) + ([commit_rule(commits)] if commits else []),
         "examples": _examples(sample_docs) if examples and written else [],
         "commits": commits,
     }
@@ -701,11 +594,9 @@ def _sources_lines(v: dict) -> list[str]:
     if v["chat"]:
         tools = f" to {', '.join(s['tools'])}" if s["tools"] else ""
         register = ("Prompts are my chat register: quick, short and informal, typed to a tool. They don't show how I "
-                    "write to people, so where the two columns differ, take tone and formality from my writing samples."
-                    if v["written"] else
-                    "Prompts alone describe my chat register: quick, short and informal, typed to a tool. For "
-                    "something that goes out in my name, write a tidied-up me: the same words and habits, in full "
-                    "sentences with normal capitals.")
+                    "write to people; my writing samples do." if v["written"] else
+                    "Prompts are my chat register: quick, short and informal, typed to a tool. They don't show how I "
+                    "write to people.")
         out.append(f"- **Prompts**: {s['prompts']:,} messages I typed{tools} ({p['start'] or 'all time'} → {p['end']}), "
                    f"{s['prompt_words']:,} words once code, links and pasted text are taken out. {register}")
     if v["written"]:
@@ -718,7 +609,8 @@ def _sources_lines(v: dict) -> list[str]:
     out.append(f"- **Corrections**: I asked an AI to change its writing {s['corrections']:,} times (found in pushback, "
                "interrupts, rejected tool calls and follow-up edits)." if s["corrections"] else
                "- **Corrections**: none of my messages ask an AI to change its writing yet.")
-    out.append("- Nothing here quotes my prompts." + (" The examples come from my own writing samples."
+    out.append("- Nothing here quotes my prompts. To read a correction where I made it, run `vibewrapped voice --json` "
+               "and open one with `vibewrapped show`." + (" The examples come from my own writing samples."
                                                       if v["examples"] else ""))
     return out
 
@@ -736,13 +628,16 @@ def markdown(v: dict, own_words: str | None = None) -> str:
         "",
         f"_Generated by vibewrapped on {date.today().isoformat()} from {made_from}. {profile.REWRITTEN}_",
         "",
-        "When you write something that will go out in my name (an email, a post, a README, a commit message, a "
-        "reply), follow this. Sound like me on a good day: keep my habits, don't exaggerate them.",
+        "This is how I write, measured, for when you write something that goes out in my name (an email, a post, "
+        "a README, a commit message, a reply). The numbers are measurements, not rules: weigh them against who "
+        "the text is for. What I wrote under “In my own words” comes first.",
         "",
-        "## Do and don't",
+        "## What I asked AIs to change",
         "",
-        *[f"- {r['rule']} _(because {r['why']})_" for r in v["rules"]],
-        *([] if v["rules"] else ["- (No strong patterns yet.)"]),
+        *[f"- {f['label']}: {f['count']:,} time{'s' if f['count'] != 1 else ''}"
+          + (f", most recently on {f['quotes'][0]['timestamp'][:10]}" if f["quotes"] and f["quotes"][0]["timestamp"]
+             else "") + "." for f in v["feedback"]],
+        *([] if v["feedback"] else ["- Nothing found yet in my corrections and follow-up messages."]),
         "",
         "## My habits, measured",
         "",
@@ -778,8 +673,8 @@ def markdown(v: dict, own_words: str | None = None) -> str:
         lines.append(f"- Spelling: British {uk}, American {us} (organise or organize, behaviour or behavior…).")
     lines += ["", "## Words I never use", ""]
     if v["never"]:
-        lines.append(f"Not once in {v['never_checked_words']:,} words I wrote, so don't put them in my mouth: "
-                     + ", ".join(v["never"]) + ".")
+        lines.append(f"Words common in AI writing that appear not once in {v['never_checked_words']:,} words I "
+                     "wrote: " + ", ".join(v["never"]) + ".")
     elif v["never_checked_words"] < MIN_WORDS_FOR_NEVER:
         lines.append(f"Not enough text yet to tell (needs {MIN_WORDS_FOR_NEVER:,}+ words).")
     else:
@@ -788,7 +683,7 @@ def markdown(v: dict, own_words: str | None = None) -> str:
     if c:
         lines += ["", "## Commit messages", "",
                   f"{c['count']:,} commits with my name on them, in {c['repos']} repositor{'ies' if c['repos'] != 1 else 'y'}. "
-                  "This is how my repositories read, not proof of how I write: my voice above comes first.", "",
+                  "This is how my repositories read, which is not proof of how I write.", "",
                   f"- First line: about {c['median_chars']} characters ({c['median_words']} words); "
                   f"{_pct(c['capital_share'])} start with a capital letter, {_pct(c['period_share'])} end with a full stop.",
                   "- Starts with: " + "; ".join(f"{MOODS[k]} {_pct(x)}" for k, x in c["moods"].items() if x >= 0.1) + ".",

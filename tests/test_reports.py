@@ -91,15 +91,24 @@ class Reports(unittest.TestCase):
     def test_voice(self):
         v = voice.collect(self.sc, demo_samples(), "demo", examples=True)
         self.assertTrue(v["enough_data"])
-        rules = {r["key"]: r for r in v["rules"]}
-        for key in ("casual", "em-dash", "greeting", "signoff", "capitals", "never-words"):
-            self.assertIn(key, rules)
-        self.assertIn("I corrected this", rules["em-dash"]["why"])  # from the writing feedback in the demo sessions
-        self.assertIn("I used 0 in", rules["em-dash"]["why"])  # and measured
+        self.assertNotIn("rules", v)  # it measures and counts; what to make of it is not the tool's call
+        asked = {f["key"]: f for f in v["feedback"]}
+        for key in ("casual", "em-dash"):  # from the writing feedback in the demo sessions
+            self.assertIn(key, asked)
+        dash = asked["em-dash"]
+        self.assertGreaterEqual(dash["count"], 2)
+        self.assertEqual(set(dash), {"key", "label", "count", "quotes"})
+        self.assertTrue(1 <= len(dash["quotes"]) <= voice.MAX_QUOTES)
+        q = dash["quotes"][0]  # the most recent time it was said, and where to read it
+        self.assertEqual(q["timestamp"], max(x["timestamp"] for x in dash["quotes"]))
+        talk = insights.conversation(self.con, q["session_id"], q["seq"], 0, 0)
+        self.assertIn(q["text"].rstrip("…")[:40], " ".join(talk["messages"][0]["text"].split()))
+        self.assertEqual(v["chat"]["em_dash_per_1k"], 0)  # and measured
         self.assertIn("delve", v["never"])
         self.assertTrue(v["examples"])
         md = voice.markdown(v)
-        for part in ("## Do and don't", "## My habits, measured", "## Words I never use", "## Examples from my writing",
+        self.assertNotIn("Do and don't", md)
+        for part in ("## What I asked AIs to change", "measurements, not rules", "## My habits, measured", "## Words I never use", "## Examples from my writing",
                      "chat register", voice.OWN_WORDS_TEMPLATE.splitlines()[0]):
             self.assertIn(part, md)
         for (msg,) in self.con.execute("SELECT text FROM messages WHERE author = 'human' AND length(text) > 30"):
@@ -110,7 +119,8 @@ class Reports(unittest.TestCase):
         self.assertIsNone(v["written"])
         self.assertEqual(v["examples"], [])  # examples only ever come from samples
         md = voice.markdown(v)
-        self.assertIn("Prompts alone describe my chat register", md)
+        self.assertIn("Prompts are my chat register", md)
+        self.assertNotIn("tidied-up", md)
         self.assertIn("--samples", md)
 
     def test_cli_voice(self):
@@ -119,7 +129,9 @@ class Reports(unittest.TestCase):
         path.write_text(path.read_text().replace("- Never write:", "- Never write: synergy"))
         out = self.run_cli("voice", "--write", str(path), "--all")
         self.assertIn("synergy", path.read_text())
-        self.assertIn("How an AI should write as you", out)
+        self.assertNotIn("How an AI should write as you", out)
+        self.assertIn("What you asked AIs to change", out)
+        self.assertRegex(out, r"vibewrapped show [\w-]+ \d+")
         with self.assertRaises(SystemExit):
             self.run_cli("voice", "--examples")
         with tempfile.TemporaryDirectory() as folder:

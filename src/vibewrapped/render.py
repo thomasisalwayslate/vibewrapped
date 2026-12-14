@@ -655,19 +655,27 @@ def voice(st: Style, v: dict) -> str:
         out += rows(st, pairs)
         if c.get("examples"):
             out += ["    " + " " * LABEL_W + st.dim("“" + e + "”") for e in c["examples"]]
-    out += section(st, "How an AI should write as you", "from your corrections and habits")
-    out += bullets(st, [(st.dim("•"), x["rule"], "because " + x["why"] if x["why"] else "")
-                        for x in v["rules"] or [{"rule": "No strong patterns yet.", "why": ""}]])
+    asked = v.get("feedback") or []
+    if asked:
+        out += section(st, "What you asked AIs to change", "counted in your corrections and follow-up messages")
+        out += rows(st, [(f["label"], f"{f['count']:,} time{'s' if f['count'] != 1 else ''}") for f in asked])
+        said = [(f, q) for f in asked for q in f["quotes"][:1] if q.get("session_id") and q.get("seq") is not None][:3]
+        if said:
+            out += ["", "    " + st.dim("Read the latest where you said it:")]
+            for f, q in said:
+                where = " · ".join(x for x in ((q["timestamp"] or "")[:10], f["label"], q["source"], q["project"]) if x)
+                out += [f"    {st.dim(where)}", "    " + st.dim(typed(f"vibewrapped show {q['session_id']} {q['seq']}"))]
     if v["never"]:
         shown = ", ".join(v["never"][:8]) + (f" (+{len(v['never']) - 8} more)" if len(v["never"]) > 8 else "")
-        out += section(st, "Words you never use", "so an AI shouldn’t either") + note(st, shown)
+        out += section(st, "Words you never use", f"common in AI writing, absent from {v['never_checked_words']:,} "
+                                                  "words of yours") + note(st, shown)
     if v["examples"]:
         out += section(st, "Examples from your samples") + ["    " + st.dim("“" + e + "”") for e in v["examples"]]
     s = v["sources"]
     made = " and ".join(x for x in (f"{s['prompts']:,} prompts" if v["chat"] else "",
                                     f"{s['samples']:,} writing samples" if v["written"] else "") if x)
     tip = ("Prompts show how you write to an AI; add --samples FOLDER for how you write to people."
-           if not v["written"] else "Where the columns differ, voice.md tells agents to follow your samples.")
-    out += [""] + note(st, f"From {made}. {tip}")
-    out += hint(st, "Next: vibewrapped voice --write, so an AI writes in your name the way you do.")
+           if not v["written"] else "Prompts show how you write to an AI, samples how you write to people.")
+    out += [""] + note(st, f"From {made}. {tip} These are measurements, not rules.")
+    out += hint(st, "vibewrapped voice --write saves this as voice.md, for an agent to read before it writes as you.")
     return done(out)

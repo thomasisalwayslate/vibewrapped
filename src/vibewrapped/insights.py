@@ -379,7 +379,8 @@ def corrections(sc: Scope) -> list[sqlite3.Row]:
 def replies_to_ai(sc: Scope) -> list[sqlite3.Row]:
     """What you typed after an AI had replied in the same session: where edits to its text show up."""
     w, a = sc.where("m.timestamp")
-    return sc.q(f"""SELECT m.id, m.text FROM messages m JOIN sessions s ON s.id = m.session_id
+    return sc.q(f"""SELECT m.id, m.text, m.session_id, m.seq, m.timestamp, s.source, s.project
+                    FROM messages m JOIN sessions s ON s.id = m.session_id
                     WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL AND {w}
                     AND coalesce(m.kind, '') != 'answer'
                     AND EXISTS (SELECT 1 FROM messages p WHERE p.session_id = m.session_id AND p.seq < m.seq
