@@ -35,6 +35,8 @@ code,pre{font-family:var(--mono)}
 .links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;font-size:15px}
 .links a{text-decoration:none}
 .links a:hover,.links a[aria-current]{color:var(--deep)}
+.links .gh{display:inline-flex;padding:4px;margin:-4px}
+.links .gh svg{width:22px;height:22px;fill:currentColor}
 
 /* hero: the line, the command, and the opening frame beside it */
 .hero{display:flex;flex-wrap:wrap;align-items:center;gap:48px;padding-top:clamp(40px,6vw,88px);padding-bottom:clamp(48px,6vw,96px)}
