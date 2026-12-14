@@ -44,6 +44,10 @@ make of your history is for you, or for the agent you ask.
   files are left.
 - `vibewrapped exclude PROJECT` leaves a project out of the index and the kept copies; `--remove` reads it
   again.
+- `vibewrapped doctor` shows what your history rests on: per tool how far back it goes, how many
+  conversations are here only as a kept copy, and how many logs could not be read; whether keeping is on, how
+  much is kept and where; what is forgotten or left out. `doctor --json` has the same as `history`, `unread`
+  and per-tool `first`, `state`, `unread`, `only_copy`, `not_found`.
 - `vibewrapped search` with no words lists your most recent conversations.
 - `vibewrapped search` takes `--project`, `--source` and a period (`--week`, `--month`, `--year 2025`,
   `--days N`); before, these were accepted and ignored. A project can be named by part of its name, and one

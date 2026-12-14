@@ -550,7 +550,8 @@ def derive(res: dict) -> dict:
 def unread(path, problem) -> dict:
     """What a parser returns in place of a conversation for a log that is there but could not be read: the
     build goes on, and the index says which file it was instead of leaving it out in silence."""
-    return {"unread": str(path), "problem": " ".join(str(problem).split())[:200]}
+    why = str(problem).replace(f"'{path}'", "").replace(str(path), "")  # the path is said once, beside it
+    return {"unread": str(path), "problem": " ".join(why.split()).rstrip(" :")[:200]}
 
 
 REF_RX = re.compile(r"^m[0-9a-f]{10}$")

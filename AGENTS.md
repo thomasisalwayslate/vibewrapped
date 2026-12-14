@@ -13,13 +13,13 @@ Local CLI and agent skill that indexes AI coding-tool logs into SQLite and repor
   move `CHANGELOG.md`'s Unreleased notes under the new version (tests check all three), then push tag `vX.Y.Z`;
   `.github/workflows/publish.yml` publishes to PyPI.
 - Plugin: `.claude-plugin/` and `.agents/plugins/` (Codex); check with `claude plugin validate . --strict`.
-- Code: adapters in `src/vibewrapped/sources/`, schema in `index.py`, analysis in `insights.py`, `profile.py`,
-  `voice.py` and `commits.py`, HUMAN.md file operations in `human.py` (its terminal side in `human_ui.py`),
-  terminal output in `render.py`, cards in `cards.py`, story slides in `story.py`, CLI in `cli.py`, app and help
-  in `console.py` (its screens in `panes.py`), checks in `doctor.py`, skill in `skills/vibewrapped/SKILL.md`.
+- Code: adapters in `src/vibewrapped/sources/`, schema and build in `index.py`, kept conversations in `kept.py`, keep/forget/
+  exclude in `history.py` (state) and `keeping.py` (commands), analysis in `insights.py`, `profile.py` and `voice.py`,
+  HUMAN.md in `human.py` and `human_ui.py`, output in `render.py`, cards in `cards.py`, slides in `story.py`, CLI in
+  `cli.py`, app and help in `console.py` and `panes.py`, checks in `doctor.py`, skill in `skills/vibewrapped/SKILL.md`.
 
 Hard limits:
 - Source logs are read-only (never write or move them; SQLite with `mode=ro`). No runtime dependencies, no network calls.
 - Never commit real conversation data or a built index. Fixtures and screenshots use synthetic data.
   Keep `skills/vibewrapped/SKILL.md` in step with the CLI's commands and flags.
-- HUMAN.md belongs to the user: only add lines they approved, after a preview; never infer a permission.
+- HUMAN.md, kept conversations and `history.json` belong to the user: add to HUMAN.md only lines they approved after a preview (never infer a permission); only `keep clear`, `forget` and `exclude` delete kept data, after showing what goes.

@@ -257,7 +257,10 @@ how many projects you juggle and how you prompt. It's a bit of fun, built from b
 | `vibewrapped voice` | how you write, for agents writing as you |
 | `vibewrapped search "rate limiting"` | full-text search over everything you and your AI ever said (`--me`, `--ai`, `--project`, `--source`, a period); with no words, your recent conversations |
 | `vibewrapped show <session> <message>` | read a past conversation around one message, named by the reference search gives (`--before`, `--after`, `--full`) |
-| `vibewrapped doctor` | which tools were found, how much of each is indexed, and what to fix |
+| `vibewrapped keep` | keep conversations after their tool deletes them: `on`, `off`, `clear`. Off unless you turn it on |
+| `vibewrapped forget <session>` | remove a conversation for good and never read it again (`--project`, `--dry-run`, `--undo`) |
+| `vibewrapped exclude <project>` | leave a whole project out of the index and the kept copies (`--remove`) |
+| `vibewrapped doctor` | which tools were found, how far back each goes, what is kept or could not be read, and what to fix |
 | `vibewrapped help` | every command, grouped; `vibewrapped help limits` for every option of one |
 | `vibewrapped sql "SELECT …"` | query the index directly (read-only) |
 
@@ -335,10 +338,36 @@ last month of Claude Code work. To keep more, set this in `~/.claude/settings.js
 `vibewrapped doctor` tells you when this applies. Codex and OpenCode keep everything, including
 archived sessions.
 
+Or let vibewrapped keep them. It does not unless you ask:
+
+```
+vibewrapped keep on
+```
+
+From then on, every conversation vibewrapped reads is also copied to `~/.local/share/vibewrapped/kept`,
+one file each, readable only by you. When a tool later deletes its log, the conversation stays searchable,
+marked as a kept copy. Three things to know:
+
+- A conversation is kept once vibewrapped has read it. There is no background process: run vibewrapped at
+  least as often as your tools clean up (30 days for Claude Code by default).
+- A tool that is turned off, not found or unreadable is not treated as a deleted conversation, and a kept
+  copy is never replaced by a shorter one.
+- `vibewrapped keep off` stops copying and deletes nothing. `vibewrapped keep clear` deletes the copies,
+  after telling you how many conversations exist only there.
+
+`vibewrapped forget <session>` removes one conversation for good, and `vibewrapped exclude <project>` leaves
+a whole project out. Both show what will go and ask first.
+
 ## Privacy
 
 - Your logs are only ever **read**. The index is one SQLite file at
   `~/.local/share/vibewrapped/vibewrapped.db`. Delete it any time; it is rebuilt from your logs.
+- Conversations you chose to keep (`vibewrapped keep on`) are in `~/.local/share/vibewrapped/kept`, readable
+  only by you like the index. They are not rebuilt: back that folder up if you rely on it.
+- `vibewrapped forget` removes a conversation from the index, search, reports and the kept copies, and it is
+  not read again: only a keyed fingerprint stays, in `history.json`, with no title and no words. vibewrapped
+  never changes a tool's own log, and cannot reach backups, copies you made, or files you already exported;
+  it tells you which log files are left. Freed disk space is not wiped.
 - Your HUMAN.md is a file only you can read, in `~/.config/human`. It holds no statistics and no
   quotes from your history, and nothing is added to it without your yes.
 - vibewrapped sends nothing anywhere. No analytics, no update checks, no model calls, no GitHub API:

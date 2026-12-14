@@ -335,6 +335,48 @@ class Forgetting(Case):
             History.load()
 
 
+class Coverage(Case):
+    def test_doctor_says_what_the_history_rests_on(self):
+        from vibewrapped import doctor, render
+
+        self.keep_on()
+        self.log("b1", "garden").unlink()
+        self.say("f1", "garden", "an older conversation", "Yes.", day=3)
+        (self.logs / "-x-garden" / "broken.jsonl").mkdir()
+        self.run_cli("forget", "c1", "--yes", "--no-refresh")
+        self.run_cli("exclude", "garden", "--dry-run", "--no-refresh")
+        d = doctor.checks(Config(), self.db, "")
+        h = d["history"]
+        self.assertEqual((h["keep"], h["kept"], h["only_copy"], h["not_found"], h["forgotten"], h["excluded"]),
+                         (True, 4, 1, 0, 1, []))
+        self.assertGreater(h["bytes"], 0)
+        claude = d["sources"][0]
+        self.assertEqual((claude["source"], claude["state"], claude["sessions"], claude["only_copy"], claude["unread"]),
+                         ("claude-code", "read", 3, 1, 1))  # subagent sessions are not counted as yours
+        self.assertEqual((claude["first"][:10], claude["last"][:10]), ("2026-12-01", "2026-12-03"))
+        self.assertEqual([Path(u["path"]).name for u in d["unread"]], ["broken.jsonl"])
+        self.assertNotIn("broken.jsonl", d["unread"][0]["problem"])  # the path is said once
+        said = " ".join(d["issues"])
+        self.assertIn("1 log could not be read the last time", said)
+        self.assertIn("Keeping is on, so a conversation stays once vibewrapped has read it", said)
+        text = doctor.render_text(render.Style(False), d)
+        for words in ("3 sessions · 1 Dec 2026 → 3 Dec 2026 · 1 kept copy · 1 unread", "on · 4 kept", "1 the only copy",
+                      "1 forgotten"):
+            self.assertIn(words, text)
+        json.dumps(d)  # everything in it can be given to an agent
+
+    def test_doctor_with_nothing_decided(self):
+        from vibewrapped import doctor, render
+
+        self.build()
+        d = doctor.checks(Config(), self.db, "")
+        self.assertEqual((d["history"]["keep"], d["history"]["kept"], d["unread"]), (False, 0, []))
+        text = doctor.render_text(render.Style(False), d)
+        self.assertIn("off: a conversation leaves when its tool deletes it", text)
+        self.assertNotIn("Left out", text)
+        self.assertFalse(kept.folder().exists())  # looking does not create anything
+
+
 class LeavingOut(Case):
     def test_a_project_left_out_is_not_indexed_or_kept(self):
         self.keep_on()

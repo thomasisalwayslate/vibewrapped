@@ -39,7 +39,7 @@ name a command: plain `vibewrapped` in a terminal opens an interactive app meant
 | `vibewrapped keep --json` | whether conversations are kept after their tool deletes them (`keep`, `kept`, `only_copy`, `not_found`, `forgotten`, `excluded`). `keep on`, `keep off` and `keep clear` change it: see Care |
 | `vibewrapped forget <session_id> --dry-run --json` · `forget --project NAME --dry-run --json` | what forgetting would remove, changing nothing. Without `--dry-run` it removes the conversation for good: see Care |
 | `vibewrapped exclude --json` · `exclude <project> --dry-run --json` | the projects left out, and what leaving one out would remove |
-| `vibewrapped doctor --json` | which tools were found, sessions indexed per tool, and what to fix; run it when results look empty or a tool seems missing |
+| `vibewrapped doctor --json` | per tool: `sessions`, `first` and `last` date, `state`, `unread` logs, `only_copy` and `not_found` kept copies; `history` (keeping, forgotten, left out); `unread` (each log that could not be read); `issues`. Run it when results look empty, a tool seems missing, or the user asks how far back their history goes |
 | `vibewrapped help [command]` | every command, grouped, or every option of one |
 
 Reports take `--today`, `--week`, `--month` (rolling: the last 1, 7 or 30 days), `--year` (this

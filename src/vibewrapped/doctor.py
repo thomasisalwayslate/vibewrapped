@@ -13,10 +13,12 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import __version__, human, render, typed
+from . import __version__, human, kept, render, typed
 from .config import Config, config_path, data_dir
 from .core import parse_ts
-from .index import make_ctx
+from .history import History
+from .history import path as history_path
+from .index import SCHEMA_VERSION, make_ctx
 from .sources import all_sources
 
 
@@ -57,33 +59,86 @@ def _day(ts: str | None) -> str | None:
     return "today" if d == datetime.now().date() else f"{d.day} {d.strftime('%b %Y')}"
 
 
+def _read_index(db: Path) -> dict:
+    """What the index says about itself: per tool how much is there and since when, what the last build found,
+    and which logs it could not read. Empty for no index; `old` for one built by an earlier version."""
+    out: dict = {"counts": {}, "found": {}, "unread": [], "old": False}
+    if not db.exists():
+        return out
+    try:
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    except sqlite3.Error:
+        return out
+    try:
+        row = con.execute("SELECT value FROM build_info WHERE key = 'schema'").fetchone()
+        if not row or row[0] != SCHEMA_VERSION:
+            out["old"] = True
+            out["counts"] = {r[0]: {"sessions": r[1], "first": None, "last": r[2], "only_copy": 0, "not_found": 0}
+                             for r in con.execute("SELECT source, count(*), max(ended_at) FROM sessions"
+                                                  " WHERE kind = 'main' GROUP BY source")}
+            return out
+        out["counts"] = {r[0]: {"sessions": r[1], "first": r[2], "last": r[3], "only_copy": r[4], "not_found": r[5]}
+                         for r in con.execute(
+            "SELECT source, count(*), min(started_at), max(ended_at), coalesce(sum(kept = 'only-copy'), 0),"
+            " coalesce(sum(kept = 'not-found'), 0) FROM sessions WHERE kind = 'main' GROUP BY source")}
+        out["found"] = {r[0]: {"state": r[1], "sessions": r[2], "unread": r[3], "problem": r[4]} for r in con.execute(
+            "SELECT source, state, sessions, unread, problem FROM sources")}
+        out["unread"] = [{"source": r[0], "path": r[1], "problem": r[2]} for r in con.execute(
+            "SELECT source, path, problem FROM unread ORDER BY id")]
+    except sqlite3.Error:
+        pass
+    finally:
+        con.close()
+    return out
+
+
 def checks(cfg: Config, db: Path, skill_text: str, demo: bool = False) -> dict:
     ctx = make_ctx(cfg)
-    counts: dict[str, tuple[int, str | None]] = {}
-    if db.exists():
-        try:
-            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-            counts = {r[0]: (r[1], r[2]) for r in con.execute(
-                "SELECT source, count(*), max(ended_at) FROM sessions WHERE kind = 'main' GROUP BY source")}
-            con.close()
-        except sqlite3.Error:
-            counts = {}
+    ix = _read_index(db)
+    counts = ix["counts"]
     issues: list[str] = []
     sources = []
     for mod in all_sources():
-        n, last = counts.get(mod.NAME, (0, None))
+        c = counts.get(mod.NAME) or {"sessions": 0, "first": None, "last": None, "only_copy": 0, "not_found": 0}
+        was = ix["found"].get(mod.NAME) or {}
+        if mod.NAME == "import" and not c["sessions"]:  # an import names its own tools: count what was read from it
+            c = {**c, "sessions": was.get("sessions", 0)}
+        n, last = c["sessions"], c["last"]
         locs = [] if demo else mod.locations(ctx)  # sample data: show no real locations
         disabled = mod.NAME in cfg.disabled
         sources.append({"source": mod.NAME, "label": mod.LABEL, "found": n > 0 if demo else bool(locs), "disabled": disabled,
                         "locations": [str(p) for p in locs], "looks_in": getattr(mod, "WHERE", ""),
-                        "sessions": n, "last": last})
-        if locs and not disabled and db.exists() and n == 0 and not demo:
+                        "sessions": n, "first": c["first"], "last": last, "state": was.get("state"),
+                        "unread": was.get("unread", 0), "only_copy": c["only_copy"], "not_found": c["not_found"]})
+        if was.get("state") == "unreadable" and not demo:
+            issues.append(f"{mod.LABEL} is there, but its history could not be read"
+                          + (f" ({was['problem']})" if was.get("problem") else "") + ". Nothing was removed because of "
+                          "it; what you kept from it is still here.")
+        elif locs and not disabled and db.exists() and n == 0 and not demo:
             issues.append(f"{mod.LABEL} was found, but nothing from it is in the index yet. Run `vibewrapped index`; "
                           "if it stays empty, its log format may have changed: please open an issue on GitHub.")
         note = None if demo else getattr(mod, "retention_note", lambda _ctx: None)(ctx)
         if note:
             issues.append(note)
-    if not demo and not any(s["found"] for s in sources if s["source"] != "jsonl"):
+    hist = _history(db, ix, demo)
+    if hist["keep"]:  # a tool's own clean-up still runs: a copy exists only of what was read in time
+        issues[:] = [i + " Keeping is on, so a conversation stays once vibewrapped has read it: run it at least that "
+                     "often." if i.startswith("Claude Code deletes transcripts") else i for i in issues]
+    logs = [u for u in ix["unread"] if u["source"] != "kept"]
+    if logs:
+        issues.append(f"{len(logs):,} log{'s' if len(logs) != 1 else ''} could not be read the last time: "
+                      + ", ".join(short(u["path"]) for u in logs[:3]) + (f" and {len(logs) - 3:,} more" if len(logs) > 3 else "")
+                      + f" ({logs[0]['problem']}). Their conversations are missing from the index until they can be read; "
+                      "`vibewrapped doctor --json` lists every one.")
+    lost = [u for u in ix["unread"] if u["source"] == "kept"]
+    if lost:
+        issues.append(f"{len(lost):,} kept cop{'ies' if len(lost) != 1 else 'y'} could not be read and "
+                      f"{'were' if len(lost) != 1 else 'was'} left as "
+                      f"{'they are' if len(lost) != 1 else 'it is'}: {short(lost[0]['path'])} ({lost[0]['problem']}).")
+    if ix["old"] and not demo:
+        issues.append("The index was built by another version of vibewrapped. Any report rebuilds it; "
+                      "`vibewrapped index` does it now.")
+    if not demo and not any(s["found"] for s in sources if s["source"] != "import"):
         issues.append("No AI tool history found on this computer. If yours lives somewhere else, point to it with "
                       f"[sources.paths] in {short(config_path())}.")
     if not db.exists():
@@ -104,7 +159,8 @@ def checks(cfg: Config, db: Path, skill_text: str, demo: bool = False) -> dict:
     return {
         "version": __version__, "python": platform.python_version(), "system": _system(),
         "sources": sources,
-        "index": {"path": str(db), "exists": db.exists(), "sessions": sum(n for n, _ in counts.values()),
+        "history": hist, "unread": ix["unread"],
+        "index": {"path": str(db), "exists": db.exists(), "sessions": sum(c["sessions"] for c in counts.values()),
                   "built": _ago(db.stat().st_mtime) if db.exists() else None,
                   "size_mb": round(db.stat().st_size / 1e6, 1) if db.exists() else None},
         "human": {"path": str(human_md), "written": _day_of(human_md),
@@ -117,6 +173,19 @@ def checks(cfg: Config, db: Path, skill_text: str, demo: bool = False) -> dict:
         "git": bool(shutil.which("git")),
         "issues": issues,
     }
+
+
+def _history(db: Path, ix: dict, demo: bool) -> dict:
+    """What you decided about your history, and how much of it rests on kept copies."""
+    if demo:
+        return {"keep": False, "keep_since": None, "kept": 0, "bytes": 0, "path": str(kept.folder()), "only_copy": 0,
+                "not_found": 0, "forgotten": 0, "excluded": [], "file": str(history_path())}
+    hist = History.load()
+    n, size = kept.size(kept.folder())
+    return {"keep": hist.keep, "keep_since": hist.keep_since, "kept": n, "bytes": size, "path": str(kept.folder()),
+            "only_copy": sum(c["only_copy"] for c in ix["counts"].values()),
+            "not_found": sum(c["not_found"] for c in ix["counts"].values()),
+            "forgotten": len(hist.forgotten), "excluded": sorted(hist.excluded), "file": str(history_path())}
 
 
 def _day_of(path: Path) -> str | None:
@@ -149,10 +218,15 @@ def render_text(st: render.Style, d: dict) -> str:
         mark = "●" if on else st.dim("○")
         if s["disabled"]:
             what, where = st.dim("turned off in config.toml"), ""
-        elif s["found"] and indexed:
+        elif (s["found"] or s["sessions"]) and indexed:
             n = s["sessions"]
-            what = f"{render.num(n)} session{'s' if n != 1 else ''}" + (st.dim(f" · last {_day(s['last'])}") if s["last"] else "")
-            where = short(s["locations"][0]) if s["locations"] else ""
+            span = (f"{_day(s['first'])} → {_day(s['last'])}" if s.get("first") and _day(s["first"]) != _day(s["last"])
+                    else f"last {_day(s['last'])}") if s["last"] else ""
+            more = [span] + [f"{render.num(k)} {word}" for k, word in (
+                (s.get("only_copy"), "kept copy"), (s.get("not_found"), "log not found"),
+                (s.get("unread"), "unread")) if k]
+            what = f"{render.num(n)} session{'s' if n != 1 else ''}" + st.dim("".join(f" · {x}" for x in more if x))
+            where = short(s["locations"][0]) if s["locations"] else "not found this time" if s.get("state") else ""
         elif s["found"]:
             what, where = "found", short(s["locations"][0]) if s["locations"] else ""
         else:
@@ -164,9 +238,19 @@ def render_text(st: render.Style, d: dict) -> str:
     for mark, label, what, where in rows:
         out.append(f"    {mark} {label.ljust(lw)}{render.pad(what, ww)}{st.dim(squeeze(where, w - 7 - lw - ww))}".rstrip())
 
-    ix = d["index"]
-    table = [("Index", f"{render.num(ix['sessions'])} sessions · built {ix['built']} · {ix['size_mb']} MB" if indexed
+    ix, h = d["index"], d["history"]
+    kept_n = f"{render.num(h['kept'])} kept · {h['bytes'] / 1e6:.1f} MB" + (
+        f" · {render.num(h['only_copy'])} the only copy" if h["only_copy"] else "")
+    table = [("Index", f"{render.num(ix['sessions'])} session{'s' if ix['sessions'] != 1 else ''} · built {ix['built']}"
+              f" · {ix['size_mb']} MB" if indexed
               else "not built yet", short(ix["path"])),
+             ("Keeping", (f"on · {kept_n}" if h["keep"] else f"off · {kept_n}" if h["kept"] else
+                          "off: a conversation leaves when its tool deletes it"),
+              short(h["path"]) if h["kept"] or h["keep"] else typed("vibewrapped keep")),
+             *([("Left out", " · ".join(x for x in (
+                 f"{render.num(h['forgotten'])} forgotten" if h["forgotten"] else "",
+                 "projects " + ", ".join(h["excluded"]) if h["excluded"] else "") if x), short(h["file"]))]
+               if h["forgotten"] or h["excluded"] else []),
              ("HUMAN.md", (f"written {d['human']['written']}" + (" · read by " + ", ".join(d["human"]["connected"])
                                                                    if d["human"]["connected"] else " · no agent reads it yet"))
               if d["human"]["written"] else "not written yet",
