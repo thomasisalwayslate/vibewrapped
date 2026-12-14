@@ -6,74 +6,79 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+vibewrapped now does one thing first: it finds what you and your AI tools said and shows it where it was
+said. It measures and counts; it no longer suggests rules or says what a number means about you. What to
+make of your history is for you, or for the agent you ask.
+
 ### Added
 
-- `vibewrapped human`: your HUMAN.md, one plain Markdown file that tells any AI how to work with you. It
-  shows each suggestion from your history with what it was read from (a count, and your own words when it
-  comes from something you said), and adds only the ones you say yes to, after showing the change. The file is yours: no markers, no statistics, no quotes, nothing that needs
-  vibewrapped. It lives in `~/.config/human/HUMAN.md` (or `$HUMAN_MD`, or `[human] path` in the config).
-  `--interview` writes it from a few questions, with or without any history; `--add` adds a line of your
-  own; `--connect` shows how each tool reads it and says which steps are manual; `--export` copies it;
-  `--json`, `--accept`, `--dismiss` and `--dry-run` are there for agents.
+- More of what you said is in the index. In Claude Code, messages you typed while the AI was still working
+  and the answers you picked on question cards were not indexed; now they are (`messages.kind` is `queued`
+  or `answer`). Messages are kept whole: they used to be cut at 20,000 characters. `messages.pasted` says how
+  much of a message is pasted material. Your index is rebuilt once to apply this.
+- `vibewrapped search` with no words lists your most recent conversations.
+- `vibewrapped search` takes `--project`, `--source` and a period (`--week`, `--month`, `--year 2025`,
+  `--days N`); before, these were accepted and ignored. A project can be named by part of its name, and one
+  that does not exist is answered with the names that do. Each hit says whether the words were in something
+  you pasted (`in_pasted`), typed while the AI worked or picked on a card (`kind`). Punctuation that used to
+  be a search-syntax error is now searched as plain words.
+- `vibewrapped show` takes the first characters of a session id, `--before N`, `--after N` and `--full`
+  (every message whole), marks the message you asked for, and labels pasted text and card answers.
+- In the app, Search is the main screen. It opens on your recent conversations; `/` searches; `f`, `p` and
+  `t` filter by who said it, project and period; enter opens a result in its conversation, `[` and `]` read
+  further back and on; `c` copies the message with the line that leads back to it
+  (`vibewrapped show ID SEQ  # date · tool · project · “title”`).
+- `vibewrapped friction` shows where the latest correction of each theme was said, with the command that
+  opens it. In `friction --json` each theme has `quotes`: the text, `session_id`, `seq`, date, tool, project.
+- `vibewrapped voice` shows what you asked AIs to change in their writing: how often, and where you last
+  said it. In `voice --json`, each item of `feedback` has `label`, `count` and `quotes`.
+- `vibewrapped human`: your HUMAN.md, one plain Markdown file in which you say how an AI should work with
+  you. Every line is one you wrote: `--add "TEXT" --section NAME` shows the change and saves it when you say
+  yes (`--dry-run` only shows it). In the app, `a` adds a line, `u` takes the last one back and `w` saves. The
+  file is yours: no markers, no statistics, nothing that needs vibewrapped. It lives in
+  `~/.config/human/HUMAN.md` (or `$HUMAN_MD`, or `[human] path` in the config). `--show` prints it, `--path`
+  says where it is, `--connect` shows how each tool reads it and which steps are manual, `--export` copies it.
 - What you wrote under "In my own words" in an older `profile.md` is carried into your first HUMAN.md, word
   for word, as part of the preview. `profile.md` is never changed or deleted.
-- Objects from `--json` carry `schema_version`.
+- Objects from `--json` carry `schema_version` (2).
 - A wrapped to look at before installing anything: vibewrapped.alt8.app/wrapped/example is the page
   `vibewrapped wrapped` builds, from made-up data, and it says so. `wrapped --demo` builds the same page.
-- The page of slides ends by pointing to `vibewrapped human`.
 - Started with `uvx` and not installed, every next step, the help, the checks and the errors say
   `uvx vibewrapped …`, the command that works for you; `vibewrapped help` then ends with how to install it.
 
 ### Changed
 
-- Suggestions never give an AI more freedom. "Make routine decisions yourself" and "don't re-ask" are no
-  longer suggested from how you prompt; what an AI may do without asking is a question only you answer, in
-  your own words. Every suggestion has a stable id.
-- Once you have a HUMAN.md, `profile --write` no longer rewrites `profile.md`, so there is one place for
-  instructions. `profile` stays as the report of what was observed; `profile --write PATH` still saves it.
-- The app and `vibewrapped help` open on how you work and your HUMAN.md; your activity and Wrapped follow. A
-  first run offers to discover how you work from your history, to answer a few questions (which needs no
-  history), to look around on made-up data, or to see your Wrapped.
+- `vibewrapped search` looks through all your history unless you name a period. It used to stop at the last
+  365 days.
+- The skill follows the same rule as the tool: it searches, reads around a hit and cites where it found
+  something. It interprets when you ask it to, and writes to your HUMAN.md only the line you approved.
+- The app is one screen of panes: the list on the left (Search, then how you work, then your activity), what
+  you chose beside it, and the keys that work on the last line. Moving through the list shows each screen at
+  once; enter or tab goes into the pane to scroll it, and esc comes back. It opens on a start screen with the
+  logo, how much it has read, and the screens people open most. The overview is drawn for the app: the
+  numbers, the year as a grid, your tools beside the hours of your day, and your limits. Resizing the window
+  redraws at once (macOS and Linux). In a window smaller than 80 × 24 the app says so and waits for a larger
+  one.
 - A new look in the terminal: orange and blue, on your terminal's own background. Orange (#FF5C38) is where
   you are and what needs you: the row you are on (black text on orange), a limit nearly reached, the words a
-  search matched, the suggestion waiting for your answer. Blue is what you read: the activity grid, the bars,
-  the hours of your day, headings, and the lines about to be saved to your HUMAN.md. The four pastels are
-  gone from the app and the reports; Wrapped's cards and slides keep their own colours. A terminal with a
-  light background that says so (`COLORFGBG`) gets the blues the other way round.
-- The app opens on a start screen in its own two panes: on the left the logo (white on blue, as on the
-  website) and how much it has read, on the right the four screens people open most, each with its number
-  once it is read. A first run says there what it found and that nothing leaves this computer. It replaces
-  the old welcome.
-- The app is one screen of panes: the list on the left, with a number beside a row once it is read (hours,
-  limit hits, suggestions waiting), what you chose beside it, and the keys that work on the last line. Moving
-  through the list shows each screen at once; enter or tab goes into the pane to scroll it, and esc comes
-  back. The overview is drawn for the app: the numbers, the year as a grid, your tools beside the hours of
-  your day, and your limits. Resizing the window redraws at once (macOS and Linux). In a window smaller
-  than 80 × 24 the app says so and waits for a larger one. `/` searches from anywhere.
-- HUMAN.md is reviewed inside the app, one suggestion at a time, with what it was read from: `a` adds it, `e`
-  rewords it, `s` skips it, `n` never shows it again. Beside it is the file as it would be saved, with the
-  new lines marked. Nothing is written until `w`; in a narrow window the first `w` shows the file and the
-  second saves it. Quitting with lines not saved says so once. The questions only you can answer follow the
-  suggestions, and `i` and `c` open the interview and the hand-over to your agents.
-- Reviewing a suggestion shows what was observed and what is suggested on two labelled lines, and suggestions
-  that come from your own words are shown first, each quote once. Typing in lowercase no longer suggests
-  anything about the replies you want.
+  search matched. Blue is what you read: the activity grid, the bars, the hours of your day, headings, and
+  the lines about to be saved to your HUMAN.md. The four pastels are gone from the app and the reports;
+  Wrapped's cards and slides keep their own colours. A terminal with a light background that says so
+  (`COLORFGBG`) gets the blues the other way round.
+- Once you have a HUMAN.md, `profile --write` no longer rewrites `profile.md`, so there is one place for
+  instructions. `profile --write PATH` still saves the report.
 - The website's front page is short and black and white, with one scale of blue: the line, the command, the
   app running from its start screen, what is inside, HUMAN.md, Wrapped and five questions. Wrapped's page
   keeps its own colours.
 - The website has three more pages. HUMAN.md: what the file is, how a line gets in, how each tool reads it, and
   what is and isn't known about whether such a file helps, with the studies linked. Docs: every command, the
   supported tools, how the numbers work and privacy. About: why it exists and what it holds to.
-- The website and the README lead with how you work with AI and your HUMAN.md, say which statements are
-  observed, suggested or yours, and say what a connected cloud tool sees. Wrapped has its own page at
-  vibewrapped.alt8.app/wrapped.
 - `human --connect` says what a tool that runs in the cloud does with the file.
 - The time after a usage limit is no longer called waiting. The gap until your next prompt can hold a night's
   sleep or other work, so `limits`, the cards and the Wrapped slide now say "typically back after" with the
   median gap, and the total of "hours waiting" is gone. In `limits --json` and the wrapped story,
   `median_wait_minutes` is now `median_minutes_until_next_prompt` and `blocked_hours` is removed.
 - The Wrapped slide about how you prompt states what was counted and no longer says what it means about you.
-- A suggestion says which period its count covers: in the review, and as `period` in `human --json`.
 - Corrections about how something reads (too formal, emoji, exclamation marks) count as wording, where some
   were counted as scope.
 - Nothing made to be shared shows pushback any more: not the cards, the slides, the share text or
@@ -82,15 +87,12 @@ last number, a new feature the middle one, and a change that breaks how you use 
   stopped, which the tools log as events, are shown instead.
 - The signature move on the character card and the archetype slide is a measured habit with its number
   ("Session hopping · 26% of prompts switch session"), where it used to be your most used verb.
-- The character card ends with three lines on how to work with you, `vibewrapped wrapped` prints that card
-  and points to `vibewrapped human`, and cards and slides link to vibewrapped.alt8.app.
-- A story made with `--demo` is saved apart from your own.
+- Cards and slides link to vibewrapped.alt8.app. A story made with `--demo` is saved apart from your own.
 - Pushback detection looks for words aimed at the reply ("you forgot", "that's not what", "undo that", an
   opening "no,") where it used to match a word anywhere, so "add a stop button", "never log passwords" and
   "implement undo" no longer count, and text in quotes is ignored. On labelled made-up prompts written after
   the change, 71% of what it flags is pushback (was 47%) and it finds 60% of it (was 35%):
-  `tests/pushback.tsv`, scored by `uv run scripts/pushback.py`. Your index is rebuilt once to apply it, so
-  the pushback numbers in `friction` will change.
+  `tests/pushback.tsv`, scored by `uv run scripts/pushback.py`. The pushback numbers in `friction` will change.
 - `--year` is now a calendar year: this year so far, or the one you name (`--year 2025`). It used to mean the
   last 365 days while the wrapped slides called that "2026". `--days 365` still gives the rolling year, named
   "365 days". `vibewrapped wrapped` and `vibewrapped card` cover the calendar year by default (in January, the
@@ -99,6 +101,24 @@ last number, a new feature the middle one, and a change that breaks how you use 
   range on the first slide starts there and the command says so.
 - `--demo` is listed again: `uvx vibewrapped --demo` shows everything on made-up data before it reads your
   history.
+
+### Removed
+
+These told you, or your AI, what to do. The counts behind them are still there; the conclusions are yours.
+Nothing you wrote is touched: an existing `HUMAN.md`, `profile.md` or `voice.md` stays as it is until you
+run a `--write` again.
+
+- `vibewrapped profile` no longer ends with "How an AI could adapt to you", and a `profile.md` written from
+  now on has no "Adapt to me" section. **In `profile --json`, `adaptations` and `questions` are gone**; it
+  holds `signals` and `changes` (the last 30 days against the 30 before, as before).
+- `vibewrapped voice` no longer writes do/don't rules, for prose or for commit messages. **In
+  `voice --json`, `rules` is gone, and `feedback` items have `label` where they had `short` and `rule`.**
+  The next `voice --write` puts "What I asked AIs to change" where "Do and don't" was; "In my own words" is
+  kept. The measurements, the words you never use, the commit-message measurements and the samples stay.
+- **In `friction --json`, `rule_candidates` is gone.** Themes, counts and examples stay, with `quotes` added.
+- `vibewrapped limits` ends with what the numbers say, where it gave advice.
+- The archetype slide of the Wrapped no longer lists suggestions for your AI, and the character card no
+  longer ends with lines on how to work with you.
 
 ### Fixed
 

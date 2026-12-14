@@ -362,6 +362,7 @@ class Reports(unittest.TestCase):
                 vibewrapped.command.cache_clear()
                 self.assertEqual(vibewrapped.typed(text), text)
                 self.assertNotIn("uvx", console.help_text(render.Style(False)))
+                self.assertNotIn("…", console.help_text(render.Style(False)).replace("SELECT …", ""))  # no line is cut
         finally:
             vibewrapped.command.cache_clear()
         # the example page is for someone who has installed nothing

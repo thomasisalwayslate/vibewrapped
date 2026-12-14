@@ -21,22 +21,24 @@ No account, no telemetry, no network calls, no AI.
 uvx vibewrapped
 ```
 
-That opens the app. The first run offers to show how you work, to ask you a few questions instead, or
-to look around on made-up data first (`uvx vibewrapped --demo`). Needs [uv](https://docs.astral.sh/uv/),
-nothing else.
+That opens the app. The first run offers to search what you and your AI said, to show how you work in
+numbers, or to look around on made-up data first (`uvx vibewrapped --demo`). Needs
+[uv](https://docs.astral.sh/uv/), nothing else.
 
 ```text
-  1 of 6 · Working style
-  Observed    I pushed back on scope 130 times
-              “that's not what i asked, keep it simple”
-              “that's too much, i only wanted the one button”
-              “i didn't ask for a rewrite, just the fix”
-  Suggested   Do what I asked and no more. Propose extras instead of building them.
-  a add · e edit · s skip · n never again · q stop, then Enter  >
+  vibewrapped  ›  search  not what i asked
+
+  2026-12-11  you  opencode · atlas-api · plan the inventory feature, short
+      that's [not] [what] [i] [asked], keep it simple
+      vibewrapped show demo-00430 32
+
+  2026-12-05  you  claude-code · garden-app · make the onboarding page faster
+      that's [not] [what] [i] [asked], keep it simple
+      vibewrapped show demo-00418 24
 ```
 
-The review counts the last 180 days, so this example says 130. `vibewrapped friction` looks at the last
-90 days by default, where the same made-up history has 68 corrections about scope.
+Every result says when, in which tool and project it was said, and gives the command that opens the
+conversation at that message.
 
 <p align="center"><a href="https://vibewrapped.alt8.app"><b>Website</b></a> · <a href="https://vibewrapped.alt8.app/wrapped"><b>Your Wrapped</b></a> · <sub>Everything shown here is made-up data.</sub></p>
 
@@ -56,25 +58,25 @@ uvx vibewrapped profile              # how you write, when you work, how you ste
 uvx vibewrapped friction             # what you correct, interrupt and reject, in your own words
 ```
 
-`friction` shows what you say to your AI again and again, for all your work or one project
-(`--project my-app`). Your agent can turn it into at most five rules for one repository's `AGENTS.md`
-or `CLAUDE.md`; it adds nothing until you say yes. Finding corrections is keyword matching, so read it
-as a signal ([how it scores](#how-the-numbers-work)).
+`friction` counts what you say to your AI again and again, for all your work or one project
+(`--project my-app`), and shows where you last said it, so you can read it in the conversation. It
+counts; it does not conclude. If you want rules out of it, ask your agent: it reads the same messages
+and adds nothing to a file until you say yes. Finding corrections is keyword matching, so read it as a
+signal ([how it scores](#how-the-numbers-work)).
 
 ## Your HUMAN.md
 
 ```bash
-uvx vibewrapped human                # go through the suggestions: add, edit, skip or never again
-uvx vibewrapped human --interview    # or answer seven questions; works with no history at all
-uvx vibewrapped human --connect      # hand the file to your agents
+uvx vibewrapped human                                              # your file, and how to add to it
+uvx vibewrapped human --add "Three points at most, then ask." --section Communication
+uvx vibewrapped human --connect                                    # hand the file to your agents
 ```
 
-There are three kinds of statement, and vibewrapped keeps them apart:
+There are two kinds of statement, and vibewrapped keeps them apart:
 
-- **Observed**: a count from your history, such as "I pushed back on scope 130 times". It stays in the app.
-- **Suggested**: a guess made from an observation. Each one shows the number it was read from, and your
-  own words when it comes from something you said. It can be wrong. How you type is never read as a wish.
-- **Yours**: a line you added, in the wording you chose. Only these are in your HUMAN.md, and you see
+- **Observed**: a count from your history, such as "I pushed back on scope 130 times", with the messages
+  it was counted from. It stays in the app. vibewrapped does not turn it into a rule.
+- **Yours**: a line you wrote, in the wording you chose. Only these are in your HUMAN.md, and you see
   the change before it is saved.
 
 This is what you end up with (from made-up data):
@@ -107,8 +109,8 @@ Nothing here grants permission to act: the rules of the tool and the project com
 - **The file is yours.** Plain Markdown at `~/.config/human/HUMAN.md` (or `$HUMAN_MD`, or `[human] path`
   in the config). No markers, no statistics, no quotes from your history: it works without vibewrapped.
   Edit it by hand; vibewrapped only ever adds lines you said yes to and never rewrites yours.
-- **No permissions inferred.** Suggestions are about how to talk and work with you. What an AI may do
-  without asking is only ever written in your own words.
+- **Nothing inferred.** vibewrapped proposes no line and reads no wish into how you type. What an AI
+  may do without asking is only ever written in your own words.
 - **Coming from `profile.md`?** What you wrote under "In my own words" is carried over, word for word,
   as part of the first preview. The old file is never changed.
 
@@ -131,7 +133,7 @@ are yours:
 | **Cursor** | paste by hand | copy the file into Cursor Settings → Rules → User Rules. It won't update on its own |
 
 With the skill installed (`uvx vibewrapped skill install`), an agent can also read the file itself, and
-build it with you: "Build my HUMAN.md and interview me for the rest."
+help you add to it: "Help me turn what I keep repeating into a line in my HUMAN.md."
 
 A tool that runs in the cloud sends your HUMAN.md to its provider with your conversation, like any
 other instruction you give it. How closely a tool follows the file depends on the tool and the model;
@@ -141,8 +143,8 @@ vibewrapped does not measure that yet.
 
 You can. If you already know what to write and you use one tool, its own settings or memory are enough.
 vibewrapped is for finding out what to write: it shows what you keep asking for and correcting across
-all your tools, in your own words, lets you review each suggestion before it becomes a line, and leaves
-you with one file that is not tied to any tool. Copy it into a tool's own settings if you prefer.
+all your tools, in your own words, lets you read each one where you said it, and leaves you with one
+file that is not tied to any tool. Copy it into a tool's own settings if you prefer.
 
 ## And yes, there's a Wrapped
 
@@ -188,11 +190,11 @@ optional, for when you'd rather ask your agent about your own history.
 <details>
 <summary><b><code>vibewrapped profile</code></b>: how you work, as a report</summary>
 
-<img src="https://vibewrapped.alt8.app/shots/profile.svg" alt="vibewrapped profile: writing style, rhythm, steering and suggestions" width="820">
+<img src="https://vibewrapped.alt8.app/shots/profile.svg" alt="vibewrapped profile: writing style, rhythm and steering" width="820">
 
 What was observed: how you write, when you work, how many things you juggle, how you steer, and what
-changed (the last 30 days against the 30 before). It ends with the suggestions `vibewrapped human`
-lets you keep. `profile --write PATH` saves the report as Markdown.
+changed (the last 30 days against the 30 before). These are counts, not instructions.
+`profile --write PATH` saves the report as Markdown.
 
 </details>
 
@@ -203,7 +205,7 @@ lets you keep. `profile --write PATH` saves the report as Markdown.
 
 Limit hits per tool and window, how long until your next prompt (typically; it is not time spent
 waiting), whether you switched to another tool, the hours they usually land in, how full each window got on a typical day, how
-often sessions ran out of context, and API errors. Ends with a few plain rules of thumb.
+often sessions ran out of context, and API errors. Ends with what the numbers say, in a few sentences.
 
 </details>
 
@@ -215,8 +217,8 @@ often sessions ran out of context, and API errors. Ends with a few plain rules o
 `vibewrapped voice --write` saves `voice.md`, a second file for agents that draft an email, a post or
 a README in your name. It has:
 
-- do and don't lines from what you keep correcting in AI writing ("too formal", "no em dashes",
-  "shorter"), each with how many times you asked;
+- what you keep correcting in AI writing ("too formal", "no em dashes", "shorter"), each with how many
+  times you asked. It is a count, not a rule: the agent weighs it against who the text is for;
 - your habits, measured: sentence length, capitals, contractions, em dashes, exclamation marks,
   emoji, languages, greetings and sign-offs, the words you reach for, British or American spelling;
 - the AI favourites you never use ("delve", "leverage", "I hope this finds you well");
@@ -252,11 +254,11 @@ how many projects you juggle and how you prompt. It's a bit of fun, built from b
 |---|---|
 | `vibewrapped` | in a terminal, the app: a start screen, then a list on the left and what you chose beside it; ↑↓ to move, ← → to change the period, enter to go into the pane (↑↓ to scroll, esc to go back). Needs a window of 80 × 24 or larger |
 | `vibewrapped wrapped` | your story as slides, a page and video (`--video`, `--png`) |
-| `vibewrapped human` | your HUMAN.md: review suggestions, `--interview`, `--add`, `--connect`, `--show`, `--export` |
+| `vibewrapped human` | your HUMAN.md, in your own words: `--add`, `--connect`, `--show`, `--export` |
 | `vibewrapped profile` · `friction` · `limits` · `projects` | how you work, what you keep repeating, where limits stop you, where your hours go |
 | `vibewrapped voice` | how you write, for agents writing as you |
-| `vibewrapped search "rate limiting"` | full-text search over everything you and your AI ever said (`--me`, `--ai`) |
-| `vibewrapped show <session> <n>` | read a past conversation around one message |
+| `vibewrapped search "rate limiting"` | full-text search over everything you and your AI ever said (`--me`, `--ai`, `--project`, `--source`, a period); with no words, your recent conversations |
+| `vibewrapped show <session> <n>` | read a past conversation around one message (`--before`, `--after`, `--full`) |
 | `vibewrapped doctor` | which tools were found, how much of each is indexed, and what to fix |
 | `vibewrapped help` | every command, grouped; `vibewrapped help limits` for every option of one |
 | `vibewrapped sql "SELECT …"` | query the index directly (read-only) |
@@ -285,8 +287,8 @@ With the skill or the plugin installed, your agent can use your history itself:
 - "What did we decide about the auth flow last week?"
 - "Did we already try fixing this with a retry?"
 - "Why do I keep hitting my Claude limit, and what should I change?"
-- "Turn my vibewrapped friction into rules for my AGENTS.md."
-- "Build my HUMAN.md and interview me for the rest."
+- "What do I keep correcting across Claude and Codex?"
+- "Help me turn what I keep repeating into a line in my HUMAN.md."
 - "Write my standup from yesterday's sessions."
 - "Make my vibewrapped for this month and give me the images."
 
@@ -369,9 +371,8 @@ archived sessions.
   and never added up.
 - **Tokens** are counted once per model call. Cache reads usually dominate for agents; they are
   shown separately.
-- **Suggestions** for your HUMAN.md are simple, explainable rules over counts from your messages. Each
-  one shows the number it was read from, and your own words when it comes from something you said (many
-  come from a count alone). They are guesses until you add them, and none of them widens what an AI may do.
+- **Nothing is suggested.** vibewrapped counts and shows where each thing was said. It proposes no rule
+  and no line for your HUMAN.md; an agent may help you word one when you ask, and you approve the text.
 
 ## Configuration
 

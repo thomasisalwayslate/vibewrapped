@@ -31,17 +31,17 @@ HELP = [
         ("vibewrapped doctor", "which AI tools were found, and what to fix"),
     ]),
     ("Your history", [
-        ("vibewrapped search WORDS", "find what you or an AI said; --me, --ai, --project, --week, --year"),
+        ("vibewrapped search WORDS", "find what you or an AI said; --me, --ai, --project, --week"),
         ("vibewrapped search", "with no words: your recent conversations"),
-        ("vibewrapped show SESSION [SEQ]", "read a conversation where it was said; --full for long messages"),
+        ("vibewrapped show SESSION [SEQ]", "read a conversation around one message; --full for all"),
         ('vibewrapped sql "SELECT …"', "query the index directly, read-only"),
     ]),
     ("How you work", [
         ("vibewrapped profile", "how you write, when you work and how you steer, counted"),
-        ("vibewrapped friction", "what you correct, interrupt and reject, with where each was said"),
+        ("vibewrapped friction", "what you correct, interrupt and reject, and where"),
         ("vibewrapped friction --project NAME", "the same for one project"),
         ("vibewrapped voice --write", "how you write, measured, for anything written in your name"),
-        ("vibewrapped human", "your HUMAN.md: what every AI should know, in your own words"),
+        ("vibewrapped human", "your HUMAN.md: how to work with you, in your own words"),
         ("vibewrapped human --connect", "hand it to Claude Code, Codex, Cursor and others"),
     ]),
     ("Your activity", [
@@ -50,7 +50,7 @@ HELP = [
         ("vibewrapped projects", "where your hours go, per project"),
     ]),
     ("Wrapped", [
-        ("vibewrapped wrapped", "your year as slides to share; --year 2025, --video for an MP4"),
+        ("vibewrapped wrapped", "your year as slides to share; --year 2025, --video"),
         ("vibewrapped card", "the same as a card, with no project names or prompts"),
     ]),
     ("Setup", [

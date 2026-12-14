@@ -1,16 +1,16 @@
-"""vibewrapped: understand how you work with AI, and teach your AI tools how to work with you.
+"""vibewrapped: find what you and your AI tools said, read it in context, and measure how you work with them.
 
   vibewrapped                     in a terminal: the app, to pick with the arrow keys
   vibewrapped --demo              the same, on made-up data: try it before it reads your history
-  vibewrapped profile             how you work, what changed, and what an AI could do differently
-  vibewrapped friction            what you correct, interrupt and reject, failing commands
-  vibewrapped human               your HUMAN.md: keep the suggestions you agree with, in a file any AI tool can read
+  vibewrapped search [WORDS]      find anything you or an AI said; with no words, your recent conversations
+  vibewrapped show SESSION [SEQ]  read part of a past conversation, around one message
+  vibewrapped friction            what you correct, interrupt and reject, and where you said it
+  vibewrapped profile             how you work, measured, and what changed
+  vibewrapped voice [--write]     how you write, measured, for anything written in your name (--samples FOLDER)
+  vibewrapped human               your HUMAN.md: a file in your own words that any AI tool can read (--add)
   vibewrapped stats               your overview: activity, streaks, tools, models, tokens
   vibewrapped limits              where usage limits, context and errors slow you down
   vibewrapped projects            where your hours go, per project
-  vibewrapped voice [--write]     how you write, so an AI can write in your name (--samples FOLDER)
-  vibewrapped search QUERY        find anything you or an AI said
-  vibewrapped show SESSION [SEQ]  read part of a past conversation
   vibewrapped wrapped             your year as slides and video to share (--year 2025, --month, --week, --today)
   vibewrapped card                the same as a card, with no project names or text
   vibewrapped doctor              which tools were found, how much is indexed, and what to fix
@@ -127,7 +127,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--export", metavar="PATH", help="copy the file somewhere")
     p.add_argument("--dry-run", action="store_true", help="show the change without saving it")
     p.add_argument("--yes", action="store_true", help="save without asking again (you have seen the change)")
-    p = sub.add_parser("voice", parents=[common], help="how you write, so an AI can write in your name")
+    p = sub.add_parser("voice", parents=[common], help="how you write, measured, for anything written in your name")
     p.add_argument("--write", nargs="?", const="", metavar="PATH",
                    help="save it as markdown (default ~/.local/share/vibewrapped/voice.md)")
     p.add_argument("--samples", type=Path, metavar="FOLDER",
@@ -257,7 +257,8 @@ def _default_voice(args) -> Path:
 
 
 # Raised when a key of --json output is renamed or removed; new keys don't raise it.
-# 2: `profile` lost `adaptations` and `questions`, `friction` lost `rule_candidates` (nothing suggests rules now).
+# 2: `profile` lost `adaptations` and `questions`, `friction` lost `rule_candidates`, `voice` lost `rules` and its
+#    `feedback` items `short` and `rule` (nothing suggests rules now).
 JSON_SCHEMA = 2
 
 
