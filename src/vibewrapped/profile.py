@@ -1,9 +1,9 @@
-"""A working-style profile: how you write to AI, when you work, how you steer it, and what an AI
-could do differently to suit you.
+"""A working-style profile: how you write to AI, when you work and how you steer it, as measurements.
 
-Everything here is computed from your own messages with simple, explainable rules: no model is
-called and nothing leaves your machine. The profile describes behaviour, never labels: what your
-brain is like is yours to write in the "In my own words" section, which a rewrite keeps.
+Everything here is counted from your own messages with simple, explainable rules: no model is called and
+nothing leaves your machine. The profile describes behaviour and stops there: it draws no conclusion about
+what you want and suggests no rule. What it means is for you to say, or for an agent to work out with you
+from the messages themselves.
 """
 
 from __future__ import annotations
@@ -167,105 +167,6 @@ def signals(sc: insights.Scope) -> dict:
     }
 
 
-def adaptations(sig: dict) -> list[dict]:
-    """Suggestions for how an AI could work with this person: guesses, each with the number it was read from.
-
-    A suggestion is not a fact about the person. It needs a pattern in what they ask for or correct; how they
-    type (lowercase, short, fast) is reported as an observation and never turned into a wish about replies.
-
-    Each has a stable `id`, the HUMAN.md `section` it belongs in, and the friction `theme` it came from, if any.
-    None of them gives an AI more authority: what an AI may do without asking is never inferred from behaviour
-    (see `questions`).
-    """
-    if not sig.get("enough_data"):
-        return []
-    w, r, j, st = sig["writing"], sig["rhythm"], sig["juggling"], sig["steering"]
-    out: list[dict] = []
-    talk, work = "Communication", "Working style"
-
-    def add(id_: str, section: str, short: str, rule: str, why: str, theme: str | None = None):
-        out.append({"id": id_, "section": section, "short": short, "rule": rule, "why": why, "theme": theme})
-
-    themes = {t["theme"]: t["count"] for t in st["top_themes"]}
-    if w["median_words"] <= 15 and st["confirm_share"] >= 0.08:
-        add("questions.short", talk, "Ask one short question, with options.",
-            "When you need me, ask one short question with the options spelled out.",
-            f"half my prompts are under {w['median_words']:.0f} words and {st['confirm_share']:.0%} are a quick yes/go")
-    if st["explain_share"] >= 0.06:
-        add("explain.why", talk, "Explain the why in plain words.",
-            "Explain the why in plain words, and define a technical term the first time it comes up.",
-            f"{st['explain_share']:.0%} of my prompts ask what something is or why")
-    if j["switch_rate"] >= 0.2 or j["median_projects_per_day"] >= 3:
-        add("status.first-line", talk, "Open with where the task stands.",
-            "I run several sessions at once. Start a reply with one line on where this task stands, and end with "
-            "the single next step.",
-            f"I switch session in {j['switch_rate']:.0%} of back-to-back prompts and touch "
-            f"~{j['median_projects_per_day']:.0f} projects a day")
-    if w["multi_ask_share"] >= 0.2:
-        add("asks.in-order", talk, "Answer each ask, in order.",
-            "My messages often bundle several asks. Answer each one in order, and say which you skipped and why.",
-            f"{w['multi_ask_share']:.0%} of my prompts contain more than one ask")
-    if w["long_share"] >= 0.1:
-        add("brief.restate", talk, "Restate my brief in one line.",
-            "When I write a long brief, read all of it and restate the goal in one line before you start.",
-            f"{w['long_share']:.0%} of my prompts are 100+ words")
-    if themes.get("scope & overbuilding", 0) >= 3:
-        add("scope.no-extras", work, "Do what I asked, no more.", "Do what I asked and no more. Propose extras instead of building them.",
-            f"I pushed back on scope {themes['scope & overbuilding']} times", "scope & overbuilding")
-    if themes.get("testing & verifying", 0) >= 3:
-        add("verify.before-done", work, "Check your work before “done”.",
-            "Check your own work (tests, run it, look at it) before telling me it's done, and say what you checked.",
-            f"I pushed back on unverified work {themes['testing & verifying']} times", "testing & verifying")
-    if themes.get("wording & tone", 0) >= 3:
-        add("wording.plain", talk, "Plain words over jargon.", "Keep wording short and simple; plain words over jargon.",
-            f"I corrected wording or tone {themes['wording & tone']} times", "wording & tone")
-    if st["interrupts_per_session"] >= 0.3:
-        add("plan.first", work, "Say the plan before big work.",
-            "Before long or risky work, say your plan in one line so I can redirect early.",
-            f"I stop about {st['interrupts_per_session']:.1f} turns per session")
-    if r["long_session_share"] >= 0.15:
-        add("sessions.recap", work, "Recap decisions in long sessions.",
-            "In long sessions, recap the decisions made so far every so often, and suggest a fresh session when "
-            "the context gets long.", f"{r['long_session_share']:.0%} of my sessions run over 3 hours")
-    return out
-
-
-def with_evidence(rules: list[dict], friction: dict) -> list[dict]:
-    """The same suggestions, each with up to three recent things the person typed that led to it. Evidence is
-    shown when a suggestion is reviewed; it is never written into a file an AI reads."""
-    examples = {t["theme"]: t["examples"] for t in friction.get("themes", [])}
-    out = [{**r, "evidence": examples.get(r.get("theme") or "", [])[:3]} for r in rules]
-    return sorted(out, key=lambda r: not r["evidence"])  # what you said yourself comes before what was counted
-
-
-def suggestions(scope) -> tuple[list[dict], list[dict]]:
-    """Everything a review needs from one history: the suggestions with what each was read from, and the questions
-    only the person can answer. No terminal in it, so the command line, an agent and any later app ask the same way."""
-    sig = signals(scope)
-    period = str(scope.year) if scope.year else "all your history" if scope.days is None else f"the last {scope.days} days"
-    rules = with_evidence(adaptations(sig), insights.friction(scope))
-    return [{**r, "period": period} for r in rules], questions(sig)  # a count means little without its period
-
-
-def questions(sig: dict) -> list[dict]:
-    """What the history hints at but only the person can decide: how much an AI may do on its own.
-    These are never turned into instructions. The answer, in the person's own words, goes under `section`."""
-    if not sig.get("enough_data"):
-        return []
-    st = sig["steering"]
-    themes = {t["theme"]: t["count"] for t in st["top_themes"]}
-    out = []
-    if st["confirm_share"] >= 0.08:
-        out.append({"id": "autonomy.routine", "section": "Autonomy",
-                    "observed": f"{st['confirm_share']:.0%} of my prompts are a quick yes or go-ahead",
-                    "question": "Which routine decisions may an AI make without asking you first?"})
-    if themes.get("asking vs doing", 0) >= 3:
-        out.append({"id": "autonomy.approval", "section": "Autonomy", "theme": "asking vs doing",
-                    "observed": f"I corrected when to ask and when to act {themes['asking vs doing']} times",
-                    "question": "What always needs your OK, and what should an AI stop asking about?"})
-    return out
-
-
 # What moved since the month before: (where in signals, how to say it, kind). Shares compare in points,
 # counts and minutes in their own unit; only clear changes are reported.
 TRENDS = [
@@ -340,7 +241,9 @@ def _lengths(w: dict) -> str:
     return line + (f", and {_pct(long)} are 100+ words." if long >= 0.005 else ", and almost none run past 100 words.")
 
 
-def markdown(sig: dict, rules: list[dict], own_words: str | None = None, voice_path: str = "voice.md") -> str:
+def markdown(sig: dict, own_words: str | None = None, voice_path: str = "voice.md") -> str:
+    """The measurements as a file. Nothing in it is an instruction: what an AI should do with them is yours to
+    write, in "In my own words" here or in your HUMAN.md."""
     if not sig.get("enough_data"):
         return "# How I work with AI\n\nNot enough history yet (needs ~20 prompts).\n"
     w, r, j, st = sig["writing"], sig["rhythm"], sig["juggling"], sig["steering"]
@@ -354,11 +257,7 @@ def markdown(sig: dict, rules: list[dict], own_words: str | None = None, voice_p
         f"_Generated by vibewrapped on {date.today().isoformat()} from {sig['prompts']:,} of my prompts across "
         f"{sig['sessions']:,} sessions ({period['start'] or 'all time'} → {period['end']}). {REWRITTEN}_",
         "",
-        "## Adapt to me",
-        "",
-        *[f"- {x['rule']}" for x in rules],
-        *([] if rules else ["- (No strong patterns yet.)"]),
-        f"- When you write something that will go out in my name, follow {voice_path}.",
+        "_These are counts, not instructions. How I write to people is measured in " + voice_path + "._",
         "",
         "## How I write",
         "",

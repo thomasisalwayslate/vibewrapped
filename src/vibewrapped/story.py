@@ -10,7 +10,6 @@ import base64
 import html
 import http.server
 import json
-import re
 import shutil
 import subprocess
 import tempfile
@@ -121,7 +120,7 @@ def _th(n: int) -> str:
 
 # --- the data ----------------------------------------------------------------------------------------------------
 
-def collect(d: dict, lim: dict, fr: dict, sig: dict, rules: list[dict]) -> dict:
+def collect(d: dict, lim: dict, fr: dict, sig: dict) -> dict:
     """Everything the slides show, already reduced to shareable facts (no project names, no prompt text)."""
     p = d["period"]
     end = date.fromisoformat(p["end"])
@@ -162,9 +161,7 @@ def collect(d: dict, lim: dict, fr: dict, sig: dict, rules: list[dict]) -> dict:
                       "signature_move": (signature_move(sig) or (None,))[0],
                       "signature_fact": (signature_move(sig) or (None, None))[1],
                       "nemesis": f"the {nemesis['window']} limit" if nemesis else None,
-                      "stats": _stats(d, sig) if ok else [],
-                      "rules": [{"rule": r.get("short") or _first_sentence(r["rule"]), "why": _why(r["why"])}
-                                for r in [r for r in rules if not r.get("theme")][:3]]},
+                      "stats": _stats(d, sig) if ok else []},
     }
 
 
@@ -179,15 +176,6 @@ def _stats(d: dict, sig: dict) -> list[tuple[str, float, str]]:
         ("Brevity", 1 - min(1.0, w["median_words"] / 40), f"{w['median_words']:.0f}-word prompts"),
         ("Weekends", r["weekend_share"] / 0.4, f"{r['weekend_share']:.0%} on weekends"),
     ]
-
-
-def _first_sentence(s: str) -> str:
-    return re.split(r"(?<=[.!?])\s", s.strip(), maxsplit=1)[0]
-
-
-def _why(s: str) -> str:
-    s = re.sub(r"^because\s+", "", s.strip())
-    return s[:1].upper() + s[1:] + ("" if s.endswith(".") else ".")
 
 
 # --- drawing -----------------------------------------------------------------------------------------------------
@@ -598,16 +586,6 @@ def archetype_slide(x: dict, n: int, total: int) -> Slide:
             s.rect(cx, ty, tw, 72, s.tile, r=14)
             s.text(cx + 14, ty + 24, k, 12, fg=dim, mono=True, ls=0.5)
             s.text(cx + 14, ty + 54, v, min(24, fit_size(v, 24, tw - 28)), 800)
-    ry = ty + 108
-    if a["rules"]:
-        s.text(PAD, ry, "SUGGESTIONS FOR YOUR AI", 12, fg=dim, mono=True, ls=0.5)
-        ry += 14
-        for i, r in enumerate(a["rules"]):
-            if ry > H - 100:
-                break
-            s.text(PAD, ry + 18, f"0{i + 1}", 14, fg=SAGE, mono=True)
-            ry = s.para(PAD + 32, ry, r["rule"], 19, W - 2 * PAD - 32, 800, lh=1.25, max_lines=2)
-            ry = s.para(PAD + 32, ry - 2, r["why"], 15, W - 2 * PAD - 32, fg=dim, lh=1.3, max_lines=2) + 12
     return s
 
 
@@ -1122,11 +1100,11 @@ def share_text(x: dict) -> str:
 
 NOTE = (f'<p class="note"><b>Made-up data.</b> This is the page vibewrapped builds from your own history, on your '
         f'computer. <a href="https://{SITE}/">What is vibewrapped?</a></p>\n')
-NEXT = ("<strong>Next:</strong> the archetype slide ends with suggestions for your AI. Keep the ones you agree "
-        "with in a HUMAN.md any AI can read: <code>vibewrapped human</code>")
+NEXT = ("<strong>Next:</strong> everything here was counted from history that stays on your computer. "
+        "Find anything you or your AI said in it: <code>vibewrapped search</code>")
 NEXT_DEMO = ("<strong>Make your own:</strong> <code>uvx vibewrapped</code> reads the history your AI coding tools "
-             "already keep on your computer. Nothing is uploaded. Then <code>uvx vibewrapped human</code> turns what "
-             "it found into a HUMAN.md any AI can read.")
+             "already keep on your computer. Nothing is uploaded. It also finds anything you or your AI said: "
+             "<code>uvx vibewrapped search</code>")
 
 
 def write(x: dict, out: Path, demo: bool = False) -> dict:

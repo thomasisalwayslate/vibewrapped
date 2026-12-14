@@ -459,7 +459,7 @@ def limits(st: Style, d: dict, period: dict) -> str:
         out += section(st, "API errors")
         out += rows(st, [(e["kind"], f"{e['count']:,}") for e in d["api_errors"][:6]])
     if d["notes"]:
-        out += section(st, "What it means", "rules of thumb, not verdicts")
+        out += section(st, "In short")
         out += bullets(st, [(st.dim("•"), n, "") for n in d["notes"]])
     out += hint(st, "Next: vibewrapped friction, for what you keep correcting.")
     return done(out)
@@ -576,7 +576,7 @@ def recent(st: Style, rows_: list[dict], narrowed: str = "") -> str:
     return done(out)
 
 
-def profile(st: Style, sig: dict, rules: list[dict], changes: dict | None = None) -> str:
+def profile(st: Style, sig: dict, changes: dict | None = None) -> str:
     out = header(st, "profile", period_label(sig.get("period") or {"days": None}))
     if not sig.get("enough_data"):
         return done(out + ["  " + st.dim(f"Not enough history yet ({sig.get('prompts', 0)} prompts; needs about 20).")])
@@ -603,10 +603,8 @@ def profile(st: Style, sig: dict, rules: list[dict], changes: dict | None = None
         out += section(st, "Since last month", f"the last {n} days against the {n} before")
         out += bullets(st, [("↑" if x["direction"] == "up" else "↓",
                              x["text"], "") for x in changes["items"]])
-    out += section(st, "How an AI could adapt to you", "suggestions from your patterns, not yet instructions")
-    out += bullets(st, [(st.dim("•"), x["rule"], "because " + x["why"] if x["why"] else "")
-                        for x in rules or [{"rule": "No strong patterns yet.", "why": ""}]])
-    out += hint(st, "Next: vibewrapped human, to keep the ones you agree with in your HUMAN.md.")
+    out += hint(st, "These are counts. What they mean is yours to say: vibewrapped friction shows what you correct, "
+                    "with where each was said.")
     return done(out)
 
 

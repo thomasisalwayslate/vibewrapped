@@ -1,5 +1,5 @@
-"""The app's screens, as lines of text: a framed pane, the list on the left, the status line, the overview and
-the HUMAN.md review.
+"""The app's screens, as lines of text: a framed pane, the list on the left, the status line, the overview, search
+and the HUMAN.md screen.
 
 Each is a function from data and a size to lines of exactly that width, so console.py only reads keys and sets
 panes side by side. Nothing here reads the index, the keyboard or a file.
@@ -298,7 +298,97 @@ def overview(st: Style, d: dict, lim: dict, lim_period: dict, w: int, h: int) ->
     return out[:h]
 
 
-# ---------------------------------------------------------------- the HUMAN.md review
+# ---------------------------------------------------------------- search
+
+def _snippet(st: Style, hit: str, n: int) -> str:
+    """A match in at most n cells, the matched words standing out. \x01 and \x02 mark where a match starts and ends."""
+    out, seen, lit = [], 0, False
+    for ch in " ".join((hit or "").split()):
+        if ch == "\x01":
+            out.append(st.mark("["))
+            lit = True
+        elif ch == "\x02":
+            out.append("\x1b[0m" if st.color else "]")
+            lit = False
+        elif seen < n:
+            out.append(ch)
+            seen += 1
+        else:
+            break
+    return "".join(out) + ("\x1b[0m" if lit and st.color else "")
+
+
+def _short(text: str, n: int) -> str:
+    """One line of at most n cells, with a mark when it was cut."""
+    text = " ".join((text or "").split())
+    return text if len(text) <= n else text[:max(0, n - 1)] + "…"
+
+
+def results(st: Style, rows: list[dict], at: int, said: str, narrow: list[tuple[str, str]], note: str, w: int,
+            h: int) -> list[str]:
+    """What a search found, or your recent conversations when nothing was asked: one chosen row, the rest around
+    it. `said` is what was searched for; `narrow` is each way to narrow it, as (its key, what it is set to)."""
+    tw = w - 4
+    out = [""] if h >= 26 else []
+    out += ["  " + st.bold(_short(f"“{said}”" if said else "Recent conversations", tw)),
+            "  " + clip(st.dim(" · ").join(f"{k} {st.dim(v)}" for k, v in narrow), tw).rstrip(), ""]
+    foot = ["", *("  " + x for x in wrap(note, tw)[:3])] if note else []
+    if not rows:
+        tip = ("No matches. Try fewer words, one you remember exactly, or a wider period." if said else
+               "No conversations here. Try a wider period, or another project.")
+        return [*out, *("  " + st.dim(x) for x in wrap(tip, tw)), *foot][:h]
+    per = 4 if said else 3
+    n = max(1, (h - len(out) - len(foot)) // per)
+    top = (at // n) * n
+    for i, r in enumerate(rows[top:top + n], top):
+        on = i == at
+        bar = (st.accent("▌") if st.color else "❯") if on else " "
+        if said:
+            when = (r["timestamp"] or "")[:10]
+            where = " · ".join(x for x in (r["source"], r["project"]) if x)
+            first = f"{when}  {render.who_label(st, r)}  {st.dim(where)}"
+            out += [f" {bar}{st.bold(first) if on and not st.color else first}",
+                    "  " + st.dim(_short(r["title"], tw)),
+                    "  " + _snippet(st, r["hit"], tw), ""]
+        else:
+            when = render.local_time(r["ended_at"], "%Y-%m-%d %H:%M")
+            title = _short(r["title"] or "(no title)", max(8, tw - len(when) - 2))
+            meta = " · ".join(x for x in (r["source"], r["project"], f"{r['n_human']} from you") if x)
+            out += [f" {bar}{st.dim(when)}  {st.bold(title) if on else title}", "  " + st.dim(meta), ""]
+    return [*out[:h - len(foot)], *foot][:h]
+
+
+def conversation(st: Style, talk: dict, w: int) -> tuple[list[str], int]:
+    """Part of a conversation as lines: who said what, in order, with the message you came for marked.
+    Returns the lines and the line that message starts on."""
+    tw, ses, msgs = w - 9, talk["session"], talk["messages"]
+    out = ["  " + st.bold(_short(ses["title"] or ses["id"], w - 4)),
+           "  " + st.dim(" · ".join(x for x in (ses["source"], ses["project"], (ses["started_at"] or "")[:10]) if x)), ""]
+    if msgs and msgs[0]["seq"] > 0:
+        out += ["  " + st.dim(f"[  earlier messages ({msgs[0]['seq']} before these)"), ""]
+    at = len(out)
+    for m in msgs:
+        mine = m["seq"] == talk["seq"] and talk.get("mark", True)
+        if mine:
+            at = len(out)
+        mark = (st.accent("▸") if st.color else ">") if mine else " "
+        out.append(f" {mark}{st.dim(str(m['seq']).rjust(5))} {render.who_label(st, m)}"
+                   + st.dim("  " + render.local_time(m["timestamp"], "%d %b %H:%M")))
+        text, cap = m["text"], (6000 if mine else 1500)
+        body = text if len(text) <= cap else text[:cap]
+        for para in body.split("\n"):
+            out += ["        " + x for x in (wrap(para, tw) if para.strip() else [""])]
+        if len(text) > cap:
+            out.append("        " + st.dim(f"… {len(text) - cap:,} more characters: vibewrapped show {ses['id']} {m['seq']} --full"))
+        out.append("")
+    if msgs and msgs[-1]["seq"] < talk["last_seq"]:
+        out.append("  " + st.dim(f"]  later messages ({talk['last_seq'] - msgs[-1]['seq']} after these)"))
+    if not msgs:
+        out.append("  " + st.dim("Nothing to read here."))
+    return out, at
+
+
+# ---------------------------------------------------------------- the HUMAN.md screen
 
 def _chips(st: Style, items: list[tuple[str, str, int, int]]) -> str:
     return "   ".join((st.on(ground, code, f" {k} ", bold=True) if st.color else f"[{k}]") + f" {what}"
@@ -310,77 +400,38 @@ def _block(st: Style, lines: list[str], w: int, ground: int = ACCENT, code: int 
     return [" " + (st.on(ground, code, ("  " + x).ljust(w - 2), bold=True) if st.color else "  " + x) for x in ["", *lines, ""]]
 
 
-def review(st: Style, rv, w: int, h: int, beside: bool) -> list[str]:
-    """One suggestion at a time: what was seen, the line it would add, and the four answers. `beside` says the
-    file is shown in a pane of its own; without it, the lines about to be saved are listed here."""
+def human_pane(st: Style, rv, w: int, h: int, beside: bool) -> list[str]:
+    """The HUMAN.md screen: the file is yours, so this only offers to add a line you type. `beside` says the file
+    is shown in a pane of its own; without it, the lines about to be saved are listed here."""
     tw = w - 4
     out = [""] if h >= 26 else []
-    cards, at = rv.cards, rv.at
-    marks = []
-    for i in range(len(cards)):
-        what = rv.answers.get(i, ("", ""))[0]
-        if i == at:
-            marks.append(st.accent("■") if st.color else "◆")
-        elif what == "add":
-            marks.append(st.fg(SKY, "■"))
-        else:
-            marks.append(st.fg(MUTED, "▪") if what else st.fg(FAINT, "□"))
-    added = sum(1 for a in rv.answers.values() if a[0] == "add")
-    if cards:
-        out += ["  " + " ".join(marks) + "   " + st.dim(f"{added} added"), ""]
+    out += ["  " + st.bold(x) if i == 0 else "  " + st.dim(x) for i, x in enumerate(
+        wrap("Every line in this file is yours. Nothing is written for you, and nothing is added without a save.", tw))]
+    out += ["", "  " + _chips(st, [("a", "add a line", SKY, 16)]) + st.dim("  in your own words")]
+    if rv.lines:
+        out.append("  " + _chips(st, [("u", "undo", 239, 255)]) + st.dim("  take back the last one"))
+    out += ["  " + _chips(st, [("w", "save", BLUE, 16)]),
+            "  " + _chips(st, [("c", "connect", st.sel, st.ink)]) + st.dim("  hand the file to your agents"), ""]
     ready = rv.ready()
     if rv.note:
-        foot = ["  " + x for x in wrap(rv.note, tw)]
+        out += ["  " + x for x in wrap(rv.note, tw)]
     elif ready:
-        foot = ["  " + st.fg(SKY, f"{len(ready)} line{'s' if len(ready) != 1 else ''} ready.") + st.dim(" w saves.")]
+        out += ["  " + st.fg(SKY, f"{len(ready)} line{'s' if len(ready) != 1 else ''} ready.") + st.dim(" w saves.")]
     else:
-        foot = ["  " + st.dim("Nothing is saved until you press w.")]
-    if at >= len(cards):  # past the last card, or there was none
-        if cards:
-            out += ["  " + st.bold("That was the last one."), "  " + st.dim("↑ goes back to change an answer."), ""]
-        else:
-            out += ["  " + st.bold("Nothing new to suggest."), ""]
-        out += [*foot, "",
-                "  " + _chips(st, [("i", "answer a few questions", st.sel, st.ink)]),
-                "  " + _chips(st, [("c", "hand the file to your agents", st.sel, st.ink)])]
-        return out[:h]
-    card, answer = cards[at], rv.answers.get(at)
-    if card["kind"] == "suggestion":
-        quotes = card.get("evidence", [])[:3 if h >= 26 else 2]
-        if quotes:
-            out.append("  " + st.bold(st.accent("YOU SAID")))
-            for q in quotes:
-                out += ["  " + st.accent("▌") + " " + x for x in wrap(f"“{q}”", tw - 2)]
-            out.append("")
-        seen = card["why"][:1].upper() + card["why"][1:] + (f", in {card['period']}" if card.get("period") else "") + "."
-        out += ["  " + st.dim(x) for x in wrap(seen, tw)] + [""]
-        head, text = f"SUGGESTED · {card['section']}", card["rule"]
-        keys = [("a", "add", SKY, 16), ("e", "edit", BLUE, 16), ("s", "skip", 239, 255), ("n", "never", ACCENT, 16)]
-    else:
-        out += ["  " + st.dim(x) for x in wrap("Seen in your history: " + card["observed"] + ".", tw)] + [""]
-        head, text = f"ONLY YOU CAN ANSWER · {card['section']}", card["question"]
-        keys = [("e", "answer", BLUE, 16), ("s", "skip", 239, 255)]
-    if answer and answer[0] == "add":
-        out += _block(st, [("IN YOUR FILE" if not ready and rv.saved is not None else "ADDED") + f" · {card['section']}",
-                           *wrap(answer[1], tw - 2)], w, NAVY, PAPER)
-    elif answer:
-        out += ["  " + st.bold("Skipped for now." if answer[0] == "skip" else "Never again."),
-                *("  " + st.dim(x) for x in wrap(text, tw))]
-    else:
-        out += _block(st, [head, *wrap(text, tw - 2)], w)
-    out += ["", "  " + _chips(st, keys), "", *foot]
+        out += ["  " + st.dim("Nothing is saved until you press w.")]
     if not beside and ready:
         out += ["", ends("  " + st.bold(st.fg(FAINT, "ADDS TO HUMAN.md")), st.dim("p shows the file") + "  ", w)]
         for line in ready[-3:]:
             for x in wrap("- " + line, tw - 2):
                 out.append(" " + (st.on(NAVY, SKY, "+", bold=True) + st.on(NAVY, PAPER, (" " + x).ljust(w - 3))
                                   if st.color else "+ " + x))
-    nxt = [c for i, c in enumerate(cards) if i > at and i not in rv.answers][:3]
-    if nxt and h - len(out) >= len(nxt) + 2:
-        out += ["", "  " + st.bold(st.fg(FAINT, "UP NEXT"))]
-        for c in nxt:
-            text = c.get("rule") or c["question"]
-            out.append("  " + st.fg(FAINT, "○ ") + st.dim(text if len(text) <= tw - 2 else text[:tw - 3] + "…"))
+    if h - len(out) >= len(human.SECTIONS) + 3:
+        out += ["", "  " + st.bold(st.fg(FAINT, "SECTIONS"))]
+        out += ["  " + st.fg(FAINT, f"{n} ") + st.dim(name) for n, name in enumerate(human.SECTIONS, 1)]
+    if h - len(out) >= 5:
+        out += ["", "  " + st.bold(st.fg(FAINT, "FIND WHAT TO WRITE")),
+                "  " + st.dim("Search    what you said, in your own words"),
+                "  " + st.dim("Friction  what you keep correcting")]
     return out[:h]
 
 

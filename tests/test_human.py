@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from vibewrapped import cli, human, human_ui, insights, profile
-from vibewrapped.demo import DEMO_END, demo_results
+from vibewrapped import cli, human, human_ui, profile
+from vibewrapped.demo import demo_results
 from vibewrapped.index import build
 
 MINE = """# HUMAN.md
@@ -69,29 +69,14 @@ class File(unittest.TestCase):
                 human.save(path, now, now.replace("- Be direct.\n", ""))  # never removes a line
 
     def test_your_own_words_come_along_from_profile_md(self):
-        old = profile.markdown({"enough_data": False}, [])  # too short to carry anything
+        old = profile.markdown({"enough_data": False})  # too short to carry anything
         self.assertEqual(human.migrate(old), [])
         own = "- What helps me focus: one task at a time\n- What derails me:\n- Never do this: guess\nplain line of mine"
         text = f"# How I work with AI\n\n## Adapt to me\n\n- A generated rule.\n\n{profile.OWN_WORDS_START}\n{own}\n{profile.OWN_WORDS_END}\n"
         lines = human.migrate(text)
         self.assertEqual(lines, [("In my own words", "What helps me focus: one task at a time"),
                                  ("In my own words", "Never do this: guess"), ("In my own words", "plain line of mine")])
-        self.assertNotIn("A generated rule.", human.add_all("", lines))  # generated rules are suggested again, not copied
-
-    def test_pending_and_state(self):
-        sugg = [{"id": "a", "section": "Communication", "rule": "Explain the why.", "why": "x"},
-                {"id": "b", "section": "Working style", "rule": "Say the plan first.", "why": "x"},
-                {"id": "c", "section": "Feedback", "rule": "Be direct.", "why": "x"},
-                {"id": "d", "section": "Autonomy", "rule": "Decide things yourself.", "why": "x"}]
-        state = human.mark({"schema": 1, "items": {}}, ["b"], "dismissed")
-        text = human.add("", "Communication", "explain the why")
-        self.assertEqual([s["id"] for s in human.pending(sugg, state, text)], ["c"])  # in the file, dismissed, not allowed
-        with tempfile.TemporaryDirectory() as tmp:
-            f = Path(tmp) / "s.json"
-            human.save_state(f, state)
-            self.assertEqual(human.load_state(f)["items"]["b"]["status"], "dismissed")
-            f.write_text("not json")
-            self.assertEqual(human.load_state(f)["items"], {})
+        self.assertNotIn("A generated rule.", human.add_all("", lines))  # a rule an older version generated is not yours: it is not copied
 
     def test_connections_say_what_is_manual(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -137,65 +122,60 @@ class Command(unittest.TestCase):
             cli.main([*argv, "--db", str(self.db), "--no-refresh", "--no-color", "--all"])
         return buf.getvalue()
 
-    def test_suggestions_never_widen_what_an_ai_may_do(self):
-        con = insights.open_db(self.db)
-        try:
-            sig = profile.signals(insights.Scope(con, days=365, today=DEMO_END))
-        finally:
-            con.close()
-        rules = profile.adaptations(sig)
-        self.assertGreaterEqual(len(rules), 5)
-        self.assertEqual(len({r["id"] for r in rules}), len(rules))
-        for r in rules:
-            self.assertIn(r["section"], human.SUGGESTED, r["id"])
-            for phrase in ("decisions yourself", "don't re-ask", "without asking", "keep going", "go ahead"):
-                self.assertNotIn(phrase, r["rule"].lower(), r["id"])
-        asks = profile.questions(sig)
-        self.assertTrue(asks and all(q["section"] == "Autonomy" and q["question"].endswith("?") for q in asks))
+    def test_nothing_is_written_for_you(self):
+        """No command suggests a line, and the flags that used to accept one say what to do instead."""
+        info = json.loads(self.run_cli("human", "--json"))
+        self.assertEqual(set(info), {"schema_version", "path", "exists", "sections", "carried_from_profile"})
+        for old in (["--accept", "scope.no-extras"], ["--dismiss", "status.first-line"], ["--interview"]):
+            with self.assertRaises(SystemExit) as stop:
+                self.run_cli("human", *old)
+            self.assertIn("--add", str(stop.exception))  # the way that replaced it
+            self.assertIn("untouched", str(stop.exception))
+        prof = json.loads(self.run_cli("profile", "--json"))
+        self.assertEqual(set(prof), {"schema_version", "signals", "changes"})
+        self.assertEqual(prof["schema_version"], 2)
+        self.assertNotIn("rule_candidates", json.loads(self.run_cli("friction", "--json")))
+        shown = self.run_cli("profile") + self.run_cli("friction") + self.run_cli("limits")
+        for advice in ("could adapt", "Suggested", "suggestion", "fits better", "bigger plan", "paying off"):
+            self.assertNotIn(advice, shown)
 
     def test_the_whole_journey(self):
         old = Path(os.environ["XDG_DATA_HOME"]) / "vibewrapped" / "profile.md"
         old.parent.mkdir(parents=True, exist_ok=True)
         old.write_text(f"# How I work with AI\n\n{profile.OWN_WORDS_START}\n- What derails me: long preambles\n{profile.OWN_WORDS_END}\n")
+        state = old.parent / "suggestions.json"  # what 0.4 remembered: no longer read, never removed
+        state.write_text('{"schema": 1, "items": {"scope.no-extras": {"status": "accepted"}}}')
         self.assertEqual(self.run_cli("human", "--path").strip(), str(self.human))
         info = json.loads(self.run_cli("human", "--json"))
-        self.assertEqual((info["schema_version"], info["exists"]), (1, False))
+        self.assertEqual((info["schema_version"], info["exists"]), (2, False))
         self.assertEqual(info["carried_from_profile"], ["What derails me: long preambles"])
-        ids = [p["id"] for p in info["pending"]]
-        self.assertIn("scope.no-extras", ids)
-        self.assertNotIn("replies.plain", ids)  # typing in lowercase says nothing about the replies someone wants
-        self.assertTrue(next(p for p in info["pending"] if p["id"] == "scope.no-extras")["evidence"])
-        self.assertEqual({p["period"] for p in info["pending"]}, {"all your history"})  # a count names its period; this runs with --all
-        self.assertTrue(info["questions"])
+        said = self.run_cli("human")
+        self.assertIn("No file yet", said)
+        self.assertIn("vibewrapped human --add", said)
 
-        shown = self.run_cli("human", "--accept", "scope.no-extras", "--dry-run")
+        shown = self.run_cli("human", "--add", "Do what I asked and no more.", "--section", "Working style", "--dry-run")
         self.assertIn("+ - Do what I asked and no more.", shown)
         self.assertIn("+ - What derails me: long preambles", shown)  # the migration is part of the preview
         self.assertFalse(self.human.exists())
 
-        self.run_cli("human", "--accept", "scope.no-extras", "--dismiss", "status.first-line")
+        self.run_cli("human", "--add", "Do what I asked and no more.", "--section", "Working style")
         text = self.human.read_text()
         self.assertIn("## Working style\n\n- Do what I asked and no more.", text)
         self.assertIn("## In my own words\n\n- What derails me: long preambles", text)
-        self.assertNotIn("44 times", text)  # no statistics or evidence in the portable file
         self.assertEqual(old.read_text().count("long preambles"), 1)  # the old profile is untouched
-        info = json.loads(self.run_cli("human", "--json"))
-        self.assertEqual((info["accepted"], info["dismissed"]), (["scope.no-extras"], ["status.first-line"]))
-        self.assertFalse({"scope.no-extras", "status.first-line"} & {p["id"] for p in info["pending"]})
+        self.assertIn("scope.no-extras", state.read_text())
 
-        self.human.write_text(text.replace("- Do what I asked and no more. Propose extras instead of building them.\n", "- my wording\n"))
+        self.human.write_text(text.replace("- Do what I asked and no more.\n", "- my wording\n"))
         out = json.loads(self.run_cli("human", "--add", "Push only when I say so.", "--section", "boundaries", "--json"))
         self.assertTrue(out["saved"])
         after = self.human.read_text()
-        self.assertIn("- my wording\n", after)  # an edit made by hand survives, and the dropped rule does not come back
+        self.assertIn("- my wording\n", after)  # an edit made by hand survives
         self.assertIn("## Boundaries\n\n- Push only when I say so.", after)
-        self.assertNotIn("scope.no-extras", [p["id"] for p in json.loads(self.run_cli("human", "--json"))["pending"]])
+        self.assertIn("my wording", self.run_cli("human"))  # the file is shown as it is
 
         with self.assertRaises(SystemExit) as e:  # one place for instructions once HUMAN.md exists
             self.run_cli("profile", "--write")
         self.assertIn("HUMAN.md", str(e.exception))
-        with self.assertRaises(SystemExit):
-            self.run_cli("human", "--accept", "no.such.id")
         copy = Path(self.tmp.name) / "copy.md"
         self.run_cli("human", "--export", str(copy))
         self.assertEqual(copy.read_text(), after)
@@ -203,26 +183,26 @@ class Command(unittest.TestCase):
             self.run_cli("human", "--export", str(copy))
         self.assertEqual(self.run_cli("human", "--show"), after)
 
-    def test_review_in_a_terminal(self):
-        answers = iter(["a", "e", "in my words", "n", "s", "q"])
-        pend = [{"id": str(i), "section": "Communication", "rule": f"Rule {i}.", "why": "why", "evidence": ["a quote"]}
-                for i in range(6)]
-        with mock.patch("builtins.input", lambda _="": next(answers)), contextlib.redirect_stdout(io.StringIO()) as out:
-            items, accepted, dismissed = human_ui._review(__import__("vibewrapped").render.Style(False), pend, [], "")
-        self.assertEqual(items, [("Communication", "Rule 0."), ("Communication", "in my words")])
-        self.assertEqual((accepted, dismissed), ({"0": "Rule 0.", "1": "in my words"}, ["2"]))
-        self.assertIn("“a quote”", out.getvalue())
+    def test_a_draft_only_adds_what_you_typed(self):
+        from vibewrapped.config import Config
 
-    def test_an_interview_alone_makes_the_file(self):
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"HUMAN_MD": str(Path(tmp) / "H.md")}):
-            answers = iter(["short bullets", "", "", "", "ask before deleting anything", "guess", ""])
-            with mock.patch("builtins.input", lambda _="": next(answers, "")), mock.patch.object(human_ui, "_tty", lambda: True), \
-                    contextlib.redirect_stdout(io.StringIO()):
-                cli.main(["human", "--interview", "--yes", "--no-color", "--db", str(Path(tmp) / "none.db"), "--no-refresh"])
-            text = (Path(tmp) / "H.md").read_text()
-            self.assertIn("## Communication\n\n- How I like information: short bullets", text)
-            self.assertIn("## Autonomy\n\n- ask before deleting anything", text)
-            self.assertIn("## Boundaries\n\n- Never: guess", text)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"HUMAN_MD": str(Path(tmp) / "H.md"),
+                                                                             "XDG_DATA_HOME": tmp}):
+            d = human_ui.Draft.open(Config(), False)
+            self.assertEqual((d.old, d.ready()), ("", []))
+            d.add("Boundaries", "  never   push without asking ")
+            d.add("Communication", "short answers")
+            d.undo()
+            self.assertEqual(d.ready(), ["never push without asking"])
+            self.assertFalse(d.path.exists())  # nothing is written before save
+            d.save()
+            self.assertEqual((d.saved, d.lines), (1, []))
+            self.assertIn("## Boundaries\n\n- never push without asking", d.path.read_text())
+            d.path.write_text(d.path.read_text() + "\nedited elsewhere\n")
+            d.add("Context", "I work in Dutch and English")
+            d.save()  # the file changed since it was read: nothing is saved, and it says so
+            self.assertIn("changed", d.note)
+            self.assertNotIn("Dutch", d.path.read_text())
 
 
 if __name__ == "__main__":

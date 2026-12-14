@@ -1,47 +1,35 @@
 """HUMAN.md: one plain Markdown file that tells any AI how to work with you.
 
-The whole file is yours. This module only ever adds lines you agreed to, after showing the change; it never
-rewrites, reorders or removes anything you wrote, and the file needs no marker, no front matter and no
-vibewrapped to stay useful. Statistics, quotes from your history and the evidence behind a suggestion stay in
-the app: they are never written here.
+The whole file is yours, and so is every line in it: this program writes none of them for you. It only ever
+adds a line you gave it, after showing the change; it never rewrites, reorders or removes anything you wrote,
+and the file needs no marker, no front matter and no vibewrapped to stay useful. Statistics and quotes from
+your history stay in the app: they are never written here.
 
-Nothing in a HUMAN.md gives an AI more authority. Suggestions are about how to talk and work with you; what an
-AI may do without asking is only ever written in your own words.
+Nothing in a HUMAN.md gives an AI more authority: the rules of the tool and the project come first.
 
-Everything here is a function from text to text (or a small JSON state), with no terminal in it, so the
-command line, an agent and any later app share the same operations.
+Everything here is a function from text to text, with no terminal in it, so the command line, an agent and
+any later app share the same operations.
 """
 
 from __future__ import annotations
 
 import difflib
-import json
 import os
 import re
-from datetime import date
 from pathlib import Path
 
 from .config import Config, data_dir, write_private
 
-SCHEMA = 1
+SCHEMA = 2  # 2: no suggestions any more, so `pending`, `questions`, `accepted` and `dismissed` left the summary
 NAME = "HUMAN.md"
 SECTIONS = ["Communication", "Working style", "Feedback", "Autonomy", "Boundaries", "Context", "In my own words"]
-SUGGESTED = {"Communication", "Working style", "Feedback"}  # the only sections a suggestion may land in
 OWN_WORDS = "In my own words"
 HEADER = (f"# {NAME}\n\nHow to work with me. I wrote or approved every line of this file.\n"
           "Nothing here grants permission to act: the rules of the tool and the project come first.\n")
-
-# Asked one at a time, each can be skipped. The answer goes in as the person wrote it.
-INTERVIEW = [
-    ("How do you like information: short bullets, step by step, big picture first, examples?", "Communication",
-     "How I like information: {}"),
-    ("What helps you focus?", "Working style", "What helps me focus: {}"),
-    ("What derails you?", "Working style", "What derails me: {}"),
-    ("How do you want feedback and disagreement from an AI?", "Feedback", "{}"),
-    ("What may an AI do without asking you, and what always needs your OK?", "Autonomy", "{}"),
-    ("What should an AI never do?", "Boundaries", "Never: {}"),
-    ("Anything else an AI should know about how you work? Only what you want to share.", OWN_WORDS, "{}"),
-]
+# What replaced the flags that reviewed built-in suggestions, for anyone (or any skill) still calling them.
+MOVED = ("vibewrapped no longer suggests lines for your HUMAN.md: what goes in it is for you to decide. "
+         "Find what you keep saying with `vibewrapped friction` and `vibewrapped search`, then add a line in your "
+         "own words: `vibewrapped human --add \"TEXT\" --section NAME`. Your file and everything in it are untouched.")
 
 
 def default_path(cfg: Config | None = None, demo: bool = False) -> Path:
@@ -167,51 +155,9 @@ def migrate(profile_text: str) -> list[tuple[str, str]]:
     return out
 
 
-# --- what was suggested, accepted and dismissed -----------------------------------------------------------------
-
-def state_path(demo: bool = False) -> Path:
-    return data_dir() / ("demo-suggestions.json" if demo else "suggestions.json")
-
-
-def load_state(path: Path) -> dict:
-    """{"schema": 1, "items": {id: {"status": "accepted" | "dismissed", "text": ..., "on": date}}}"""
-    try:
-        d = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(d, dict) and isinstance(d.get("items"), dict):
-            return d
-    except (OSError, ValueError):
-        pass
-    return {"schema": SCHEMA, "items": {}}
-
-
-def mark(state: dict, ids: list[str], status: str, texts: dict[str, str] | None = None) -> dict:
-    for i in ids:
-        state["items"][i] = {"status": status, "text": (texts or {}).get(i, ""), "on": date.today().isoformat()}
-    return state
-
-
-def save_state(path: Path, state: dict) -> None:
-    write_private(path, json.dumps({**state, "schema": SCHEMA}, indent=2, ensure_ascii=False) + "\n")
-
-
-def pending(suggestions: list[dict], state: dict, text: str) -> list[dict]:
-    """Suggestions not yet answered: not accepted, not dismissed, and not already a line in the file.
-    Only ones for the sections a suggestion may touch."""
-    return [s for s in suggestions if s["id"] not in state["items"] and s["section"] in SUGGESTED
-            and not has_line(text, s["rule"])]
-
-
-def summary(path: Path, text: str, suggestions: list[dict], questions: list[dict], state: dict) -> dict:
-    """Everything an agent or an app needs to show the file and what could be added to it."""
-    items = state["items"]
-    return {
-        "schema_version": SCHEMA, "path": str(path), "exists": bool(text.strip()), "sections": sections(text),
-        "pending": [{"id": s["id"], "section": s["section"], "text": s["rule"], "because": s["why"],
-                     "period": s.get("period"), "evidence": s.get("evidence", [])} for s in pending(suggestions, state, text)],
-        "questions": [q for q in questions if not sections(text).get(q["section"])],
-        "accepted": sorted(i for i, v in items.items() if v["status"] == "accepted"),
-        "dismissed": sorted(i for i, v in items.items() if v["status"] == "dismissed"),
-    }
+def summary(path: Path, text: str) -> dict:
+    """Everything an agent or an app needs to show the file."""
+    return {"schema_version": SCHEMA, "path": str(path), "exists": bool(text.strip()), "sections": sections(text)}
 
 
 # --- handing it to agents ---------------------------------------------------------------------------------------

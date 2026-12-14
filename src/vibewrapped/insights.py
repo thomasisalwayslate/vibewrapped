@@ -316,29 +316,28 @@ def _peak_range(counts: list[int]) -> str | None:
 
 
 def _limit_notes(d: dict) -> list[str]:
+    """What the limit numbers say, in sentences. Facts only: what to do about them is not this program's call."""
     notes = []
     if d["hits_total"]:
         rng = _peak_range(d["hits_by_hour"])
         if rng:
-            notes.append(f"Most limit hits land between {rng}. Heavy, token-hungry work (big refactors, long "
-                         "research) fits better earlier in the window.")
+            notes.append(f"Most limit hits land between {rng}.")
         if d["switched_tools"]:
-            notes.append(f"{d['switched_tools']} of {d['hits_total']} times you switched to another tool within "
-                         "30 minutes: having a second tool set up is paying off.")
-        if d["median_minutes_until_next_prompt"] and d["median_minutes_until_next_prompt"] > 45:
-            notes.append(f"After a hit your next prompt usually came ~{d['median_minutes_until_next_prompt']} min later. If you wanted to "
-                         "keep working then, queue small, cheap tasks (reviews, docs, planning) or a local model.")
+            notes.append(f"{d['switched_tools']} of {d['hits_total']} times your next prompt was in another tool "
+                         "within 30 minutes.")
+        if d["median_minutes_until_next_prompt"]:
+            notes.append(f"After a hit, your next prompt typically came about {d['median_minutes_until_next_prompt']} "
+                         "minutes later. That gap can hold a meal, sleep or other work.")
     for wdw in d["windows"]:
         if wdw["days_over_90"] >= 3:
-            notes.append(f"{wdw['source']} {wdw['window']} window went over 90% on {wdw['days_over_90']} of "
-                         f"{wdw['days_measured']} days: you are close to needing a bigger plan or a second provider.")
+            notes.append(f"The {wdw['source']} {wdw['window']} window went over 90% on {wdw['days_over_90']} of "
+                         f"{wdw['days_measured']} days measured.")
     c = d["context"]
     if c["sessions"] and c["compacted"] / c["sessions"] > 0.15:
-        notes.append(f"{c['compacted'] / c['sessions']:.0%} of your sessions ran out of context and were compacted "
-                     f"(at ~{c['avg_prompts_when_compacted']} prompts). Starting a fresh session per task keeps "
-                     "answers sharper.")
+        notes.append(f"{c['compacted'] / c['sessions']:.0%} of your sessions ran out of context and were compacted, "
+                     f"at about {c['avg_prompts_when_compacted']} prompts.")
     if not notes:
-        notes.append("Limits are not slowing you down in this period.")
+        notes.append("No limit hits and no full usage windows in this period.")
     return notes
 
 
@@ -459,8 +458,8 @@ def search(con: sqlite3.Connection, query: str, limit: int = 20, who: str = "all
     """Messages that match `query`, best and most recent first. `scope` narrows it to a period, tool or project.
     Each hit says where it is (`session_id`, `seq`), how it got there (`kind`) and whether the match is only in
     pasted material (`in_pasted`): words someone pasted are not words they said."""
-    fts = query if re.search(r'["*()]|\b(AND|OR|NOT|NEAR)\b', query) else " ".join(
-        f'"{t}"' for t in re.findall(r"[\w.'-]+", query))
+    plain = " ".join(f'"{t}"' for t in re.findall(r"[\w.'-]+", query))
+    fts = query if re.search(r'["*()]|\b(AND|OR|NOT|NEAR)\b', query) else plain
     if not fts.strip():
         return []
     cond, args = ["s.kind = 'main'"], [fts]
@@ -475,13 +474,19 @@ def search(con: sqlite3.Connection, query: str, limit: int = 20, who: str = "all
         w, a = scope.where("m.timestamp")
         cond.append(f"({w})")
         args.extend(a)
-    rows = con.execute(f"""
+    sql = f"""
         SELECT m.timestamp, s.source, s.project, s.title, m.author, m.session_id, m.seq, s.source_path,
                snippet(messages_fts, 0, '\x01', '\x02', '…', 18) AS hit, m.kind, m.pasted,
                CASE WHEN m.pasted > 0 THEN m.text END AS full_text
         FROM messages_fts JOIN messages m ON m.id = messages_fts.rowid JOIN sessions s ON s.id = m.session_id
         WHERE messages_fts MATCH ? AND {' AND '.join(cond)}
-        ORDER BY bm25(messages_fts) + (julianday('now') - julianday(m.timestamp)) / 60.0 LIMIT ?""", (*args, limit)).fetchall()
+        ORDER BY bm25(messages_fts) + (julianday('now') - julianday(m.timestamp)) / 60.0 LIMIT ?"""
+    try:
+        rows = con.execute(sql, (*args, limit)).fetchall()
+    except sqlite3.OperationalError:  # a stray quote or bracket is not a query: look for the words themselves
+        if not plain:
+            return []
+        rows = con.execute(sql, (plain, *args[1:], limit)).fetchall()
     words = [w.lower() for w in re.findall(r"[\w'-]{3,}", query) if w not in ("AND", "OR", "NOT", "NEAR")]
     out = []
     for r in rows:
@@ -503,6 +508,37 @@ def recent(sc: Scope, limit: int = 20) -> list[dict]:
                     FROM sessions s WHERE s.kind = 'main' AND s.n_human > 0 AND {w}
                     ORDER BY s.ended_at DESC LIMIT ?""", *a, limit)
     return [dict(r) for r in rows]
+
+
+def resolve_project(con: sqlite3.Connection, name: str) -> tuple[str | None, list[str]]:
+    """The project someone means: its exact name, or the only one that contains what they typed. Otherwise None
+    and the names they may have meant, most recently used first."""
+    if con.execute("SELECT 1 FROM sessions WHERE project = ? LIMIT 1", (name,)).fetchone():
+        return name, []
+    names = [r[0] for r in con.execute("SELECT project FROM sessions WHERE project IS NOT NULL AND kind = 'main' "
+                                       "GROUP BY project ORDER BY max(ended_at) DESC")]
+    near = [n for n in names if name.lower() in n.lower()]
+    if len(near) == 1:
+        return near[0], []
+    return None, (near or names)[:12]
+
+
+def conversation(con: sqlite3.Connection, session_id: str, seq: int, before: int = 3, after: int = 8) -> dict | None:
+    """Part of one conversation, around message `seq`, with what it takes to say where it is."""
+    meta = con.execute("SELECT id, source, project, title, started_at, source_path, n_messages FROM sessions WHERE id = ?",
+                       (session_id,)).fetchone()
+    if not meta:
+        return None
+    last = con.execute("SELECT max(seq) FROM messages WHERE session_id = ?", (session_id,)).fetchone()[0] or 0
+    return {"session": dict(meta), "seq": seq, "last_seq": last,
+            "messages": session_excerpt(con, session_id, seq, before, after)}
+
+
+def reference(session_id: str, seq: int | None, when: str | None, source: str | None, project: str | None,
+              title: str | None) -> str:
+    """One line that leads back to a message or a conversation: the command that opens it, then what it is."""
+    what = " · ".join(x for x in ((when or "")[:10], source, project, f"“{' '.join(title.split())[:60]}”" if title else "") if x)
+    return f"vibewrapped show {session_id}" + (f" {seq}" if seq is not None else "") + (f"  # {what}" if what else "")
 
 
 def find_session(con: sqlite3.Connection, session: str) -> str | None:

@@ -81,13 +81,12 @@ class Reports(unittest.TestCase):
     def test_profile(self):
         sig = profile.signals(self.sc)
         self.assertTrue(sig["enough_data"])
-        rules = profile.adaptations(sig)
-        self.assertTrue(rules)
-        self.assertTrue(all(r["rule"] and r["why"] for r in rules))
-        md = profile.markdown(sig, rules)
-        self.assertIn("## Adapt to me", md)
+        md = profile.markdown(sig)
+        self.assertNotIn("Adapt to me", md)  # the profile measures; it writes no instruction
+        self.assertIn("counts, not instructions", md)
         self.assertIn(profile.OWN_WORDS_START, md)
-        self.assertIn("will go out in my name, follow voice.md", md)
+        self.assertIn("voice.md", md)
+        self.assertFalse(hasattr(profile, "adaptations") or hasattr(profile, "questions"))
 
     def test_voice(self):
         v = voice.collect(self.sc, demo_samples(), "demo", examples=True)
@@ -202,8 +201,7 @@ class Reports(unittest.TestCase):
     def _story(self, days):
         sc = insights.Scope(self.con, days=days, today=DEMO_END)
         sig = profile.signals(sc)
-        return story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig,
-                             profile.adaptations(sig))
+        return story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig)
 
     def test_wrapped_periods(self):
         units = {1: "hour", 7: "day", 30: "day", 90: "week", 365: "month"}
@@ -221,7 +219,7 @@ class Reports(unittest.TestCase):
         past = insights.for_year(self.con, 2025, today=DEMO_END)
         self.assertEqual((past.start, past.end, past.bounded), (date(2025, 1, 1), date(2025, 12, 31), True))
         sig = profile.signals(sc)
-        x = story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig, profile.adaptations(sig))
+        x = story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig)
         self.assertEqual((x["period"]["big"], x["period"]["tag"], x["chart"]["unit"]), ("2026", "year", "month"))
         self.assertEqual(x["chart"]["bars"][0][0], "Jan")
         self.assertIn("vibewrapped wrapped --year 2026", story.slides(x)[0].svg())
@@ -310,7 +308,7 @@ class Reports(unittest.TestCase):
         self.assertEqual(x["archetype"]["signature_move"], move[0])
         self.assertIsNone(cards.signature_move({"enough_data": False}))
         card = self.run_cli("card", "--style", "character", "--year", "2026")
-        self.assertIn("how to work with me", card)
+        self.assertNotIn("how to work with me", card)  # a card counts; it gives your AI no advice
         widths = {len(line) for line in card.splitlines() if line.strip()}
         self.assertEqual(len(widths), 1, card)  # no row spills out of the box
 
@@ -319,18 +317,22 @@ class Reports(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out:
             real = Path(story.write(x, Path(out) / "a")["page"]).read_text()
             made_up = Path(story.write(x, Path(out) / "b", demo=True)["page"]).read_text()
-        self.assertIn("vibewrapped human", real)
+        self.assertIn("vibewrapped search", real)
         self.assertNotIn("Made-up data", real)
         self.assertIn("Made-up data", made_up)
         self.assertIn("A made-up", made_up)
         self.assertIn("uvx vibewrapped", made_up)
         self.assertNotIn("__", real + made_up)  # every placeholder was filled
 
-    def test_wrapped_leads_to_human_md(self):
+    def test_wrapped_ends_without_advice(self):
         with tempfile.TemporaryDirectory() as out:
             said = self.run_cli("wrapped", "--year", "2026", "--no-open", "--out", out)
+            page = (Path(out) / "index.html").read_text()
         self.assertIn("signature move", said)
-        self.assertIn("vibewrapped human", said)
+        for gone in ("how to work with me", "vibewrapped human", "suggestion"):
+            self.assertNotIn(gone, said.lower())
+        self.assertNotIn("SUGGESTIONS FOR YOUR AI", page)
+        self.assertIn("vibewrapped search", page)
 
     def test_next_steps_say_uvx_when_that_is_how_it_was_run(self):
         import vibewrapped
@@ -351,7 +353,7 @@ class Reports(unittest.TestCase):
         finally:
             vibewrapped.command.cache_clear()
         # the example page is for someone who has installed nothing
-        self.assertIn("uvx vibewrapped human", story.NEXT_DEMO)
+        self.assertIn("uvx vibewrapped search", story.NEXT_DEMO)
 
     def test_a_label_sample_is_never_written_over_and_scores_for_the_whole_history(self):
         import importlib.util
@@ -427,7 +429,7 @@ class Reports(unittest.TestCase):
             self.assertNotEqual(item["before"], item["now"])
         sizes = [i["size"] for i in moved["items"]]
         self.assertEqual(sizes, sorted(sizes, reverse=True))
-        text = render.profile(render.Style(False), profile.signals(self.sc), [], moved)
+        text = render.profile(render.Style(False), profile.signals(self.sc), moved)
         self.assertIn("Since last month", text)
         d = json.loads(self.run_cli("profile", "--json", "--all"))
         self.assertIn("changes", d)
@@ -461,16 +463,16 @@ class Reports(unittest.TestCase):
         self.assertIn("usage: vibewrapped limits", buf.getvalue())
 
     def test_menu_keys_and_commands(self):
-        self.assertEqual([g for g, _ in console.GROUPS], ["You", "Activity", "Wrapped"])
-        self.assertEqual([m[0] for m in console.MENU[:2]], ["How I work", "HUMAN.md"])  # what the app opens on
+        self.assertEqual([g for g, _ in console.GROUPS], ["History", "You", "Activity"])
+        self.assertEqual([m[0] for m in console.MENU[:2]], ["Search", "How I work"])  # what the app opens on
         self.assertEqual(console.MENU[-2][0], "Your Wrapped")  # a feature, after the rest
         s, action = console.step(console.State(), "up")
         self.assertEqual((s.sel, action), (len(console.MENU) - 1, None))  # wraps around
-        s, _ = console.step(console.State(sel=len(console.MENU) - 1), "down")
+        s, _ = console.step(console.State(sel=0), "down")
         s, _ = console.step(s, "right")
         s, _ = console.step(s, "right")
         self.assertEqual(console.argv_for(s, ["--demo"]), ["profile", "--week", "--demo"])
-        s, action = console.step(console.State(period=2), "2")  # number keys run that item
+        s, action = console.step(console.State(period=2), "5")  # number keys run that item
         self.assertEqual((console.MENU[s.sel][0], action), ("HUMAN.md", "run"))
         self.assertEqual(console.argv_for(s, []), ["human"])  # not a report: no period
         wrapped = next(i for i, m in enumerate(console.MENU) if m[0] == "Your Wrapped")
@@ -495,19 +497,19 @@ class Reports(unittest.TestCase):
         text = app.screen(100, 30)
         for want in (*brand.rows(), "┌─ vibewrapped ─", "┌─ Start ─", "Understand how you work with AI.",
                      "Teach AI how to work with you.", "Found on this computer", "■ Claude Code", "■ Codex",
-                     "only read: never changed, never sent", "anywhere.", "❯ Discover how I work, from my AI history",
-                     "Answer a few questions about how I like", "Explore with made-up data first",
+                     "only read: never changed, never sent", "anywhere.", "❯ Search what I and my AI said",
+                     "See how I work with AI, in numbers", "Explore with made-up data first",
                      f"See my {date.today().year - (date.today().month == 1)} Wrapped", "[START]  ↑↓ move · enter open"):
             self.assertIn(want, text)
         self.assertIsNone(app.pending(100, 30))  # nothing is read before you choose
         self.assertEqual([to for _, _, to in console.start_choices(found, 2026)],
-                         ["How I work", "interview", "demo", "Your Wrapped"])
+                         ["Search", "How I work", "demo", "Your Wrapped"])
         for cols, lines in ((80, 24), (100, 30), (200, 50)):
             rows = app.screen(cols, lines).split("\n")
             self.assertEqual((len(rows), {render.vlen(x) for x in rows}), (lines, {min(cols, panes.MAX_COLS)}))
         self.assertIn("needs 80 × 24", app.screen(70, 20))
-        self.assertEqual((app.press("down"), app.pick, app.press("enter")), (None, 1, "interview"))
-        self.assertEqual((app.home, app.item()[0], app.focus), (None, "HUMAN.md", "main"))
+        self.assertEqual((app.press("down"), app.pick, app.press("enter")), (None, 1, None))
+        self.assertEqual((app.home, app.item()[0], app.focus), (None, "How I work", "main"))
         app.open_start(found)
         app.press("4")  # a first run that asks for its Wrapped gets the slides
         self.assertEqual((app.item()[0], app.built, app.focus), ("Your Wrapped", True, "main"))
@@ -518,22 +520,22 @@ class Reports(unittest.TestCase):
             self.assertIn(want, text)
         self.assertNotIn("■", text)
         none = self.app()
-        none.open_start([])  # nothing of yours to read: the questions still work, and come first
+        none.open_start([])  # nothing of yours to read: made-up data shows what it does, and no questionnaire
         self.assertIn("No AI tool history on this computer yet.", none.screen(100, 30))
-        self.assertIn("❯ Answer a few questions", none.screen(100, 30))
-        self.assertEqual([to for _, _, to in console.start_choices([], 2026)], ["interview", "demo", "doctor"])
-        none.press("3")
+        self.assertIn("❯ Explore with made-up data", none.screen(100, 30))
+        self.assertEqual([to for _, _, to in console.start_choices([], 2026)], ["demo", "doctor"])
+        none.press("2")
         self.assertEqual((none.home, none.item()[0]), (None, "Doctor"))
 
         app = self.app()
         app.open_start()  # every later run: how much it knows, and the screens people open most
         text = self.settle(app, 100, 30)
-        for want in ("sessions · ", "❯ How I work", "HUMAN.md", "Overview", "Your Wrapped", "your habits with AI"):
+        for want in ("sessions · ", "❯ Search", "How I work", "Overview", "Your Wrapped", "find what you or an AI said"):
             self.assertIn(want, text)
         self.assertNotIn("only read", text)
         self.assertIn(app.badges()["Overview"][0], text)  # the numbers beside the list are here too
         app.press("down")
-        self.assertEqual((app.pick, app.item()[0]), (1, "HUMAN.md"))  # what it leads to is read while you look
+        self.assertEqual((app.pick, app.item()[0]), (1, "How I work"))  # what it leads to is read while you look
         app.press("up")
         app.press("k")
         app.press("enter")  # after the first run the pane says what enter does: no browser opens by surprise
@@ -548,7 +550,7 @@ class Reports(unittest.TestCase):
         with mock.patch.dict(os.environ, {"COLORTERM": ""}):
             text = colour.screen(100, 30)
         self.assertIn("\x1b[48;5;62;38;5;255m " + brand.rows()[0], text)  # the logo: white on a band of blue
-        self.assertIn("\x1b[48;5;202;38;5;16m  How I work", text)
+        self.assertIn("\x1b[48;5;202;38;5;16m  Search", text)
 
     def test_app_screen_fits(self):
         app = self.app()
@@ -558,7 +560,7 @@ class Reports(unittest.TestCase):
                 text = self.settle(app, cols, lines).split("\n")
                 self.assertEqual((len(text), {render.vlen(x) for x in text}), (lines, {min(cols, panes.MAX_COLS)}), label)
         text = self.settle(app, 100, 30)
-        for want in ("┌─ vibewrapped ─", " YOU ", " ACTIVITY ", " WRAPPED ", "◂ default ▸", "new │", "[CARD]", "q quit"):
+        for want in ("┌─ vibewrapped ─", " HISTORY ", " YOU ", " ACTIVITY ", "◂ default ▸", "[CARD]", "q quit"):
             self.assertIn(want, text)
         small = app.screen(79, 24)  # too small for the panes: it says so, and still fits
         self.assertIn("This window is 79 × 24.", small)
@@ -574,7 +576,7 @@ class Reports(unittest.TestCase):
         for cols, lines in ((100, 30), (80, 24)):
             text = self.settle(app, cols, lines)
             for want in ("┌─ Overview ─", "last 365 days", "Activity", "less ░ ▒ ▓ █ more", "Tools", "Your day",
-                         "Limits", "peak", "❯ Overview", "[OVERVIEW]  ↑↓ move · enter open · ←→ period"):
+                         "Limits", "peak", "❯ Overview", "[OVERVIEW]  / search · ↑↓ move · enter open · ←→ period"):
                 self.assertIn(want, text, (cols, want))
         self.assertIn("streak", self.settle(app, 100, 30))  # the larger window has room for more
         self.assertIn("Highlights", self.settle(app, 100, 44))
@@ -584,19 +586,19 @@ class Reports(unittest.TestCase):
 
     def test_app_keys(self):
         app = self.app()
-        self.assertEqual((app.focus, app.item()[0]), ("side", "How I work"))
+        self.assertEqual((app.focus, app.item()[0]), ("side", "Search"))  # it opens on your history
         self.assertIsNone(app.press("down"))
-        self.assertEqual(app.item()[0], "HUMAN.md")
-        app.press("up")
+        self.assertEqual(app.item()[0], "How I work")
         self.assertIsNone(app.press("enter"))  # into the pane: its keys now
         self.assertEqual(app.focus, "main")
         text = self.settle(app, 80, 24)
         self.assertTrue(app.more)
         self.assertIn("[HOW I WORK]  ↑↓ scroll · space page · m HUMAN.md · esc back · q quit", text)
         self.assertRegex(text, r"last 180 days · 1–21 of \d+ ─")
+        self.assertNotIn("could adapt", "\n".join(x for k in app.cache if k[0] == "view" for x in app.cache[k][0]))
         app.press("end")
         self.assertRegex(self.settle(app, 80, 24), r" · \d+–(\d+) of \1 ─")  # kept in range
-        app.press("m")  # the report leads to the file
+        app.press("m")  # a report leads to the file, where only you write
         self.assertEqual((app.focus, app.item()[0]), ("main", "HUMAN.md"))
         app.press("esc")
         self.assertEqual(app.focus, "side")
@@ -606,8 +608,6 @@ class Reports(unittest.TestCase):
         app.press("esc")
         self.assertEqual((app.over, app.focus), (None, "side"))
         self.assertEqual((app.press("/"), app.item()[0]), ("search", "Search"))  # the terminal asks what for
-        app.query, app.focus = "tests", "main"
-        self.assertIn("/ search again", self.settle(app, 100, 30))
         app.goto("Your Wrapped")
         app.focus = "side"
         self.assertIn("enter builds them", self.settle(app, 100, 30))  # nothing is built by moving through the list
@@ -615,7 +615,87 @@ class Reports(unittest.TestCase):
         self.assertEqual(app.press("q"), "quit")
         self.assertIsNone(app.press("resize"))
 
-    def test_app_review(self):
+    def test_app_search(self):
+        """The main screen: recent conversations, a search you can narrow, a match read where it was said, and a
+        reference to it that can be pasted anywhere."""
+        app = self.app()
+        copied = []
+        app.copy = lambda text: copied.append(text) or True
+        text = self.settle(app, 80, 24)
+        for want in ("┌─ Search ─", "Recent conversations", "p every project · t all time", " from you", "1 of "):
+            self.assertIn(want, text)
+        newest = app.rows()
+        self.assertEqual(newest, sorted(newest, key=lambda r: r["ended_at"], reverse=True))
+        app.press("enter")  # into the list
+        self.assertIn("[SEARCH]  / search · enter read · c copy reference · f p t narrow · esc back", self.settle(app, 80, 24))
+        app.press("down")
+        app.press("enter")  # a conversation, read from its start
+        text = self.settle(app, 80, 24)
+        self.assertIn("┌─ Conversation ─", text)
+        self.assertIn("    0 you", text)
+        self.assertIn("[SEARCH]  ↑↓ scroll · [ ] earlier · later · c copy reference · esc results", text)
+        app.press("c")
+        self.assertEqual(copied[-1].split("  # ")[0], f"vibewrapped show {newest[1]['session_id']}")
+        self.assertIn("Copied: vibewrapped show", self.settle(app, 80, 24))
+        app.press("esc")
+        self.assertIsNone(app.find.open)
+
+        app.find = console.Find(query="dependency")  # what the terminal does after asking "Search for:"
+        text = self.settle(app, 100, 30)
+        hits = app.rows()
+        self.assertTrue(hits)
+        for want in ("“dependency”", "f you and the AI · p every project · t all time", "[dependency]", " you  "):
+            self.assertIn(want, text)
+        app.press("f")  # only what you said
+        self.settle(app, 100, 30)
+        self.assertEqual({r["author"] for r in app.rows()}, {"human"})
+        self.assertIn("f only you", app.screen(100, 30))
+        app.press("f")
+        self.settle(app, 100, 30)
+        self.assertNotIn("human", {r["author"] for r in app.rows()})
+        app.press("f")
+        self.assertEqual(app.press("p"), "project")  # the terminal asks which
+        app.find.project = "atlas"  # part of a name is enough when only one project has it
+        self.settle(app, 100, 30)
+        self.assertEqual({r["project"] for r in app.rows()}, {"atlas-api"})
+        self.assertIn("p atlas-api", app.screen(100, 30))
+        everything = len(app.rows())
+        app.press("t")  # the period: today
+        app.press("t")
+        self.settle(app, 100, 30)
+        self.assertIn("t this week", app.screen(100, 30))
+        self.assertLessEqual(len(app.rows()), everything)
+        app.find.project = "no-such-project"
+        self.assertIn("No project named", self.settle(app, 100, 30))
+        app.find.project = ""
+        app.s = console.State(app.s.sel, 0)
+        self.settle(app, 100, 30)
+        hit = app.rows()[0]
+        app.press("enter")  # read it in context: the message you came for is marked, the ones around it are there
+        text = self.settle(app, 100, 30)
+        self.assertIn(f">{str(hit['seq']).rjust(5)} ", text)
+        self.assertEqual(app.find.open, (hit["session_id"], hit["seq"]))
+        shown = [k for k in app.cache if k[0] == "talk"][-1]
+        app.press("]")
+        self.settle(app, 100, 30)
+        self.assertGreater([k for k in app.cache if k[0] == "talk"][-1][4], shown[4])  # more of what came after
+        app.press("c")
+        self.assertTrue(copied[-1].startswith(f"vibewrapped show {hit['session_id']} {hit['seq']}  # "))
+        self.assertIn(hit["project"], copied[-1])
+        got = self.run_cli(*copied[-1].split("  # ")[0].split()[1:])  # the reference is a command that works
+        self.assertIn(f"{hit['seq']} ", got)
+        app.copy = lambda text: False  # no clipboard tool: the terminal is asked, and the line is shown to select
+        app.press("c")
+        self.assertEqual(app.osc, copied[-1])
+        self.assertIn("here it is: vibewrapped show", app.find.note)
+        for cols, lines in ((80, 24), (100, 30), (200, 50)):
+            rows = self.settle(app, cols, lines).split("\n")
+            self.assertEqual((len(rows), {render.vlen(x) for x in rows}), (lines, {min(cols, panes.MAX_COLS)}))
+        app.press("esc")
+        app.press("esc")
+        self.assertEqual((app.find.open, app.focus), (None, "side"))
+
+    def test_app_human(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"HUMAN_MD": str(Path(tmp) / "HUMAN.md"),
                                                                                     "XDG_DATA_HOME": tmp}):
             path = Path(tmp) / "HUMAN.md"
@@ -624,49 +704,39 @@ class Reports(unittest.TestCase):
             app.press("enter")
             text = self.settle(app, 100, 30)
             rv = app.rv
-            first = rv.cards[0]
-            self.assertEqual(first["kind"], "suggestion")
-            for want in ("┌─ Review ─", f"1 of {len(rv.cards)}", "SUGGESTED · " + first["section"], "[a] add   [e] edit",
+            for want in ("┌─ Your words ─", "Every line in this file is yours.", "[a] add a line", "7 In my own words",
                          "Nothing is saved until you press w.", "┌─ HUMAN.md ─", "No HUMAN.md yet."):
                 self.assertIn(want, text)
-            app.press("a")
-            self.assertEqual((rv.at, rv.ready()), (1, [first["rule"]]))
+            for gone in ("SUGGESTED", "Review", "YOU SAID", "never"):
+                self.assertNotIn(gone, text)  # nothing is proposed: the only lines are the ones you type
+            self.assertEqual(app.press("a"), "add")  # the terminal asks for your line and its section
+            rv.add("Boundaries", "Ask before anything that costs money.")
             wide = app.screen(100, 30)
             self.assertIn("1 line ready", wide)
-            self.assertIn("+ - " + first["rule"].split()[0], wide)  # the file as it would be saved, beside the review
+            self.assertIn("+ - Ask before", wide)  # the file as it would be saved, beside it
             self.assertIn("1 ready", wide)  # and on the list
             self.assertIn("ADDS TO HUMAN.md", app.screen(80, 24))  # no room for the file: the lines are listed
             self.assertIsNone(app.press("q"))  # lines not saved yet: say so first
             self.assertIn("not saved yet", rv.note)
-            app.press("n")
-            app.press("s")
+            rv.add("Context", "a line I change my mind about")
+            app.press("u")
+            self.assertEqual(rv.ready(), ["Ask before anything that costs money."])
             app.screen(80, 24)
             app.press("w")  # in a narrow window the first w shows the file
             self.assertTrue(app.show_file)
             self.assertFalse(path.exists())
             self.assertIn("a new file · w saves", app.screen(80, 24))
             app.press("w")
-            self.assertEqual(human.sections(path.read_text())[first["section"]], [first["rule"]])
+            self.assertEqual(human.sections(path.read_text())["Boundaries"], ["Ask before anything that costs money."])
             self.assertIn("Saved 1 line to", rv.note)
-            state = human.load_state(human.state_path())["items"]
-            self.assertEqual({v["status"] for v in state.values()}, {"accepted", "dismissed"})
-            self.assertEqual(len(state), 2)  # the skipped one comes back another day
             self.assertEqual(rv.ready(), [])
-            ask = next(i for i, c in enumerate(rv.cards) if c["kind"] == "question")
-            rv.at = ask
-            self.assertEqual(app.press("a"), "edit")  # a question has no ready line: only your own words
-            rv.answer("never")
-            self.assertEqual(rv.answers[ask][0], "skip")
-            rv.at = ask
-            rv.answer("add", "  Ask before  anything that costs money. ")
-            self.assertEqual(rv.ready(), ["Ask before anything that costs money."])
+            self.assertEqual(app.press("c"), "connect")
             before = path.read_text()
             path.write_text(before + "\n- mine\n")  # the file changed under it: nothing is written
+            rv.add("Context", "something else")
             rv.save()
             self.assertIn("changed since the preview", rv.note)
             self.assertEqual(path.read_text(), before + "\n- mine\n")
-            self.assertIsNone(app.press("q"))  # a new line since the save: asked again
-            self.assertEqual(app.press("q"), "quit")
 
     def test_orange_and_blue(self):
         """Orange is where you are and what needs you; blue is what you read; Wrapped's cards keep their own colours."""
@@ -698,10 +768,13 @@ class Reports(unittest.TestCase):
             app.goto("HUMAN.md")
             app.focus = "main"
             review = self.settle(app, 100, 30)
+            app.goto("Search")
+            app.find = console.Find(query="tests")
+            found = self.settle(app, 100, 30)
         shown = [render.overview(st, insights.overview(self.sc)), render.limits(st, lim, {"days": 365}),
-                 render.friction(st, fr, {"days": 365}), render.profile(st, profile.signals(self.sc), []),
+                 render.friction(st, fr, {"days": 365}), render.profile(st, profile.signals(self.sc)),
                  render.search(st, insights.search(self.con, "tests", limit=5), "tests"),
-                 start, overview, review]
+                 start, overview, review, found]
         for text in shown:
             codes = {int(n) for sgr in re.findall(r"\x1b\[([0-9;]*)m", text) for n in re.findall(r"[34]8;5;(\d+)", sgr)}
             self.assertLessEqual(codes, used)
@@ -711,7 +784,8 @@ class Reports(unittest.TestCase):
         self.assertNotIn("❯", overview)
         self.assertIn("\x1b[38;5;75mACTIVITY", overview)
         self.assertEqual(review.count("\x1b[48;5;202;38;5;16m"), 0)  # the keys are in the pane: the list is quiet
-        self.assertIn("\x1b[1;48;5;202;38;5;16m  SUGGESTED", review)  # the line that needs your answer
+        self.assertNotIn("SUGGESTED", review)
+        self.assertIn("\x1b[1;38;5;202m", found)  # a match stands out in orange
         dark, light = render.blues("15;0")[0], render.blues("0;15")[0]
         self.assertEqual((dark, light), ([render.NAVY, render.DEEP, render.BLUE, render.SKY], dark[::-1]))  # more is stronger
         card = cards.render("character", st, insights.overview(self.sc), lim, fr, profile.signals(self.sc))

@@ -173,9 +173,6 @@ def character(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
     for k, v, note in stats:
         rows.append(st.dim(k.ljust(11)) + bar(st, v, 12) + "  " + note)
     move = signature_move(sig)
-    from .profile import adaptations  # how to work with this person, from how their prompts are shaped and timed
-
-    rules = [x["short"] for x in adaptations(sig) if not x.get("theme")][:3]
     nemesis = max(lim["hits"], key=lambda h: h["count"]) if lim["hits"] else None
     rows += [
         "",
@@ -183,7 +180,6 @@ def character(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
         *([" " * 16 + st.dim(move[1])] if move else []),
         st.dim("nemesis         ") + (st.fg(WARN, f"the {nemesis['window']} limit ({nemesis['count']}×)")
                                      if nemesis else "none yet"),
-        *(["", st.dim("how to work with me"), *[f"{st.accent('·')} {x}" for x in rules]] if rules else []),
         "",
         st.dim(SITE),
     ]

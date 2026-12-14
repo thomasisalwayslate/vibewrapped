@@ -117,11 +117,12 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("human", parents=[common], help="your HUMAN.md: how any AI should work with you")
     p.add_argument("--show", action="store_true", help="print the file")
     p.add_argument("--path", action="store_true", help="print where the file is")
-    p.add_argument("--accept", nargs="+", metavar="ID", help="add these suggestions to the file")
-    p.add_argument("--dismiss", nargs="+", metavar="ID", help="never suggest these again")
     p.add_argument("--add", metavar="TEXT", help="add a line in your own words")
     p.add_argument("--section", metavar="NAME", help=f"where --add goes: {', '.join(human.SECTIONS)}")
-    p.add_argument("--interview", action="store_true", help="answer a few questions; works with no history at all")
+    # Removed in 0.5 with the built-in suggestions; still accepted so an older skill gets told what to use instead.
+    p.add_argument("--accept", nargs="+", metavar="ID", help=argparse.SUPPRESS)
+    p.add_argument("--dismiss", nargs="+", metavar="ID", help=argparse.SUPPRESS)
+    p.add_argument("--interview", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--connect", action="store_true", help="hand the file to your agents")
     p.add_argument("--export", metavar="PATH", help="copy the file somewhere")
     p.add_argument("--dry-run", action="store_true", help="show the change without saving it")
@@ -228,14 +229,15 @@ def _scope(args, con, view: str) -> insights.Scope:
 
 
 def _known_project(args, con):
-    """Search with a project nobody has: say so and name the ones there are, instead of "no matches"."""
-    if not args.project or con.execute("SELECT 1 FROM sessions WHERE project = ? LIMIT 1", (args.project,)).fetchone():
+    """Search in a project by its name or a part of it. A name nobody has: say so and list the ones there are,
+    instead of "no matches"."""
+    if not args.project:
         return
-    names = [r[0] for r in con.execute("SELECT project FROM sessions WHERE project IS NOT NULL AND kind = 'main' "
-                                       "GROUP BY project ORDER BY max(ended_at) DESC LIMIT 12")]
-    near = [n for n in names if args.project.lower() in n.lower()] or names
-    raise SystemExit(f"No project named {args.project!r} in your history. " +
-                     (f"Did you mean: {', '.join(near)}?" if near else "No session has a project yet."))
+    name, near = insights.resolve_project(con, args.project)
+    if name is None:
+        raise SystemExit(f"No project named {args.project!r} in your history. " +
+                         (f"Did you mean: {', '.join(near)}?" if near else "No session has a project yet."))
+    args.project = name
 
 
 def _period(sc: insights.Scope) -> dict:
@@ -254,7 +256,9 @@ def _default_voice(args) -> Path:
     return data_dir() / ("demo-voice.md" if args.demo else "voice.md")
 
 
-JSON_SCHEMA = 1  # raised when a key of --json output is renamed or removed; new keys don't raise it
+# Raised when a key of --json output is renamed or removed; new keys don't raise it.
+# 2: `profile` lost `adaptations` and `questions`, `friction` lost `rule_candidates` (nothing suggests rules now).
+JSON_SCHEMA = 2
 
 
 def _print_json(obj):
@@ -334,14 +338,7 @@ def _main(argv: list[str] | None = None):
         print("  Restart your agent, then ask it things like “what did we decide about auth last week?”")
         return
     if cmd == "human":
-        def load():
-            con = insights.open_db(_ensure_index(args, cfg))
-            try:
-                return profile.suggestions(_scope(args, con, "profile"))
-            finally:
-                con.close()
-
-        human_ui.run(args, cfg, st, load)
+        human_ui.run(args, cfg, st)
         return
     if cmd == "sources":
         ctx = make_ctx(cfg)
@@ -419,7 +416,6 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
     elif cmd == "profile":
         sc = _scope(args, con, "profile")
         sig = profile.signals(sc)
-        rules = profile.adaptations(sig)
         moved = profile.changes(sc)
         if args.write is not None:
             path = Path(args.write).expanduser() if args.write else data_dir() / "profile.md"
@@ -432,24 +428,20 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
                                  f"{path} was left as it is. To save this report somewhere, name a file: --write PATH.")
             if why := profile.refusal(path, bool(sig.get("enough_data"))):
                 raise SystemExit(why)
-            write_private(path, profile.markdown(sig, rules, profile.read_own_words(path), _short(voice_md)))
+            write_private(path, profile.markdown(sig, profile.read_own_words(path), _short(voice_md)))
             if args.json:
-                _print_json({"path": str(path), "signals": sig, "adaptations": rules,
-                             "questions": profile.questions(sig), "changes": moved})
+                _print_json({"path": str(path), "signals": sig, "changes": moved})
             else:
-                print(render.profile(st, sig, rules, moved))
+                print(render.profile(st, sig, moved))
                 print(f"  Saved to {path}. Fill in “In my own words”; it is kept when you run this again.")
-                print(st.dim(typed("  New: `vibewrapped human` keeps the suggestions you agree with in a HUMAN.md "
-                                   "that is yours to edit, and brings your own words along.")))
-                if not voice_md.exists():
-                    print(st.dim(typed("  It points agents at voice.md for anything written in your name: "
-                                       "make it with `vibewrapped voice --write`.")))
+                print(st.dim(typed("  Instructions for your agents go in your HUMAN.md, in your own words: "
+                                   "`vibewrapped human`.")))
                 print()
             return
         if args.json:
-            _print_json({"signals": sig, "adaptations": rules, "questions": profile.questions(sig), "changes": moved})
+            _print_json({"signals": sig, "changes": moved})
         else:
-            print(render.profile(st, sig, rules, moved))
+            print(render.profile(st, sig, moved))
     elif cmd == "voice":
         if args.examples and not (args.samples or args.demo):
             raise SystemExit("--examples needs --samples: examples only ever come from files you choose, "
@@ -505,8 +497,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             raise SystemExit("Nothing to wrap: no AI sessions in this period. Try a longer one (--year, --all), "
                              "or run `vibewrapped doctor` to see which tools were found.")
         sig = profile.signals(sc)
-        x = story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig,
-                          profile.adaptations(sig))
+        x = story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig)
         tag = re.sub(r"[^a-z0-9]+", "-", x["period"]["tag"].lower()).strip("-")
         out = args.out or data_dir() / "wrapped" / f"{'demo-' if args.demo else ''}{tag}-{x['period']['end']}"
         paths = story.write(x, out, demo=args.demo)
@@ -531,9 +522,6 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         if args.video:
             print(f"  Video: {st.dim(video)}" if video else
                   "  Couldn't record the video here (needs Chrome, Edge or Chromium); use “Save video” on the page.")
-        if sig.get("enough_data"):  # the recap leads into the file every AI can read
-            print(f"\n  {st.bold('Next')}  keep the lines you agree with in a HUMAN.md any AI can read:")
-            print(f"        {st.bold(typed('vibewrapped human'))}")
         print()
         if not args.no_open:
             webbrowser.open(Path(paths["page"]).as_uri())
