@@ -8,14 +8,11 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-0-9db8c9)
 [![MIT](https://img.shields.io/badge/license-MIT-f0b27e)](LICENSE)
 
-**Teach AI how to work with you.**
-vibewrapped is an open-source tool that helps you understand how you work with AI and teach your AI
-tools how to work better with you. It reads the history Claude Code, Codex, Cursor, OpenCode, Gemini CLI
-and local models already keep on your computer, shows what you keep repeating, and helps you keep what
-is true in one plain file, `HUMAN.md`, that the agents you use can read.
-
-Free, open source, and entirely local: it runs on your machine, from the logs your tools already keep.
-No account, no telemetry, no network calls, no AI.
+**Find what you said to AI.**
+vibewrapped searches your conversations with Claude Code, Codex, Cursor, OpenCode, Gemini CLI and local
+models, on your computer. It opens the exact message where something was said, shows the command that
+continues a conversation in its tool, and counts how you work. Free and open source: no account, no
+network calls, no AI.
 
 ```bash
 uvx vibewrapped
@@ -26,15 +23,16 @@ numbers, or to look around on made-up data first (`uvx vibewrapped --demo`). Nee
 [uv](https://docs.astral.sh/uv/), nothing else.
 
 ```text
-  vibewrapped  ›  search  not what i asked
+  vibewrapped  ›  search  sqlite postgres
 
-  2026-12-11  you  opencode · atlas-api · plan the inventory feature, short
-      that's [not] [what] [i] [asked], keep it simple
-      vibewrapped show demo-00430 32
+  2026-03-14  you  codex · garden-app · pick a database for offline sync
+      no [postgres]. [sqlite] on the phone, sync the diff nightly. a server we have
+      to run is the thing we're avoiding
+      vibewrapped show 7c1e0b52-9d3a-4f61-b8e2-5a0c91d4e7f3 m3fa92c01bd
 
-  2026-12-05  you  claude-code · garden-app · make the onboarding page faster
-      that's [not] [what] [i] [asked], keep it simple
-      vibewrapped show demo-00418 24
+  2026-02-27  ai   claude-code · garden-app · sketch the sync design
+      Option B keeps [Postgres] as the source of truth, with [SQLite] on the device…
+      vibewrapped show 41d9a6e0-2b7f-4c38-a1e5-c80d3f6b9a24 m81c04d7a2e
 ```
 
 Every result says when, in which tool and project it was said, and gives the command that opens the
@@ -42,14 +40,83 @@ conversation at that message.
 
 <p align="center"><a href="https://vibewrapped.alt8.app"><b>Website</b></a> · <a href="https://vibewrapped.alt8.app/wrapped"><b>Your Wrapped</b></a> · <sub>Everything shown here is made-up data.</sub></p>
 
-It works in both directions:
+## What people use it for
 
-- **What you learn.** How you really work with AI: when, for how long, on how many things at once, what
-  you ask for again and again, what you stop and what you correct.
-- **What your AI learns.** How to talk to you, what to stop doing and what to check before it says
-  done. In your words, in a file you can hand to any tool.
+1. **"What did we decide about the database?"** `vibewrapped search sqlite postgres` finds it in
+   whichever tool it was said.
+2. **"Where did I leave that?"** `vibewrapped show ID` opens the conversation and, if the tool still has
+   it, prints the command that continues it there.
+3. **"What do I keep asking AIs to change?"** `vibewrapped voice` counts it, with the messages it came
+   from.
 
-## How you work
+## Find
+
+```bash
+vibewrapped search sqlite postgres                         # everything you and your AI said
+vibewrapped search --me "not what i asked" --project my-app # only what you typed (--ai: only what it answered)
+vibewrapped search                                         # no words: your recent conversations
+```
+
+One full-text search over every conversation from every tool on your computer, kept copies included.
+Narrow it to a project (`--project`), a tool (`--source`) or a period (`--week`, `--year 2025`…). It
+matches words, not meanings: search for what you would have typed. The same search is in the app, and
+your agent can run it through the [skill](#agents-and-the-skill).
+
+### Supported tools
+
+| Tool | Reads | Notes |
+|---|---|---|
+| **Claude Code** | `~/.claude/projects`, `~/.claude/history.jsonl` | sessions, subagents, tokens, limit hits, compactions |
+| **Codex** (CLI, IDE, app) | `~/.codex/sessions`, `archived_sessions`, `state_*.sqlite` | tokens, 5-hour and weekly window readings |
+| **Cursor** | `Cursor/User/globalStorage/state.vscdb` in your app data folder | agent and chat conversations, models, tool calls; tokens when Cursor logs them |
+| **OpenCode** | `~/.local/share/opencode/opencode.db` | any provider, including **Ollama**, **LM Studio** and other local models; cost |
+| **Gemini CLI** | `~/.gemini/tmp/*/chats` | sessions, subagents, tokens (cached and thinking too), tool calls, quota errors |
+| **Ollama app** | `~/Library/Application Support/Ollama/db.sqlite` | desktop app chats (macOS) |
+| **LM Studio** | `~/.lmstudio/conversations` | experimental: the format is undocumented |
+| **Anything else** | `~/.local/share/vibewrapped/imports/*.jsonl` | a [simple JSONL format](src/vibewrapped/sources/jsonl.py) for your own scripts and tools |
+
+Using Ollama or LM Studio models through OpenCode, Codex (`--oss`) or another agent? They are
+counted through that tool, and the overview shows how much of your work ran on local models.
+
+**Wanted:** Aider, Continue, Goose, Crush, Zed. An adapter is one small file;
+see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## See
+
+### A conversation, at the message
+
+```text
+  pick a database for offline sync  codex · garden-app · 2026-03-14
+
+    11 ai   Postgres gives you sync out of the box; SQLite means writing the merge…
+ ▸  12 you  no postgres. sqlite on the phone, sync the diff nightly. a server
+            we have to run is the thing we're avoiding
+            then: rg -n "sync" src · +1 more
+    13 ai   Understood: SQLite on the device, a nightly diff, no server to run…
+
+  this message: vibewrapped show 7c1e0b52-9d3a-4f61-b8e2-5a0c91d4e7f3 m3fa92c01bd
+
+  full transcript: /Users/sam/.codex/sessions/2026/03/14/rollout-2026-03-14T10-22-07-
+  7c1e0b52-9d3a-4f61-b8e2-5a0c91d4e7f3.jsonl
+
+  to continue it in Codex:
+    cd /Users/sam/code/garden-app && codex resume 7c1e0b52-9d3a-4f61-b8e2-5a0c91d4e7f3
+```
+
+`vibewrapped show SESSION MESSAGE` takes the id a search gave, or the start of it, and the message's
+reference. It shows the message with what came before and after (`--before`, `--after`, `--full`) and a
+one-line summary of what the tools did. A reference doesn't change when the index is rebuilt, so a note,
+a commit or an agent can point straight back to it.
+
+### Pick up where you left off
+
+When Claude Code, Codex or OpenCode still has the conversation, `show` ends with the command that
+continues it there, as above. vibewrapped only prints it; you run it. It offers one only when the tool's
+own log is there, you drove the conversation (not an agent), and the folder it ran in still exists. A
+kept copy, or a conversation whose transcript Claude Code deleted, cannot be continued, and `show` says
+which it is.
+
+### How you work
 
 <img src="https://vibewrapped.alt8.app/shots/friction.svg" alt="vibewrapped friction, from made-up data: themes with your own words as examples, stopped turns, failing commands" width="820">
 
@@ -64,7 +131,64 @@ counts; it does not conclude. If you want rules out of it, ask your agent: it re
 and adds nothing to a file until you say yes. Finding corrections is keyword matching, so read it as a
 signal ([how it scores](#how-the-numbers-work)).
 
-## Your HUMAN.md
+<img src="https://vibewrapped.alt8.app/shots/profile.svg" alt="vibewrapped profile: writing style, rhythm and steering" width="820">
+
+What was observed: how you write, when you work, how many things you juggle, how you steer, and what
+changed (the last 30 days against the 30 before). These are counts, not instructions.
+`profile --write PATH` saves the report as Markdown.
+
+<img src="https://vibewrapped.alt8.app/shots/limits.svg" alt="vibewrapped limits: hits, the typical time until your next prompt, window readings, context compactions and advice" width="820">
+
+Limit hits per tool and window, how long until your next prompt (typically; it is not time spent
+waiting), whether you switched to another tool, the hours they usually land in, how full each window got on a typical day, how
+often sessions ran out of context, and API errors. Ends with what the numbers say, in a few sentences.
+
+### Voice
+
+<img src="https://vibewrapped.alt8.app/shots/voice.svg" alt="vibewrapped voice: how you write with AI and to people" width="820">
+
+`vibewrapped voice --write` saves `voice.md`, a second file for agents that draft an email, a post or
+a README in your name. It has:
+
+- what you keep correcting in AI writing ("too formal", "no em dashes", "shorter"), each with how many
+  times you asked. It is a count, not a rule: the agent weighs it against who the text is for;
+- your habits, measured: sentence length, capitals, contractions, em dashes, exclamation marks,
+  emoji, languages, greetings and sign-offs, the words you reach for, British or American spelling;
+- the AI favourites you never use ("delve", "leverage", "I hope this finds you well").
+
+Prompts show how you chat with a tool, not how you write to people, so add
+`--samples ~/Documents/writing`: plain-text or Markdown files you wrote yourself, only read and
+never stored. It never quotes your prompts; `--examples` adds a few short sentences from your samples.
+
+### How the numbers work
+
+- **Hours at the keys**: every message you typed is credited with the time since your previous
+  one (in any tool), capped at 15 minutes. Parallel sessions don't double count, and an hour
+  of letting an agent run counts only up to when you last typed.
+- **Pushback** is English keyword matching ("no,", "that's wrong", "I said", "undo that", "you
+  forgot", …). It misses some and catches false ones; treat it as a signal. On made-up prompts
+  written to trip it up, about 7 in 10 of the prompts it flags are pushback and it finds about 6 in
+  10 ([the examples](tests/pushback.tsv); `uv run scripts/pushback.py` scores them, and
+  `uv run scripts/pushback.py sample` lets you check it on your own history: it writes a new file to label
+  each time, and weighs the score back to how rare flagged prompts are in a real history). That is why pushback
+  appears in `vibewrapped friction` and never on a card or a slide. Themes count pushback only:
+  what you typed after stopping a turn is counted apart.
+- **Limit hits** come from the limit messages Claude Code and OpenCode log, and from Codex
+  windows reaching 100%. **Typically back after** is the median gap to your next typed message in any
+  tool, capped at 12 hours. That gap can hold a night's sleep or other work, so it is never called waiting
+  and never added up.
+- **Tokens** are counted once per model call. Cache reads usually dominate for agents; they are
+  shown separately.
+- **Nothing is suggested.** vibewrapped counts and shows where each thing was said. It proposes no rule
+  and no line for your HUMAN.md; an agent may help you word one when you ask, and you approve the text.
+
+## Keep
+
+Your history stays on your computer, and you decide what stays at all.
+
+### Your HUMAN.md
+
+A plain Markdown file in which you tell any AI how to work with you. You write every line.
 
 ```bash
 uvx vibewrapped human                                              # your file, and how to add to it
@@ -120,7 +244,7 @@ Nothing here grants permission to act: the rules of the tool and the project com
 | `AGENTS.md` | How should an agent work on this project? |
 | **`HUMAN.md`** | **How should an agent work with this person?** |
 
-## Bring it to your tools
+### Bring it to your tools
 
 Each tool reads instructions in its own way, and none of them does it for you.
 `uvx vibewrapped human --connect` shows what each tool on your computer needs, and says which steps
@@ -139,192 +263,12 @@ A tool that runs in the cloud sends your HUMAN.md to its provider with your conv
 other instruction you give it. How closely a tool follows the file depends on the tool and the model;
 vibewrapped does not measure that yet.
 
-### Why not just edit my settings, or use built-in memory?
+#### Why not just edit my settings, or use built-in memory?
 
 You can. If you already know what to write and you use one tool, its own settings or memory are enough.
 vibewrapped is for finding out what to write: it shows what you keep asking for and correcting across
 all your tools, in your own words, lets you read each one where you said it, and leaves you with one
 file that is not tied to any tool. Copy it into a tool's own settings if you prefer.
-
-## And yes, there's a Wrapped
-
-<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-wide.gif?v=0.5.0" alt="A year of AI coding as a story, from made-up data: hours, tools, usage limits, prompting style and archetype" width="820"></p>
-
-```bash
-uvx vibewrapped wrapped              # this year (in January, the year that just ended)
-uvx vibewrapped wrapped --year 2025  # or --month, --week, --today, --days 90, --all
-```
-
-<p align="center"><img src="https://vibewrapped.alt8.app/shots/wrapped/slide-1.svg" alt="intro slide: 2026, your year in AI, wrapped" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-2.svg" alt="hours slide: 841 hours with a monthly chart" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-4.svg" alt="limits slide: you hit the wall 31 times" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-6.svg" alt="archetype slide: the Night-Shift Orchestrator, its signature move, and how your AI should work with you" width="200"></p>
-
-Seven slides: your hours, tools, usage limits and prompting style, your archetype and its signature
-move, and a share card. It writes one SVG per slide and a page that opens in your browser, where
-**Play** runs the story, **Save video** records it (9:16, 1:1 or 16:9) and **Share** prefills a caption.
-Nothing on a slide names a project or quotes a prompt, so it's safe to post. If your tools' logs start
-after 1 January, the story says where your history begins. The archetype is a bit of fun, built from
-when you work and how you prompt; it says nothing about you as a person.
-
-`uvx vibewrapped card` prints the same thing as a card for your terminal, in six looks (`--style all`).
-[See an example](https://vibewrapped.alt8.app/wrapped/example) built from made-up data.
-
-## Install
-
-```bash
-uv tool install vibewrapped     # or: pipx install vibewrapped
-vibewrapped skill install       # optional: lets Claude Code, Codex and OpenCode use it
-```
-
-Installed, you type `vibewrapped` where this page said `uvx vibewrapped`; the rest of it is written that
-way. Python 3.12+, no dependencies. `uvx vibewrapped` keeps working without installing.
-`uvx` reuses the version it downloaded first; `uvx vibewrapped@latest` gets the newest one, and
-`uv tool upgrade vibewrapped` updates an installed copy.
-
-Not sure what's there? `vibewrapped help` lists every command, and `vibewrapped doctor` shows which
-tools it found, how much of each is indexed and what to fix.
-
-It's a plain command-line tool: **no AI, account or API key needed** to run it. The agent skill is
-optional, for when you'd rather ask your agent about your own history.
-
-## More
-
-<details>
-<summary><b><code>vibewrapped profile</code></b>: how you work, as a report</summary>
-
-<img src="https://vibewrapped.alt8.app/shots/profile.svg" alt="vibewrapped profile: writing style, rhythm and steering" width="820">
-
-What was observed: how you write, when you work, how many things you juggle, how you steer, and what
-changed (the last 30 days against the 30 before). These are counts, not instructions.
-`profile --write PATH` saves the report as Markdown.
-
-</details>
-
-<details>
-<summary><b><code>vibewrapped limits</code></b>: where usage limits stop you</summary>
-
-<img src="https://vibewrapped.alt8.app/shots/limits.svg" alt="vibewrapped limits: hits, the typical time until your next prompt, window readings, context compactions and advice" width="820">
-
-Limit hits per tool and window, how long until your next prompt (typically; it is not time spent
-waiting), whether you switched to another tool, the hours they usually land in, how full each window got on a typical day, how
-often sessions ran out of context, and API errors. Ends with what the numbers say, in a few sentences.
-
-</details>
-
-<details>
-<summary><b><code>vibewrapped voice</code></b> (optional): so an AI writes like you</summary>
-
-<img src="https://vibewrapped.alt8.app/shots/voice.svg" alt="vibewrapped voice: how you write with AI and to people" width="820">
-
-`vibewrapped voice --write` saves `voice.md`, a second file for agents that draft an email, a post or
-a README in your name. It has:
-
-- what you keep correcting in AI writing ("too formal", "no em dashes", "shorter"), each with how many
-  times you asked. It is a count, not a rule: the agent weighs it against who the text is for;
-- your habits, measured: sentence length, capitals, contractions, em dashes, exclamation marks,
-  emoji, languages, greetings and sign-offs, the words you reach for, British or American spelling;
-- the AI favourites you never use ("delve", "leverage", "I hope this finds you well").
-
-Prompts show how you chat with a tool, not how you write to people, so add
-`--samples ~/Documents/writing`: plain-text or Markdown files you wrote yourself, only read and
-never stored. It never quotes your prompts; `--examples` adds a few short sentences from your samples.
-
-</details>
-
-<details>
-<summary><b><code>vibewrapped card</code></b>: six looks for your terminal</summary>
-
-All without project names or message text. `--style wrapped` is the default; `--style all` shows every one.
-
-| `character` | `receipt` |
-|---|---|
-| <img src="https://vibewrapped.alt8.app/shots/card-character.svg" alt="character card: archetype, six stat bars, signature move, nemesis and how to work with me" width="400"> | <img src="https://vibewrapped.alt8.app/shots/card-receipt.svg" alt="receipt card: itemised totals and a barcode of your year" width="400"> |
-| **`tiles`** | **`heatmap`** |
-| <img src="https://vibewrapped.alt8.app/shots/card-tiles.svg" alt="tiles card: time, tools, limits and you" width="400"> | <img src="https://vibewrapped.alt8.app/shots/card-heatmap.svg" alt="heatmap card: a year of activity" width="400"> |
-
-Your archetype ("The Night-Shift Orchestrator", "The Daylight Deep Diver"…) comes from when you work,
-how many projects you juggle and how you prompt. It's a bit of fun, built from behaviour only.
-
-</details>
-
-<details>
-<summary><b>Every command</b></summary>
-
-| Command | |
-|---|---|
-| `vibewrapped` | in a terminal, the app: a start screen, then a list on the left and what you chose beside it; ↑↓ to move, ← → to change the period, enter to go into the pane (↑↓ to scroll, esc to go back). Needs a window of 80 × 24 or larger |
-| `vibewrapped wrapped` | your story as slides, a page and video (`--video`, `--png`) |
-| `vibewrapped human` | your HUMAN.md, in your own words: `--add`, `--connect`, `--show`, `--export` |
-| `vibewrapped profile` · `friction` · `limits` · `projects` | how you work, what you keep repeating, where limits stop you, where your hours go |
-| `vibewrapped voice` | how you write, for agents writing as you |
-| `vibewrapped search "rate limiting"` | full-text search over everything you and your AI ever said (`--me`, `--ai`, `--project`, `--source`, a period); with no words, your recent conversations |
-| `vibewrapped show <session> <message>` | read a past conversation around one message, named by the reference search gives (`--before`, `--after`, `--full`). When its tool still has it, it ends with the command that continues it there |
-| `vibewrapped keep` | keep conversations after their tool deletes them: `on`, `off`, `clear`. Off unless you turn it on |
-| `vibewrapped forget <session>` | remove a conversation for good and never read it again (`--project`, `--dry-run`, `--undo`) |
-| `vibewrapped exclude <project>` | leave a whole project out of the index and the kept copies (`--remove`) |
-| `vibewrapped doctor` | which tools were found, how far back each goes, what is kept or could not be read, and what to fix |
-| `vibewrapped help` | every command, grouped; `vibewrapped help limits` for every option of one |
-| `vibewrapped sql "SELECT …"` | query the index directly (read-only) |
-
-Every report takes `--today`, `--week`, `--month`, `--year [YYYY]`, `--days N`, `--all`, `--source codex`,
-`--project NAME` and `--json`. `--demo` runs anything on made-up data.
-
-</details>
-
-## Why I built this
-
-Working with AI kept costing me the same thing: explaining myself again. The step we'd already
-decided. Doing more than I asked. Touching files I never mentioned. Every new session started from
-zero, and every new tool too.
-
-I'm neurodivergent, and it wore me out. You don't need to be to feel it, though: anyone who works
-with AI all day gets tired of repeating themselves.
-
-So I built vibewrapped to read my own history and help me write down how I work, once, for every AI I
-use. If you know the feeling, it's for you too. *(thomasisalwayslate)*
-
-## Ask your agent
-
-With the skill or the plugin installed, your agent can use your history itself:
-
-- "What did we decide about the auth flow last week?"
-- "Did we already try fixing this with a retry?"
-- "Why do I keep hitting my Claude limit, and what should I change?"
-- "What do I keep correcting across Claude and Codex?"
-- "Help me turn what I keep repeating into a line in my HUMAN.md."
-- "Write my standup from yesterday's sessions."
-- "Make my vibewrapped for this month and give me the images."
-
-The skill is a plain [`SKILL.md`](skills/vibewrapped/SKILL.md). `vibewrapped skill install` copies it
-to `~/.claude/skills` (Claude Code, and OpenCode, which reads that folder too) and `~/.codex/skills`.
-Or add this repository as a plugin marketplace and install it as a plugin:
-
-```bash
-# Claude Code
-claude plugin marketplace add thomasisalwayslate/vibewrapped
-claude plugin install vibewrapped@vibewrapped
-
-# Codex
-codex plugin marketplace add thomasisalwayslate/vibewrapped
-codex plugin add vibewrapped@vibewrapped
-```
-
-## Supported tools
-
-| Tool | Reads | Notes |
-|---|---|---|
-| **Claude Code** | `~/.claude/projects`, `~/.claude/history.jsonl` | sessions, subagents, tokens, limit hits, compactions |
-| **Codex** (CLI, IDE, app) | `~/.codex/sessions`, `archived_sessions`, `state_*.sqlite` | tokens, 5-hour and weekly window readings |
-| **Cursor** | `Cursor/User/globalStorage/state.vscdb` in your app data folder | agent and chat conversations, models, tool calls; tokens when Cursor logs them |
-| **OpenCode** | `~/.local/share/opencode/opencode.db` | any provider, including **Ollama**, **LM Studio** and other local models; cost |
-| **Gemini CLI** | `~/.gemini/tmp/*/chats` | sessions, subagents, tokens (cached and thinking too), tool calls, quota errors |
-| **Ollama app** | `~/Library/Application Support/Ollama/db.sqlite` | desktop app chats (macOS) |
-| **LM Studio** | `~/.lmstudio/conversations` | experimental: the format is undocumented |
-| **Anything else** | `~/.local/share/vibewrapped/imports/*.jsonl` | a [simple JSONL format](src/vibewrapped/sources/jsonl.py) for your own scripts and tools |
-
-Using Ollama or LM Studio models through OpenCode, Codex (`--oss`) or another agent? They are
-counted through that tool, and the overview shows how much of your work ran on local models.
-
-**Wanted:** Aider, Continue, Goose, Crush, Zed. An adapter is one small file;
-see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Keep your history
 
@@ -356,10 +300,24 @@ marked as a kept copy. Three things to know:
   after reading your tools and telling you how many conversations exist only there, or for how many it
   cannot tell.
 
-`vibewrapped forget <session>` removes one conversation for good, and `vibewrapped exclude <project>` leaves
-a whole project out. Both show what will go and ask first.
+### Forget: what it can and can't do
 
-**Back them up.** The index is rebuilt from your logs; kept copies are not. If you rely on them, back up
+```bash
+vibewrapped forget 7c1e0b52 --dry-run   # what would go; changes nothing
+vibewrapped forget 7c1e0b52             # remove it for good (--undo ID stops forgetting one)
+vibewrapped exclude garden-app          # leave a whole project out (--remove reads it again)
+```
+
+`forget` removes a conversation from the index, search, reports and the kept copies, and it is not read
+again. `exclude` does the same for a whole project. Both show what will go and ask first.
+
+What forgetting can't do: it never changes a tool's own log (it tells you which files are left, so you
+can delete them yourself), it cannot reach your backups or anything you already shared or exported, and
+freed disk space is not wiped.
+
+### Back up your kept copies
+
+The index is rebuilt from your logs; kept copies are not. If you rely on them, back up
 two things together, with whatever you already use to back up files (there is no export command):
 
 - the folder `~/.local/share/vibewrapped/kept`: the conversations;
@@ -384,6 +342,37 @@ cron (`crontab -e`; use the path that `which vibewrapped` prints):
 A computer that is asleep at that hour skips the run; `vibewrapped doctor` shows when the index was last
 built. A scheduled run and a command you type at the same moment wait for each other.
 
+## Wrapped
+
+<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-wide.gif?v=0.5.0" alt="A year of AI coding as a story, from made-up data: hours, tools, usage limits, prompting style and archetype" width="820"></p>
+
+```bash
+uvx vibewrapped wrapped              # this year (in January, the year that just ended)
+uvx vibewrapped wrapped --year 2025  # or --month, --week, --today, --days 90, --all
+```
+
+<p align="center"><img src="https://vibewrapped.alt8.app/shots/wrapped/slide-1.svg" alt="intro slide: 2026, your year in AI, wrapped" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-2.svg" alt="hours slide: 841 hours with a monthly chart" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-4.svg" alt="limits slide: you hit the wall 31 times" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-6.svg" alt="archetype slide: the Night-Shift Orchestrator, its signature move, and how your AI should work with you" width="200"></p>
+
+Seven slides: your hours, tools, usage limits and prompting style, your archetype and its signature
+move, and a share card. It writes one SVG per slide and a page that opens in your browser, where
+**Play** runs the story, **Save video** records it (9:16, 1:1 or 16:9) and **Share** prefills a caption.
+Nothing on a slide names a project or quotes a prompt, so it's safe to post. If your tools' logs start
+after 1 January, the story says where your history begins. The archetype is a bit of fun, built from
+when you work and how you prompt; it says nothing about you as a person.
+
+`uvx vibewrapped card` prints the same thing as a card for your terminal, in six looks (`--style all`).
+None of them shows project names or message text; `--style wrapped` is the default.
+[See an example](https://vibewrapped.alt8.app/wrapped/example) built from made-up data.
+
+| `character` | `receipt` |
+|---|---|
+| <img src="https://vibewrapped.alt8.app/shots/card-character.svg" alt="character card: archetype, six stat bars, signature move, nemesis and how to work with me" width="400"> | <img src="https://vibewrapped.alt8.app/shots/card-receipt.svg" alt="receipt card: itemised totals and a barcode of your year" width="400"> |
+| **`tiles`** | **`heatmap`** |
+| <img src="https://vibewrapped.alt8.app/shots/card-tiles.svg" alt="tiles card: time, tools, limits and you" width="400"> | <img src="https://vibewrapped.alt8.app/shots/card-heatmap.svg" alt="heatmap card: a year of activity" width="400"> |
+
+Your archetype ("The Night-Shift Orchestrator", "The Daylight Deep Diver"…) comes from when you work,
+how many projects you juggle and how you prompt. It's a bit of fun, built from behaviour only.
+
 ## Privacy
 
 - Your logs are only ever **read**. The index is one SQLite file at
@@ -405,29 +394,44 @@ built. A scheduled run and a command you type at the same moment wait for each o
   are never stored, only a one-line summary of each tool call.
 - `vibewrapped card` and `vibewrapped wrapped` leave out project names and message text, so they're safe to share.
 
-## How the numbers work
+## Every command
 
-- **Hours at the keys**: every message you typed is credited with the time since your previous
-  one (in any tool), capped at 15 minutes. Parallel sessions don't double count, and an hour
-  of letting an agent run counts only up to when you last typed.
-- **Pushback** is English keyword matching ("no,", "that's wrong", "I said", "undo that", "you
-  forgot", …). It misses some and catches false ones; treat it as a signal. On made-up prompts
-  written to trip it up, about 7 in 10 of the prompts it flags are pushback and it finds about 6 in
-  10 ([the examples](tests/pushback.tsv); `uv run scripts/pushback.py` scores them, and
-  `uv run scripts/pushback.py sample` lets you check it on your own history: it writes a new file to label
-  each time, and weighs the score back to how rare flagged prompts are in a real history). That is why pushback
-  appears in `vibewrapped friction` and never on a card or a slide. Themes count pushback only:
-  what you typed after stopping a turn is counted apart.
-- **Limit hits** come from the limit messages Claude Code and OpenCode log, and from Codex
-  windows reaching 100%. **Typically back after** is the median gap to your next typed message in any
-  tool, capped at 12 hours. That gap can hold a night's sleep or other work, so it is never called waiting
-  and never added up.
-- **Tokens** are counted once per model call. Cache reads usually dominate for agents; they are
-  shown separately.
-- **Nothing is suggested.** vibewrapped counts and shows where each thing was said. It proposes no rule
-  and no line for your HUMAN.md; an agent may help you word one when you ask, and you approve the text.
+```bash
+uv tool install vibewrapped     # or: pipx install vibewrapped
+vibewrapped skill install       # optional: lets Claude Code, Codex and OpenCode use it
+```
 
-## Configuration
+Installed, you type `vibewrapped` instead of `uvx vibewrapped`. Python 3.12+, no dependencies.
+`uvx vibewrapped` keeps working without installing.
+`uvx` reuses the version it downloaded first; `uvx vibewrapped@latest` gets the newest one, and
+`uv tool upgrade vibewrapped` updates an installed copy.
+
+Not sure what's there? `vibewrapped help` lists every command, and `vibewrapped doctor` shows which
+tools it found, how much of each is indexed and what to fix.
+
+It's a plain command-line tool: **no AI, account or API key needed** to run it. The agent skill is
+optional, for when you'd rather ask your agent about your own history.
+
+| Command | |
+|---|---|
+| `vibewrapped` | in a terminal, the app: a start screen, then a list on the left and what you chose beside it; ↑↓ to move, ← → to change the period, enter to go into the pane (↑↓ to scroll, esc to go back). Needs a window of 80 × 24 or larger |
+| `vibewrapped search sqlite postgres` | full-text search over everything you and your AI ever said (`--me`, `--ai`, `--project`, `--source`, a period); with no words, your recent conversations |
+| `vibewrapped show <session> <message>` | read a past conversation around one message, named by the reference search gives (`--before`, `--after`, `--full`). When its tool still has it, it ends with the command that continues it there |
+| `vibewrapped sql "SELECT …"` | query the index directly (read-only) |
+| `vibewrapped profile` · `friction` · `limits` · `projects` | how you work, what you keep repeating, where limits stop you, where your hours go |
+| `vibewrapped voice` | how you write, for agents writing as you |
+| `vibewrapped human` | your HUMAN.md, in your own words: `--add`, `--connect`, `--show`, `--export` |
+| `vibewrapped keep` | keep conversations after their tool deletes them: `on`, `off`, `clear`. Off unless you turn it on |
+| `vibewrapped forget <session>` | remove a conversation for good and never read it again (`--project`, `--dry-run`, `--undo`) |
+| `vibewrapped exclude <project>` | leave a whole project out of the index and the kept copies (`--remove`) |
+| `vibewrapped wrapped` | your story as slides, a page and video (`--video`, `--png`) |
+| `vibewrapped doctor` | which tools were found, how far back each goes, what is kept or could not be read, and what to fix |
+| `vibewrapped help` | every command, grouped; `vibewrapped help limits` for every option of one |
+
+Every report takes `--today`, `--week`, `--month`, `--year [YYYY]`, `--days N`, `--all`, `--source codex`,
+`--project NAME` and `--json`. `--demo` runs anything on made-up data.
+
+### Configuration
 
 Optional, in `~/.config/vibewrapped/config.toml`:
 
@@ -447,7 +451,46 @@ max_age_minutes = 60                  # rebuild before a report when the index i
 path = "~/notes/HUMAN.md"             # where your HUMAN.md lives (default ~/.config/human/HUMAN.md)
 ```
 
-## Development
+## Agents and the skill
+
+With the skill or the plugin installed, your agent can use your history itself:
+
+- "What did we decide about the auth flow last week?"
+- "Did we already try fixing this with a retry?"
+- "Catch me up on where we left off in garden-app."
+- "Why do I keep hitting my Claude limit, and what should I change?"
+- "What do I keep correcting across Claude and Codex?"
+- "Help me turn what I keep repeating into a line in my HUMAN.md."
+- "Write my standup from yesterday's sessions."
+- "Make my vibewrapped for this month and give me the images."
+
+The skill is a plain [`SKILL.md`](skills/vibewrapped/SKILL.md). `vibewrapped skill install` copies it
+to `~/.claude/skills` (Claude Code, and OpenCode, which reads that folder too) and `~/.codex/skills`.
+Or add this repository as a plugin marketplace and install it as a plugin:
+
+```bash
+# Claude Code
+claude plugin marketplace add thomasisalwayslate/vibewrapped
+claude plugin install vibewrapped@vibewrapped
+
+# Codex
+codex plugin marketplace add thomasisalwayslate/vibewrapped
+codex plugin add vibewrapped@vibewrapped
+```
+
+## Why I built this
+
+Working with AI kept costing me the same thing: explaining myself again. The step we'd already
+decided. Doing more than I asked. Touching files I never mentioned. Every new session started from
+zero, and every new tool too.
+
+I'm neurodivergent, and it wore me out. You don't need to be to feel it, though: anyone who works
+with AI all day gets tired of repeating themselves.
+
+So I built vibewrapped to find what I had already said, in whichever tool I said it, and to help me
+write down how I work, once, for every AI I use. If you know the feeling, it's for you too. *(thomasisalwayslate)*
+
+## Building from source
 
 ```bash
 uv run python -m unittest discover tests
@@ -457,7 +500,7 @@ uv run scripts/screenshots.py        # regenerate the README images
 uv run scripts/brand.py              # regenerate the logo files and the plugin icon
 ```
 
-## Forks welcome
+### Forks welcome
 
 This is a personal project, so it doesn't take pull requests. It's MIT licensed: fork it, copy it and
 make it yours. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to add another tool in your fork (one

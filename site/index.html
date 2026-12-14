@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vibewrapped: teach AI how to work with you</title>
-<meta name="description" content="An open-source tool that helps you understand how you work with AI and teach your AI tools how to work better with you. It reads the history Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Ollama already keep on your computer, shows what you keep repeating, and helps you keep what is true in a HUMAN.md you own. Free, local, no account.">
+<title>vibewrapped: find what you said to AI</title>
+<meta name="description" content="Search your conversations with Claude Code, Codex, Cursor, OpenCode, Gemini CLI and local models, all at once, on your computer. Open the exact message where something was decided, and pick up where you left off. Open source, no account.">
 <link rel="canonical" href="https://vibewrapped.alt8.app/">
 <meta name="theme-color" content="#FFFFFF">
-<meta property="og:title" content="vibewrapped: teach AI how to work with you">
-<meta property="og:description" content="See how you work with AI and what you keep repeating, then keep what is true in a HUMAN.md you own. Open source, runs on your computer, no account.">
+<meta property="og:title" content="vibewrapped: find what you said to AI">
+<meta property="og:description" content="Search your conversations with every AI tool you use, on your computer. Open the exact message where something was decided, and pick up where you left off.">
 <meta property="og:image" content="https://vibewrapped.alt8.app/media/og.png?v=0.5.0">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
@@ -16,134 +16,189 @@
 <meta property="og:url" content="https://vibewrapped.alt8.app/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"%3E%3Crect width="64" height="64" rx="14.08" fill="%23000000"/%3E%3Cg shape-rendering="crispEdges"%3E%3Crect x="14.08" y="19.20" width="10.24" height="5.12" fill="%23A8C3A0"/%3E%3Crect x="39.68" y="19.20" width="10.24" height="5.12" fill="%23A8C3A0"/%3E%3Crect x="14.08" y="24.32" width="10.24" height="5.12" fill="%23A8C3A0"/%3E%3Crect x="39.68" y="24.32" width="10.24" height="5.12" fill="%23A8C3A0"/%3E%3Crect x="19.20" y="29.44" width="10.24" height="5.12" fill="%239DB8C9"/%3E%3Crect x="34.56" y="29.44" width="10.24" height="5.12" fill="%239DB8C9"/%3E%3Crect x="19.20" y="34.56" width="10.24" height="5.12" fill="%23C9B4EC"/%3E%3Crect x="34.56" y="34.56" width="10.24" height="5.12" fill="%23C9B4EC"/%3E%3Crect x="24.32" y="39.68" width="15.36" height="5.12" fill="%23F0B27E"/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0A0A'/%3E%3Cpath d='M25 19l13 13-13 13' fill='none' stroke='%2341A6F6' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/site.css?v=0.5.0">
 <script src="/site.js?v=0.5.0" defer></script>
 </head>
 <body>
-<!-- Tool logos: LobeHub Icons (MIT, github.com/lobehub/lobe-icons). Names and logos belong to their owners. -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="lg-claudecode" viewBox="0 0 24 24"><path clip-rule="evenodd" d="M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0V10.95h3V5h17.998v5.949zM6 10.949h1.488V8.102H6v2.847zm10.51 0H18V8.102h-1.49v2.847z"></path></symbol><symbol id="lg-codex" viewBox="0 0 24 24"><path clip-rule="evenodd" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"></path></symbol><symbol id="lg-opencode" viewBox="0 0 24 24"><path d="M16 6H8v12h8V6zm4 16H4V2h16v20z"></path></symbol><symbol id="lg-ollama" viewBox="0 0 24 24"><path d="M7.905 1.09c.216.085.411.225.588.41.295.306.544.744.734 1.263.191.522.315 1.1.362 1.68a5.054 5.054 0 012.049-.636l.051-.004c.87-.07 1.73.087 2.48.474.101.053.2.11.297.17.05-.569.172-1.134.36-1.644.19-.52.439-.957.733-1.264a1.67 1.67 0 01.589-.41c.257-.1.53-.118.796-.042.401.114.745.368 1.016.737.248.337.434.769.561 1.287.23.934.27 2.163.115 3.645l.053.04.026.019c.757.576 1.284 1.397 1.563 2.35.435 1.487.216 3.155-.534 4.088l-.018.021.002.003c.417.762.67 1.567.724 2.4l.002.03c.064 1.065-.2 2.137-.814 3.19l-.007.01.01.024c.472 1.157.62 2.322.438 3.486l-.006.039a.651.651 0 01-.747.536.648.648 0 01-.54-.742c.167-1.033.01-2.069-.48-3.123a.643.643 0 01.04-.617l.004-.006c.604-.924.854-1.83.8-2.72-.046-.779-.325-1.544-.8-2.273a.644.644 0 01.18-.886l.009-.006c.243-.159.467-.565.58-1.12a4.229 4.229 0 00-.095-1.974c-.205-.7-.58-1.284-1.105-1.683-.595-.454-1.383-.673-2.38-.61a.653.653 0 01-.632-.371c-.314-.665-.772-1.141-1.343-1.436a3.288 3.288 0 00-1.772-.332c-1.245.099-2.343.801-2.67 1.686a.652.652 0 01-.61.425c-1.067.002-1.893.252-2.497.703-.522.39-.878.935-1.066 1.588a4.07 4.07 0 00-.068 1.886c.112.558.331 1.02.582 1.269l.008.007c.212.207.257.53.109.785-.36.622-.629 1.549-.673 2.44-.05 1.018.186 1.902.719 2.536l.016.019a.643.643 0 01.095.69c-.576 1.236-.753 2.252-.562 3.052a.652.652 0 01-1.269.298c-.243-1.018-.078-2.184.473-3.498l.014-.035-.008-.012a4.339 4.339 0 01-.598-1.309l-.005-.019a5.764 5.764 0 01-.177-1.785c.044-.91.278-1.842.622-2.59l.012-.026-.002-.002c-.293-.418-.51-.953-.63-1.545l-.005-.024a5.352 5.352 0 01.093-2.49c.262-.915.777-1.701 1.536-2.269.06-.045.123-.09.186-.132-.159-1.493-.119-2.73.112-3.67.127-.518.314-.95.562-1.287.27-.368.614-.622 1.015-.737.266-.076.54-.059.797.042zm4.116 9.09c.936 0 1.8.313 2.446.855.63.527 1.005 1.235 1.005 1.94 0 .888-.406 1.58-1.133 2.022-.62.375-1.451.557-2.403.557-1.009 0-1.871-.259-2.493-.734-.617-.47-.963-1.13-.963-1.845 0-.707.398-1.417 1.056-1.946.668-.537 1.55-.849 2.485-.849zm0 .896a3.07 3.07 0 00-1.916.65c-.461.37-.722.835-.722 1.25 0 .428.21.829.61 1.134.455.347 1.124.548 1.943.548.799 0 1.473-.147 1.932-.426.463-.28.7-.686.7-1.257 0-.423-.246-.89-.683-1.256-.484-.405-1.14-.643-1.864-.643zm.662 1.21l.004.004c.12.151.095.37-.056.49l-.292.23v.446a.375.375 0 01-.376.373.375.375 0 01-.376-.373v-.46l-.271-.218a.347.347 0 01-.052-.49.353.353 0 01.494-.051l.215.172.22-.174a.353.353 0 01.49.051zm-5.04-1.919c.478 0 .867.39.867.871a.87.87 0 01-.868.871.87.87 0 01-.867-.87.87.87 0 01.867-.872zm8.706 0c.48 0 .868.39.868.871a.87.87 0 01-.868.871.87.87 0 01-.867-.87.87.87 0 01.867-.872zM7.44 2.3l-.003.002a.659.659 0 00-.285.238l-.005.006c-.138.189-.258.467-.348.832-.17.692-.216 1.631-.124 2.782.43-.128.899-.208 1.404-.237l.01-.001.019-.034c.046-.082.095-.161.148-.239.123-.771.022-1.692-.253-2.444-.134-.364-.297-.65-.453-.813a.628.628 0 00-.107-.09L7.44 2.3zm9.174.04l-.002.001a.628.628 0 00-.107.09c-.156.163-.32.45-.453.814-.29.794-.387 1.776-.23 2.572l.058.097.008.014h.03a5.184 5.184 0 011.466.212c.086-1.124.038-2.043-.128-2.722-.09-.365-.21-.643-.349-.832l-.004-.006a.659.659 0 00-.285-.239h-.004z"></path></symbol><symbol id="lg-github" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"></path></symbol><symbol id="lg-lmstudio" viewBox="0 0 24 24"><path d="M2.84 2a1.273 1.273 0 100 2.547h14.107a1.273 1.273 0 100-2.547H2.84zM7.935 5.33a1.273 1.273 0 000 2.548H22.04a1.274 1.274 0 000-2.547H7.935zM3.624 9.935c0-.704.57-1.274 1.274-1.274h14.106a1.274 1.274 0 010 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM1.273 12.188a1.273 1.273 0 100 2.547H15.38a1.274 1.274 0 000-2.547H1.273zM3.624 16.792c0-.704.57-1.274 1.274-1.274h14.106a1.273 1.273 0 110 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM13.029 18.849a1.273 1.273 0 100 2.547h9.698a1.273 1.273 0 100-2.547h-9.698z" fill-opacity=".3"></path><path d="M2.84 2a1.273 1.273 0 100 2.547h10.287a1.274 1.274 0 000-2.547H2.84zM7.935 5.33a1.273 1.273 0 000 2.548H18.22a1.274 1.274 0 000-2.547H7.935zM3.624 9.935c0-.704.57-1.274 1.274-1.274h10.286a1.273 1.273 0 010 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM1.273 12.188a1.273 1.273 0 100 2.547H11.56a1.274 1.274 0 000-2.547H1.273zM3.624 16.792c0-.704.57-1.274 1.274-1.274h10.286a1.273 1.273 0 110 2.547H4.898c-.703 0-1.274-.57-1.274-1.273zM13.029 18.849a1.273 1.273 0 100 2.547h5.78a1.273 1.273 0 100-2.547h-5.78z"></path></symbol><symbol id="lg-cursor" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z"></path></symbol><symbol id="lg-geminicli" viewBox="0 0 24 24" fill-rule="evenodd"><path d="M16.793 10.358v3.867L7.236 18.82v-2.8l7.751-3.728-7.75-3.728V5.763l9.556 4.595z"></path><path clip-rule="evenodd" d="M19.608 0A4.392 4.392 0 0124 4.392v15.216A4.392 4.392 0 0119.608 24H4.392A4.392 4.392 0 010 19.608V4.392A4.392 4.392 0 014.392 0h15.216zM4.26 1.444A2.816 2.816 0 001.444 4.26v15.48a2.816 2.816 0 002.816 2.816h15.48a2.816 2.816 0 002.816-2.816V4.26a2.816 2.816 0 00-2.816-2.816H4.26z"></path></symbol><symbol id="ic-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5V5a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 4 5v8.5A1.5 1.5 0 0 0 5.5 15H6"/></symbol><symbol id="ic-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol></defs></svg>
-
-<a class="announce" href="/wrapped"><i>✦</i> Your 2026 Wrapped is ready →</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ic-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5V5a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 4 5v8.5A1.5 1.5 0 0 0 5.5 15H6"/></symbol><symbol id="ic-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol></defs></svg>
 
 <nav class="top" aria-label="Main">
   <div class="wrap">
-    <a class="mark" href="#top"><svg role="img" aria-label="vibewrapped" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 173.4 16.8" width="173.4" height="16.8" shape-rendering="crispEdges"><rect x="0.00" y="2.80" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="10.20" y="2.80" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="3.40" y="14.00" width="6.80" height="2.80" fill="#FFFFFF"/><rect x="17.00" y="0.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="17.00" y="5.60" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="23.80" y="0.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="23.80" y="5.60" width="3.40" height="8.40" fill="#FFFFFF"/><rect x="23.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="23.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="34.00" y="5.60" width="3.40" height="8.40" fill="#FFFFFF"/><rect x="40.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="40.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="40.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="40.80" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="40.80" y="11.20" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="51.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="57.80" y="2.80" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="71.40" y="2.80" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="64.60" y="8.40" width="3.40" height="5.60" fill="#FFFFFF"/><rect x="61.20" y="14.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="68.00" y="14.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="78.20" y="2.80" width="10.20" height="2.80" fill="#FFFFFF"/><rect x="78.20" y="5.60" width="3.40" height="11.20" fill="#FFFFFF"/><rect x="91.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="91.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="91.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="102.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="102.00" y="11.20" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="91.80" y="11.20" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="108.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="108.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="108.80" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="108.80" y="11.20" width="3.40" height="5.60" fill="#FFFFFF"/><rect x="119.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="125.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="125.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="125.80" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="125.80" y="11.20" width="3.40" height="5.60" fill="#FFFFFF"/><rect x="136.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="8.40" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="142.80" y="11.20" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="153.00" y="5.60" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="170.00" y="0.00" width="3.40" height="2.80" fill="#FFFFFF"/><rect x="170.00" y="5.60" width="3.40" height="8.40" fill="#FFFFFF"/><rect x="159.80" y="2.80" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="159.80" y="14.00" width="13.60" height="2.80" fill="#FFFFFF"/><rect x="159.80" y="5.60" width="3.40" height="8.40" fill="#FFFFFF"/></svg></a>
+    <a class="mark" href="/">vibewrapped<span aria-hidden="true">›</span></a>
     <div class="links">
       <a href="/human">HUMAN.md</a>
       <a href="/wrapped">Wrapped</a>
       <a href="/docs">Docs</a>
       <a href="/about">About</a>
-      <a class="gh" href="https://github.com/thomasisalwayslate/vibewrapped"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-github"/></svg>GitHub</a>
+      <a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a>
     </div>
   </div>
 </nav>
 
-<header id="top" class="light">
-<div class="wrap hero">
+<header id="top" class="wrap hero">
   <div class="hero-words">
-    <h1>Teach AI how to work with you.</h1>
-    <p class="lead">Understand how you work with AI: what you ask, what you correct, where your time goes. Then hand
-      every tool a <b>HUMAN.md</b>, so it adapts to you.</p>
+    <h1>Find what you said to AI.</h1>
+    <p class="lead">Search your conversations with Claude Code, Codex, Cursor and other AI tools, all at once, on your
+      computer. Open the exact message where something was decided, and pick up where you left off.</p>
     <div class="run">
       <div class="cmd"><code id="cmd-hero">uvx vibewrapped</code><button class="copy" type="button" data-copy="cmd-hero" aria-label="Copy the command"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
-      <a class="btn" href="https://github.com/thomasisalwayslate/vibewrapped"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-github"/></svg>View on GitHub</a>
+      <a class="btn" href="https://github.com/thomasisalwayslate/vibewrapped">View on GitHub</a>
     </div>
-    <p class="priv">Open source. Runs on your computer. No account.</p>
-    <ul class="reads" aria-label="Reads the history of"><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg>Codex</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-cursor"/></svg>Cursor</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-opencode"/></svg>OpenCode</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-geminicli"/></svg>Gemini CLI</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-ollama"/></svg>Ollama</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-lmstudio"/></svg>LM Studio</li></ul>
+    <p class="priv">Open source. Nothing leaves your computer. No account.</p>
+    <p class="reads">Reads the history of Claude Code · Codex · Cursor · OpenCode · Gemini CLI · Ollama · LM Studio</p>
   </div>
-  <figure class="demo">
-    <video src="/media/terminal.mp4?v=0.5.0" poster="/media/terminal-poster.jpg?v=0.5.0" muted loop playsinline preload="metadata" width="1268" height="816" style="--ratio:1268/816"
-      aria-label="vibewrapped in a terminal, on made-up data: the start screen, how you work, a HUMAN.md suggestion being added, and the overview"></video>
+  <figure class="term">
+    <div class="term-box">
+      <div class="term-bar" aria-hidden="true">~/code/garden-app</div>
+      <div class="term-body" tabindex="0" aria-label="A terminal: vibewrapped finds a decision about a database, then opens it in its conversation">
+<pre class="tp"><span class="d">$ </span><span class="b">vibewrapped search sqlite postgres</span>
+
+<span class="b">  vibewrapped</span><span class="d">  ›  </span><span class="b">search</span><span class="d">  sqlite postgres</span>
+
+<span class="d">  2026-03-14  </span><span class="b">you</span><span class="d">  codex · garden-app · pick a database for offline sync</span>
+      no <span class="h">postgres</span>. <span class="h">sqlite</span> on the phone, sync the diff nightly. a server we have
+      to run is the thing we&#x27;re avoiding
+<span class="d">      vibewrapped show 7c1e0b52-9d3a-4f61-b8e2-5a0c91d4e7f3 m3fa92c01bd</span>
+
+<span class="d">  2026-02-27  </span><span class="d">ai </span><span class="d">  claude-code · garden-app · sketch the sync design</span>
+      Option B keeps <span class="h">Postgres</span> as the source of truth, with <span class="h">SQLite</span> on the device…
+<span class="d">      vibewrapped show 41d9a6e0-2b7f-4c38-a1e5-c80d3f6b9a24 m81c04d7a2e</span>
+
+<span class="d">$ </span><span class="b">vibewrapped show 7c1e0b52 m3fa92c01bd</span>
+
+<span class="b">  pick a database for offline sync</span><span class="d">  codex · garden-app · 2026-03-14</span>
+
+<span class="d">    11 ai   Postgres gives you sync out of the box; SQLite means writing the merge…</span>
+<span class="a"> ▸</span><span class="d">  12 </span><span class="b">you</span><span class="b">  no postgres. sqlite on the phone, sync the diff nightly. a server</span>
+<span class="b">            we have to run is the thing we&#x27;re avoiding</span>
+<span class="d">            then: rg -n &quot;sync&quot; src · +1 more</span>
+<span class="d">    13 ai   Understood: SQLite on the device, a nightly diff, no server to run…</span>
+
+<span class="d">  this message: vibewrapped show 7c1e0b52-9d3a-4f61-b8e2-5a0c91d4e7f3 m3fa92c01bd</span>
+
+<span class="d">  full transcript: /Users/sam/.codex/sessions/2026/03/14/rollout-2026-03-14T10-22-07-</span>
+<span class="d">  7c1e0b52-9d3a-4f61-b8e2-5a0c91d4e7f3.jsonl</span>
+
+<span class="d">  to continue it in Codex:</span>
+    cd /Users/sam/code/garden-app &amp;&amp; codex resume 7c1e0b52-9d3a-4f61-b8e2-5a0c91d4e7f3</pre>
+      </div>
+    </div>
+    <figcaption>Made-up example: a decision made in Codex in March, found again in December.</figcaption>
   </figure>
-</div>
 </header>
 
-<section class="light" aria-label="Both directions">
-<div class="wrap">
-  <ol class="steps">
-    <li><span>01</span><b>Understand how you work with AI.</b>Your habits, your hours, your limits, and what you keep correcting. Counted from the history your tools already keep.</li>
-    <li><span>02</span><b>Teach AI how to work with you.</b>Keep what's true in a HUMAN.md. Every tool you use can read it.</li>
-  </ol>
-</div>
-</section>
-
-<section id="inside" class="light" aria-labelledby="inside-h">
-<div class="wrap inside">
-  <h2 id="inside-h" class="h-big">What's inside.</h2>
-  <ul class="grid">
-    <li><b>How I work</b>Your habits and rhythm with AI.</li>
-    <li><b>Friction</b>What you keep correcting, in your words.</li>
-    <li><b>HUMAN.md</b>Suggestions you keep, edit or drop.</li>
-    <li><b>Overview</b>Hours, streaks, tools and tokens.</li>
-    <li><b>Limits</b>How often usage limits stop you.</li>
-    <li><b>Projects</b>Where your hours go.</li>
-    <li><b>Search</b>Every session, from every tool.</li>
-    <li><b>Wrapped</b>Your year, as slides to share.</li>
-  </ul>
-</div>
-</section>
-
-<section id="human" class="band tint" aria-labelledby="human-h">
-<div class="wrap human">
-  <div class="words">
-    <h2 id="human-h" class="h-big">Meet HUMAN.md</h2>
-    <p class="lead">A plain Markdown file that tells any AI how to work with you.</p>
-    <div class="files3">
-      <p><code>README.md</code><span>What is this project?</span></p>
-      <p><code>AGENTS.md</code><span>How should an agent work on it?</span></p>
-      <p><code>HUMAN.md</code><span>How should an agent work with you?</span></p>
+<section id="find" class="light" aria-labelledby="find-h">
+<div class="wrap part ruled">
+  <p class="kicker"><span>01</span>Find</p>
+  <div class="part-head">
+    <h2 id="find-h">Search by the words you remember.</h2>
+    <div class="part-text">
+      <p>One search across every tool and project. Narrow it to a project, a tool or a period, or to what you said
+        yourself. Each result shows the day, the tool and the project, and the command that opens it.</p>
+      <p class="quiet">It matches words, not meanings: search for what you would have typed. In the app, on the
+        command line, or from your agent through the vibewrapped skill.</p>
     </div>
-    <a class="more-link" href="/human">Read about HUMAN.md →</a>
   </div>
-  <figure class="file-md">
-    <figcaption>~/.config/human/HUMAN.md</figcaption>
-<pre class="md"><b># HUMAN.md</b>
+</div>
+</section>
 
-<b>## Communication</b>
+<section id="see" class="tint" aria-labelledby="see-h">
+<div class="wrap part">
+  <p class="kicker"><span>02</span>See</p>
+  <div class="part-head">
+    <h2 id="see-h">Read it where it was said.</h2>
+    <div class="part-text">
+      <p>Open a result in its conversation: the message itself, what came before and after, and what the tools did
+        next. Every message keeps a reference that doesn’t change, so a note, a commit or an agent can point
+        straight back to it.</p>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card">
+      <h3>Pick up where you left off</h3>
+      <p>When Claude Code, Codex or OpenCode still has the conversation, vibewrapped shows the command that
+        continues it there. You run it; vibewrapped never does.</p>
+    </div>
+    <div class="card">
+      <h3>See how you work</h3>
+      <p>From the same history: when you work, in which tools, how often usage limits stop you, and what you keep
+        correcting. It counts. What the numbers mean is up to you.</p>
+    </div>
+    <div class="card">
+      <h3>Voice</h3>
+      <p>How you write to AI and to people, and what you have asked AIs to change in their writing: less formal,
+        shorter, fewer dashes. Each count leads back to the messages it came from.</p>
+    </div>
+  </div>
+</div>
+</section>
 
-- When you need me, ask one short question with the options spelled out.
-- Explain the why in plain words.
-
+<section id="keep" class="light" aria-labelledby="keep-h">
+<div class="wrap part">
+  <p class="kicker"><span>03</span>Keep</p>
+  <div class="part-head">
+    <h2 id="keep-h">Keep what matters. Forget what doesn’t.</h2>
+    <div class="part-text">
+      <p>Your history stays on your computer, and you decide what stays at all.</p>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card">
+      <h3>HUMAN.md, in your words</h3>
+      <p>A plain Markdown file in which you tell any AI how to work with you. You write every line. vibewrapped can
+        show where you said something before, and adds a line only after you have seen it and said yes.</p>
+<pre class="file"><b># HUMAN.md</b>
 <b>## Working style</b>
-
-- Do what I asked and no more. Propose extras instead of building them.
-
+- Do what I asked and no more. Propose extras.
 <b>## Autonomy</b>
-
-- Ask before you push, deploy, delete or spend money.</pre>
-  </figure>
+- Ask before you push, deploy or delete.</pre>
+      <a class="more-link" href="/human">Read about HUMAN.md →</a>
+    </div>
+    <div class="card">
+      <h3>Keeping is off until you turn it on</h3>
+      <p>AI tools delete old conversations: Claude Code does after 30 days unless you change it. With
+        <code>vibewrapped keep on</code>, each conversation is copied to a private folder on your computer while the
+        tool still has it, so you can still find it after the tool deletes it.</p>
+    </div>
+    <div class="card">
+      <h3>What forgetting can and can’t do</h3>
+      <p><code>vibewrapped forget</code> removes a conversation from vibewrapped’s index and kept copies, and it
+        isn’t read again. It can’t delete the tool’s own log, your backups or anything you have already shared, and
+        it tells you which files are left. <code>exclude</code> leaves out a whole project.</p>
+      <a class="more-link" href="/docs#forget">What forget and exclude do →</a>
+    </div>
+  </div>
 </div>
 </section>
 
-<section id="wrapped" class="band blue" aria-labelledby="wrapped-h">
-<div class="wrap wrapped">
-  <div>
-    <h2 id="wrapped-h" class="h-big">And yes, there's a Wrapped.</h2>
-    <p class="lead">Your year with AI, as seven slides to share.</p>
-  </div>
-  <a class="go" href="/wrapped">See your Wrapped →</a>
+<section class="light" aria-labelledby="wrapped-h">
+<div class="wrap wrapped-band">
+  <a class="wband" href="/wrapped">
+    <div class="wband-words">
+      <h2 id="wrapped-h">And once a year, your Wrapped.</h2>
+      <p>Your year with AI as slides to share, in full colour. The archetype is for fun: a name made from when you
+        work and how you prompt.</p>
+      <span class="go">See your Wrapped →</span>
+    </div>
+    <div class="tiles" aria-hidden="true"><i style="--c:#A8C3A0;--r:-3deg">Year</i><i style="--c:#9DB8C9;--r:2deg">Hours</i><i style="--c:#C9B4EC;--r:-2deg">Tools</i><i style="--c:#F0B27E;--r:3deg">Fun</i></div>
+  </a>
 </div>
 </section>
 
-<section id="faq" class="band light" aria-labelledby="faq-h">
-<div class="wrap faq">
-  <h2 id="faq-h" class="h-big">Questions.</h2>
-  <div class="qa">
-    <details><summary>Does it send my history anywhere?</summary><p>No. vibewrapped makes no network calls at all: no analytics, no update checks, no AI.</p></details>
-    <details><summary>How does it know what I prefer?</summary><p>It doesn't. It counts things. Some counts become suggestions, and only the ones you add end up in your file.</p></details>
-    <details><summary>Will my AI follow the file?</summary><p>Often, not always. It depends on the tool, the model and what else it has been told.</p></details>
-    <details><summary>Why not just edit my Claude or Codex settings?</summary><p>You can. vibewrapped is for finding out what to write, across all your tools, in one file that isn't tied to any of them.</p></details>
-    <details><summary>I have no history yet. Can I still use it?</summary><p>Yes. It can write your HUMAN.md from seven questions instead.</p></details>
-  </div>
+<section class="dark" aria-labelledby="end-h">
+<div class="wrap closing">
+  <h2 id="end-h">What you said matters.</h2>
+  <p>Your decisions, corrections and ideas are already written down, in conversations you will rarely open again.
+    vibewrapped gives them back to you, on your own computer.</p>
+  <div class="cmd"><code id="cmd-end">uvx vibewrapped</code><button class="copy" type="button" data-copy="cmd-end" aria-label="Copy the command"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
 </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>© 2026 <a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a>. MIT licence.</span>
+    <span>© 2026 <a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a>. MIT licence. Everything shown is made-up data.</span>
     <nav aria-label="Links"><a href="/human">HUMAN.md</a> <a href="/wrapped">Wrapped</a> <a href="/docs">Docs</a> <a href="/about">About</a> <a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a></nav>
-    <small>Tool logos from <a href="https://github.com/lobehub/lobe-icons">LobeHub Icons</a> (MIT); names and logos belong to their owners. Everything shown is made-up data.</small>
   </div>
 </footer>
 <p class="sr" id="copied" aria-live="polite"></p>
