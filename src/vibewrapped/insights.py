@@ -478,7 +478,7 @@ def search(con: sqlite3.Connection, query: str, limit: int = 20, who: str = "all
         args.extend(a)
     sql = f"""
         SELECT m.timestamp, s.source, s.project, s.title, m.author, m.author_from, m.session_id, m.seq, m.ref,
-               s.source_path,
+               s.source_path, s.kept,
                snippet(messages_fts, 0, '\x01', '\x02', '…', 18) AS hit, m.kind, m.pasted,
                CASE WHEN m.pasted > 0 THEN m.text END AS full_text
         FROM messages_fts JOIN messages m ON m.id = messages_fts.rowid JOIN sessions s ON s.id = m.session_id
@@ -507,7 +507,7 @@ def recent(sc: Scope, limit: int = 20) -> list[dict]:
     """The conversations you drove, most recent first: where to look when you remember when, not which words."""
     w, a = sc.where("s.ended_at")
     rows = sc.q(f"""SELECT s.id AS session_id, s.source, s.project, s.title, s.started_at, s.ended_at, s.n_human,
-                           s.n_messages, s.active_minutes, s.compacted, s.source_path
+                           s.n_messages, s.active_minutes, s.compacted, s.source_path, s.kept
                     FROM sessions s WHERE s.kind = 'main' AND s.n_human > 0 AND {w}
                     ORDER BY s.ended_at DESC LIMIT ?""", *a, limit)
     return [dict(r) for r in rows]
@@ -528,8 +528,8 @@ def resolve_project(con: sqlite3.Connection, name: str) -> tuple[str | None, lis
 
 def conversation(con: sqlite3.Connection, session_id: str, seq: int, before: int = 3, after: int = 8) -> dict | None:
     """Part of one conversation, around message `seq`, with what it takes to say where it is."""
-    meta = con.execute("SELECT id, source, project, title, started_at, source_path, n_messages FROM sessions WHERE id = ?",
-                       (session_id,)).fetchone()
+    meta = con.execute("SELECT id, source, project, title, started_at, source_path, n_messages, kept FROM sessions"
+                       " WHERE id = ?", (session_id,)).fetchone()
     if not meta:
         return None
     last = con.execute("SELECT max(seq) FROM messages WHERE session_id = ?", (session_id,)).fetchone()[0] or 0

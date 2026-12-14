@@ -75,19 +75,21 @@ def digest(rec: dict) -> str:
     return hashlib.sha256(_dump(rec).encode()).hexdigest()
 
 
-def header(res: dict, rec: dict | None = None) -> dict:
+def header(res: dict, rec: dict | None = None, adapter: str | None = None) -> dict:
+    """`adapter` names the reader the conversation came through (an import names its own `source`)."""
     rec = rec or record(res)
     r = rec["session"]
-    return {"format": FORMAT, "app": __version__, "source": r["source"], "id": r["id"], "parent_id": r.get("parent_id"),
+    return {"format": FORMAT, "app": __version__, "adapter": adapter, "source": r["source"], "id": r["id"],
+            "parent_id": r.get("parent_id"),
             "project": r.get("project"), "source_path": r.get("source_path"), "client": r.get("client"),
             "started_at": r.get("started_at"), "ended_at": r.get("ended_at"),
             "messages": len(rec["messages"]), "digest": digest(rec), "kept_at": iso(time.time())}
 
 
-def write(where: Path, res: dict) -> dict:
+def write(where: Path, res: dict, adapter: str | None = None, rec: dict | None = None) -> dict:
     """Keep one conversation: written whole or not at all, readable only by you. Returns its header."""
-    rec = record(res)
-    head = header(res, rec)
+    rec = rec or record(res)
+    head = header(res, rec, adapter)
     _private_dir(where)
     path = path_of(where, head["source"], head["id"])
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
@@ -165,6 +167,18 @@ def remove(where: Path, source: str, sid: str) -> bool:
     except FileNotFoundError:
         return False
     return True
+
+
+def sweep(where: Path, running=lambda pid: True) -> int:
+    """Delete what a write that was killed left half-done. Such a file holds a conversation and is in nobody's
+    list, so it would outlive a forget. `running(pid)` says whether the write that owns it is still going."""
+    n = 0
+    for f in where.glob(".*.tmp") if where.is_dir() else []:
+        pid = f.name.rsplit(".", 2)[-2]
+        if not running(pid):
+            f.unlink(missing_ok=True)
+            n += 1
+    return n
 
 
 def size(where: Path) -> tuple[int, int]:

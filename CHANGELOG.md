@@ -30,6 +30,20 @@ make of your history is for you, or for the agent you ask.
 - The index records what each build found: per tool, whether its logs were read, are not there, could not
   be read or are turned off (`sources`), and each log that is there and could not be read (`unread`). One
   log that cannot be read no longer stops the build; `vibewrapped index` says how many were skipped.
+- `vibewrapped keep`: conversations can outlive their logs. It is off unless you turn it on. With
+  `vibewrapped keep on`, every conversation is copied to `~/.local/share/vibewrapped/kept` while its tool
+  still has it: one private file each. When the tool later deletes its log, the conversation stays
+  searchable and is marked as a kept copy (`sessions.kept`, and `kept` on search hits). A tool that is turned
+  off, not found or unreadable is not taken for a deleted conversation. A kept copy is never replaced by a
+  shorter one. `keep off` stops copying and deletes nothing; `keep clear` deletes the copies after saying
+  what goes.
+- `vibewrapped forget SESSION` (or `--project NAME`) removes a conversation for good: from the index, search,
+  reports and the kept copies, with the sessions agents ran for it. It is not read again while its log is
+  still there; only a keyed fingerprint is held to recognise it. It shows what goes and asks first
+  (`--dry-run` only shows; `--undo ID` takes one back). It never touches a tool's own log, and it says which
+  files are left.
+- `vibewrapped exclude PROJECT` leaves a project out of the index and the kept copies; `--remove` reads it
+  again.
 - `vibewrapped search` with no words lists your most recent conversations.
 - `vibewrapped search` takes `--project`, `--source` and a period (`--week`, `--month`, `--year 2025`,
   `--days N`); before, these were accepted and ignored. A project can be named by part of its name, and one

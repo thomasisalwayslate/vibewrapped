@@ -36,6 +36,11 @@ HELP = [
         ("vibewrapped show SESSION [MSG]", "read a conversation around one message; --full for all"),
         ('vibewrapped sql "SELECT …"', "query the index directly, read-only"),
     ]),
+    ("What stays", [
+        ("vibewrapped keep", "keep conversations after their tool deletes them; on, off"),
+        ("vibewrapped forget SESSION", "remove one for good and never read it again; --dry-run"),
+        ("vibewrapped exclude PROJECT", "leave a whole project out; --remove reads it again"),
+    ]),
     ("How you work", [
         ("vibewrapped profile", "how you write, when you work and how you steer, counted"),
         ("vibewrapped friction", "what you correct, interrupt and reject, and where"),

@@ -363,7 +363,8 @@ def conversation(st: Style, talk: dict, w: int) -> tuple[list[str], int]:
     Returns the lines and the line that message starts on."""
     tw, ses, msgs = w - 9, talk["session"], talk["messages"]
     out = ["  " + st.bold(_short(ses["title"] or ses["id"], w - 4)),
-           "  " + st.dim(" · ".join(x for x in (ses["source"], ses["project"], (ses["started_at"] or "")[:10]) if x)), ""]
+           "  " + st.dim(" · ".join(x for x in (ses["source"], ses["project"], (ses["started_at"] or "")[:10],
+                                                render.kept_label(ses.get("kept"))) if x)), ""]
     if msgs and msgs[0]["seq"] > 0:
         out += ["  " + st.dim(f"[  earlier messages ({msgs[0]['seq']} before these)"), ""]
     at = len(out)

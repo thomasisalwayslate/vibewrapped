@@ -1,0 +1,365 @@
+"""Keeping, forgetting and leaving out: what stays in your history across rebuilds, and what never comes back.
+
+Run: uv run python -m unittest discover tests
+"""
+
+import contextlib
+import gzip
+import io
+import json
+import os
+import shutil
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from test_sources import write_jsonl
+
+from vibewrapped import cli, index, kept
+from vibewrapped.config import Config
+from vibewrapped.history import History, Unreadable
+from vibewrapped.history import path as history_path
+
+CANARY = "plum-zeppelin-4471"  # words that are in one conversation only: if they are anywhere, it was not forgotten
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self.home, self.data = root / "home", root / "data" / "vibewrapped"
+        env = mock.patch.dict(os.environ, {"HOME": str(self.home), "XDG_DATA_HOME": str(root / "data"),
+                                           "XDG_CONFIG_HOME": str(root / "config"), "NO_COLOR": "1"})
+        env.start()
+        self.addCleanup(env.stop)
+        self.db = self.data / "vibewrapped.db"
+        self.logs = self.home / ".claude" / "projects"
+        self.say("a1", "atlas", f"the launch code is {CANARY}", "Noted.", "and keep it out of the README")
+        self.say("a1/subagents/agent-7", "atlas", f"look up {CANARY} in the docs", "Found nothing.")
+        self.say("b1", "garden", "plant the tomatoes", "Done.", "water them on mondays")
+        self.say("c1", "atlas", "rename the settings screen", "Renamed.")
+
+    def say(self, name: str, project: str, *turns: str, day: int = 1):
+        rows = []
+        for i, text in enumerate(turns):
+            who = "user" if i % 2 == 0 else "assistant"
+            content = text if who == "user" else [{"type": "text", "text": text}]
+            rows.append({"type": who, "uuid": f"{name}-{i}", "timestamp": f"2026-12-{day:02d}T10:00:{i:02d}.000Z",
+                         "cwd": str(self.home / "projects" / project),
+                         "message": {"role": who, "content": content, **({"model": "claude-opus-5-5"} if who != "user" else {})}})
+        write_jsonl(self.logs / f"-x-{project}" / f"{name}.jsonl", rows)
+
+    def log(self, name: str, project: str) -> Path:
+        return self.logs / f"-x-{project}" / f"{name}.jsonl"
+
+    def build(self, **cfg) -> dict:
+        return index.build(self.db, Config(**cfg), workers=1, quiet=True)
+
+    def sessions(self) -> dict[str, str | None]:
+        con = sqlite3.connect(self.db)
+        try:
+            return dict(con.execute("SELECT id, kept FROM sessions"))
+        finally:
+            con.close()
+
+    def found(self, words: str) -> int:
+        con = sqlite3.connect(self.db)
+        try:
+            return con.execute("SELECT count(*) FROM messages_fts WHERE messages_fts MATCH ?", (f'"{words}"',)).fetchone()[0]
+        finally:
+            con.close()
+
+    def anywhere(self, words: str) -> list[str]:
+        """Every file vibewrapped manages that still holds these words: the index byte for byte, kept files unpacked."""
+        hits = []
+        for f in self.data.rglob("*"):
+            if not f.is_file():
+                continue
+            raw = f.read_bytes()
+            if f.name.endswith(".gz"):
+                raw = gzip.decompress(raw)
+            if words.encode() in raw:
+                hits.append(f.name)
+        return hits
+
+    def run_cli(self, *argv, tty: bool = False) -> str:
+        buf = io.StringIO()
+        buf.isatty = lambda: tty  # a person at a terminal, or a script
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch("sys.stdin.isatty", return_value=tty):
+            cli.main([*argv, "--db", str(self.db), "--no-color"])
+        return buf.getvalue()
+
+    def keep_on(self):
+        h = History.load()
+        h.keep = True
+        h.save()
+        return self.build()
+
+
+class Keeping(Case):
+    def test_nothing_is_kept_unless_you_ask(self):
+        info = self.build()
+        self.assertEqual(set(self.sessions()), {"a1", "agent-7", "b1", "c1"})
+        self.assertFalse(kept.folder().exists())
+        self.assertFalse(history_path().exists())
+        self.assertNotIn("kept_written", info)
+        self.log("b1", "garden").unlink()  # the tool deletes a log: the conversation leaves the index with it
+        self.build()
+        self.assertNotIn("b1", self.sessions())
+
+    def test_a_kept_conversation_outlives_its_log(self):
+        info = self.keep_on()
+        self.assertEqual(info["kept_written"], "4")
+        self.assertEqual(kept.size(kept.folder())[0], 4)
+        self.assertEqual(self.build().get("kept_written"), None)  # nothing changed: nothing is written again
+        self.log("b1", "garden").unlink()
+        info = self.build()
+        self.assertEqual(self.sessions(), {"a1": None, "agent-7": None, "c1": None, "b1": "only-copy"})
+        self.assertEqual(self.found("water them on mondays"), 1)
+        self.assertEqual(info["kept_only_copy"], "1")
+        self.assertIn("kept copy", self.run_cli("search", "tomatoes", "--no-refresh"))
+        shown = self.run_cli("show", "b1", "--no-refresh")
+        self.assertIn("its tool no longer has it", shown)
+        self.assertIn("water them on mondays", shown)
+        hit = json.loads(self.run_cli("search", "tomatoes", "--json", "--no-refresh"))[0]
+        self.assertEqual(hit["kept"], "only-copy")
+
+    def test_it_is_kept_while_the_log_is_there_and_grows_with_it(self):
+        self.keep_on()
+        self.say("b1", "garden", "plant the tomatoes", "Done.", "water them on mondays", "Will do.", "and prune in march")
+        self.assertEqual(self.build()["kept_written"], "1")
+        self.log("b1", "garden").unlink()
+        self.build()
+        self.assertEqual(self.found("prune in march"), 1)  # the copy is the last state of the log, not the first
+
+    def test_a_tool_that_is_not_there_is_not_a_deleted_conversation(self):
+        self.keep_on()
+        away = self.home / "claude-moved"
+        shutil.move(str(self.home / ".claude"), away)  # a disk that is not mounted, a folder that was moved
+        self.build()
+        self.assertEqual(set(self.sessions().values()), {"not-found"})
+        self.assertEqual(len(self.sessions()), 4)
+        shutil.move(str(away), self.home / ".claude")
+        self.build(disabled=["claude-code"])  # turned off in the config: not looked at, so nothing is known
+        self.assertEqual(set(self.sessions().values()), {"not-found"})
+        log = self.log("c1", "atlas")
+        log.unlink()
+        log.mkdir()  # there, and cannot be read
+        self.build()
+        self.assertEqual(self.sessions()["c1"], "not-found")
+        self.assertEqual(self.sessions()["b1"], None)
+        self.assertIn("not found this time", self.run_cli("show", "c1", "--no-refresh"))
+
+    def test_less_never_replaces_more(self):
+        self.keep_on()
+        self.say("b1", "garden", "plant the tomatoes")  # the log was cut down: one message where there were three
+        info = self.build()
+        self.assertNotIn("kept_written", info)
+        self.assertEqual(self.sessions()["b1"], "only-copy")
+        self.assertEqual(self.found("water them on mondays"), 1)
+        self.log("b1", "garden").unlink()  # Claude Code prunes it, and only its prompt history is left
+        write_jsonl(self.home / ".claude" / "history.jsonl", [
+            {"sessionId": "b1", "display": "plant the tomatoes", "timestamp": 1764583200000,
+             "project": str(self.home / "projects" / "garden")}])
+        self.build()
+        self.assertEqual(self.sessions()["b1"], "only-copy")
+        self.assertEqual(self.found("water them on mondays"), 1)
+
+    def test_turning_it_off_deletes_nothing(self):
+        self.keep_on()
+        self.log("b1", "garden").unlink()
+        out = self.run_cli("keep", "off")
+        self.assertIn("Nothing was deleted", out)
+        self.assertFalse(History.load().keep)
+        self.assertEqual(kept.size(kept.folder())[0], 4)
+        self.say("d1", "atlas", "a conversation after keeping was turned off", "Ok.")
+        self.build()
+        self.assertEqual(self.sessions()["b1"], "only-copy")  # still here, still searchable
+        self.assertEqual(kept.size(kept.folder())[0], 4)  # and the new one is not copied
+        self.assertEqual(self.sessions()["d1"], None)
+
+    def test_keep_on_asks_and_keeps_at_once(self):
+        with self.assertRaises(SystemExit) as e:
+            self.run_cli("keep", "on")  # no terminal, no --yes: it does not decide for you
+        self.assertIn("asks first", str(e.exception))
+        self.assertFalse(history_path().exists())
+        with mock.patch("builtins.input", return_value="n"):
+            self.assertIn("Nothing changed", self.run_cli("keep", "on", tty=True))
+        self.assertFalse(kept.folder().exists())
+        with mock.patch("builtins.input", return_value="y"):
+            out = self.run_cli("keep", "on", tty=True)
+        self.assertIn("readable only by you", out)
+        self.assertIn("Keeping is on. 4 conversations kept", out)
+        self.assertEqual(kept.size(kept.folder())[0], 4)  # written now, while the logs are there
+        self.assertIn("Keeping is on", self.run_cli("keep"))
+        d = json.loads(self.run_cli("keep", "--json"))
+        self.assertEqual((d["keep"], d["kept"], d["only_copy"], d["forgotten"]), (True, 4, 0, 0))
+
+    def test_clear_says_what_goes_and_turns_keeping_off(self):
+        self.keep_on()
+        self.log("b1", "garden").unlink()
+        self.build()
+        out = self.run_cli("keep", "clear", "--yes")
+        self.assertIn("1 of them is in your index only because of the kept copy", out)
+        self.assertEqual(kept.size(kept.folder())[0], 0)
+        self.assertFalse(History.load().keep)
+        self.assertEqual(set(self.sessions()), {"a1", "agent-7", "c1"})
+        self.build()
+        self.assertEqual(kept.size(kept.folder())[0], 0)
+
+    def test_a_kept_file_that_cannot_be_read_is_reported_and_left(self):
+        self.keep_on()
+        f = kept.path_of(kept.folder(), "claude-code", "b1")
+        f.write_bytes(f.read_bytes()[:50])
+        self.log("b1", "garden").unlink()
+        info = self.build()
+        self.assertEqual(info["kept_unreadable"], "1")
+        self.assertNotIn("b1", self.sessions())
+        self.assertEqual(len(f.read_bytes()), 50)  # not deleted, not rewritten
+        con = sqlite3.connect(self.db)
+        self.addCleanup(con.close)
+        self.assertEqual(con.execute("SELECT source, path FROM unread").fetchall(), [("kept", str(f))])
+
+
+class Forgetting(Case):
+    def test_forgotten_is_gone_everywhere_and_stays_gone(self):
+        self.keep_on()
+        self.assertTrue(self.anywhere(CANARY))
+        dry = self.run_cli("forget", "a1", "--dry-run", "--no-refresh")
+        self.assertIn("Forget 1 conversation (and 1 that agents ran for it)?", dry)
+        self.assertIn("Nothing changed", dry)
+        self.assertEqual(self.found(CANARY), 2)
+        out = self.run_cli("forget", "a1", "--yes", "--no-refresh")
+        self.assertIn("Checked: none of it is in the index", out)
+        self.assertIn(".claude/projects/-x-atlas/a1.jsonl", out)  # the tool's own log is named, and left alone
+        self.assertTrue(self.log("a1", "atlas").exists())
+        self.assertEqual(set(self.sessions()), {"b1", "c1"})  # and what an agent ran for it went with it
+        self.assertEqual(self.anywhere(CANARY), [])
+        self.assertEqual(kept.size(kept.folder())[0], 2)
+        # only a fingerprint is left: not its id, its title, its project or a word of it
+        left = history_path().read_text()
+        for word in ("a1", "atlas", "launch", CANARY):
+            self.assertNotIn(word, left.replace(History.load().salt, ""))
+        self.assertEqual(len(History.load().forgotten), 1)
+        for _ in range(2):  # its log is still there: every rebuild meets it again, and leaves it out
+            info = self.build()
+            self.assertEqual(info["forgotten_left_out"], "2")
+            self.assertEqual(set(self.sessions()), {"b1", "c1"})
+            self.assertEqual(self.anywhere(CANARY), [])
+        text = self.log("a1", "atlas").read_text()
+        self.log("a1", "atlas").unlink()
+        self.build()
+        self.log("a1", "atlas").write_text(text)  # gone from the tool, then back (a restored backup)
+        self.build()
+        self.assertEqual(self.anywhere(CANARY), [])
+        self.assertEqual(self.found(CANARY), 0)
+
+    def test_a_forget_cut_short_is_finished_by_the_next_command(self):
+        self.keep_on()
+        h = History.load()
+        h.forget("claude-code", "a1")
+        h.save()  # the power went here: the fingerprint is written, the index and the kept copy are untouched
+        self.assertTrue(self.anywhere(CANARY))
+        self.assertTrue(index.must_rebuild(self.db))
+        out = self.run_cli("search", CANARY, "--no-refresh")  # even when told not to rebuild
+        self.assertIn("No matches", out)
+        self.assertEqual(self.anywhere(CANARY), [])
+        self.assertFalse(index.must_rebuild(self.db))
+
+    def test_a_rebuild_that_fails_leaves_no_index_with_it(self):
+        self.keep_on()
+        with mock.patch("vibewrapped.index._fill", side_effect=RuntimeError("disk full")), self.assertRaises(RuntimeError):
+            self.run_cli("forget", "a1", "--yes", "--no-refresh")
+        self.assertEqual(self.anywhere(CANARY), [])  # no index at all, rather than one that still has it
+        self.assertFalse(self.db.exists())
+        self.assertFalse(list(self.data.glob("*.building*")))
+        self.run_cli("search", "tomatoes")
+        self.assertEqual(set(self.sessions()), {"b1", "c1"})
+
+    def test_a_half_built_index_from_a_killed_build_is_cleared(self):
+        self.build()
+        dead = self.db.with_name(self.db.name + ".building-999999")  # no such process: its build was killed
+        dead.write_text(CANARY)
+        mine = self.db.with_name(f"{self.db.name}.building-{os.getppid()}")  # a build that is still running
+        mine.write_text("x")
+        half = kept.folder() / f".{kept.key('claude-code', 'a1')}.json.gz.999999.tmp"  # and so was a kept copy
+        half.parent.mkdir(parents=True)
+        half.write_text(CANARY)
+        self.build()
+        self.assertFalse(dead.exists())
+        self.assertFalse(half.exists())
+        self.assertTrue(mine.exists())
+
+    def test_forget_without_a_yes_changes_nothing(self):
+        self.build()
+        with self.assertRaises(SystemExit):
+            self.run_cli("forget", "a1", "--no-refresh")
+        self.assertFalse(history_path().exists())
+        self.assertEqual(self.found(CANARY), 2)
+        with self.assertRaises(SystemExit) as e:
+            self.run_cli("forget", "nope", "--yes", "--no-refresh")
+        self.assertIn("No conversation nope", str(e.exception))
+        plan = json.loads(self.run_cli("forget", "a1", "--dry-run", "--json", "--no-refresh"))
+        self.assertEqual((plan["dry_run"], plan["run_by_agents_for_them"], len(plan["conversations"])), (True, 1, 1))
+        self.assertIn("0 conversations forgotten", self.run_cli("forget"))
+
+    def test_forget_a_project_and_take_one_back(self):
+        self.build()
+        out = self.run_cli("forget", "--project", "atlas", "--yes", "--no-refresh")
+        self.assertIn("Forgotten: 3 conversations", out)
+        self.assertEqual(set(self.sessions()), {"b1"})
+        with self.assertRaises(SystemExit):
+            self.run_cli("forget", "--undo", "c")  # the whole id, or nothing
+        self.assertIn("no longer forgotten", self.run_cli("forget", "--undo", "c1"))
+        self.assertEqual(set(self.sessions()), {"b1", "c1"})
+
+    def test_history_that_cannot_be_read_stops_the_build(self):
+        self.build()
+        h = History.load()
+        h.forget("claude-code", "a1")
+        h.save()
+        history_path().write_text("{ not json")
+        before = self.db.read_bytes()
+        with self.assertRaises(Unreadable) as e:
+            self.build()
+        self.assertIn("bring those conversations back", str(e.exception))
+        self.assertEqual(self.db.read_bytes(), before)  # the index is not replaced by a guess
+        with self.assertRaises(SystemExit):
+            self.run_cli("search", "tomatoes", "--no-refresh")
+        history_path().write_text(json.dumps({"format": 99}))
+        with self.assertRaises(Unreadable):
+            History.load()
+
+
+class LeavingOut(Case):
+    def test_a_project_left_out_is_not_indexed_or_kept(self):
+        self.keep_on()
+        out = self.run_cli("exclude", "atl", "--yes", "--no-refresh")  # part of its name is enough
+        self.assertIn("atlas is left out: 3 conversations removed from the index, 3 kept copies deleted", out)
+        self.assertEqual(set(self.sessions()), {"b1"})
+        self.assertEqual(self.anywhere(CANARY), [])
+        self.assertEqual(kept.size(kept.folder())[0], 1)
+        self.say("e1", "atlas", "a new conversation in the project that is left out", "Ok.")
+        info = self.build()
+        self.assertEqual(info["excluded_left_out"], "4")
+        self.assertEqual(set(self.sessions()), {"b1"})
+        self.assertEqual(kept.size(kept.folder())[0], 1)
+        self.assertIn("Left out: atlas", self.run_cli("exclude"))
+        self.assertIn("atlas is read again", self.run_cli("exclude", "ATLAS", "--remove"))
+        self.assertEqual(set(self.sessions()), {"a1", "agent-7", "b1", "c1", "e1"})
+
+    def test_leaving_out_asks_first(self):
+        self.build()
+        dry = self.run_cli("exclude", "atlas", "--dry-run", "--no-refresh")
+        self.assertIn("Leave atlas out?", dry)
+        self.assertIn("Nothing changed", dry)
+        with self.assertRaises(SystemExit):
+            self.run_cli("exclude", "atlas", "--no-refresh")
+        with self.assertRaises(SystemExit):
+            self.run_cli("exclude", "no-such-project", "--yes", "--no-refresh")
+        self.assertEqual(History.load().excluded, [])
+        self.assertEqual(len(self.sessions()), 4)

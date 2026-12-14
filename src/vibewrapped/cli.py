@@ -13,6 +13,9 @@
   vibewrapped projects            where your hours go, per project
   vibewrapped wrapped             your year as slides and video to share (--year 2025, --month, --week, --today)
   vibewrapped card                the same as a card, with no project names or text
+  vibewrapped keep [on|off]       keep conversations after their tool deletes them (off unless you turn it on)
+  vibewrapped forget SESSION      remove a conversation for good, and never read it again
+  vibewrapped exclude PROJECT     leave a whole project out
   vibewrapped doctor              which tools were found, how much is indexed, and what to fix
   vibewrapped sources             which tools were found, and where
   vibewrapped index               rebuild the index now
@@ -51,6 +54,7 @@ from . import (
     human,
     human_ui,
     insights,
+    keeping,
     profile,
     render,
     story,
@@ -58,7 +62,7 @@ from . import (
     voice,
 )
 from .config import Config, config_path, data_dir, default_db, write_private
-from .index import build, is_stale, make_ctx
+from .index import build, is_stale, make_ctx, must_rebuild
 from .sources import all_sources
 
 PERIODS = {"today": 1, "week": 7, "month": 30}
@@ -147,6 +151,20 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--before", type=int, default=3, help="messages to show before it (default 3)")
     p.add_argument("--after", type=int, default=8, help="messages to show after it (default 8)")
     p.add_argument("--full", action="store_true", help="print every message whole, however long")
+    p = sub.add_parser("keep", parents=[common], help="keep conversations after their tool deletes them (off by default)")
+    p.add_argument("action", nargs="?", choices=["on", "off", "clear", "status"],
+                   help="on: keep a copy of every conversation; off: stop, deleting nothing; clear: delete the copies")
+    p.add_argument("--yes", action="store_true", help="do it without asking again (you have read what it does)")
+    p = sub.add_parser("forget", parents=[common], help="remove a conversation for good, and never read it again")
+    p.add_argument("sessions", nargs="*", metavar="SESSION", help="session ids from search, or the start of one")
+    p.add_argument("--undo", metavar="ID", help="stop forgetting one conversation (its whole id)")
+    p.add_argument("--dry-run", action="store_true", help="show what would be forgotten and change nothing")
+    p.add_argument("--yes", action="store_true", help="do it without asking again (you have read what it does)")
+    p = sub.add_parser("exclude", parents=[common], help="leave a whole project out of the index and the kept copies")
+    p.add_argument("project_name", nargs="?", metavar="PROJECT", help="the project to leave out (none: list them)")
+    p.add_argument("--remove", action="store_true", help="read the project again")
+    p.add_argument("--dry-run", action="store_true", help="show what would go and change nothing")
+    p.add_argument("--yes", action="store_true", help="do it without asking again (you have read what it does)")
     sub.add_parser("doctor", parents=[common], help="which tools were found, and what to fix")
     sub.add_parser("sources", parents=[common], help="list detected tools")
     sub.add_parser("index", parents=[common], help="rebuild the index")
@@ -187,7 +205,8 @@ def _ensure_index(args, cfg: Config) -> Path:
 
             build(db, cfg, results=demo_results(), quiet=True)
         return db
-    if args.refresh or (not args.no_refresh and is_stale(db, cfg.max_age_minutes)):
+    # An index built before something was forgotten or left out is rebuilt before it is read, whatever was asked.
+    if args.refresh or must_rebuild(db) or (not args.no_refresh and is_stale(db, cfg.max_age_minutes)):
         if sys.stderr.isatty() and not args.json:
             sys.stderr.write("  indexing your AI history…\n")
         info = build(db, cfg, quiet=args.json)
@@ -388,6 +407,16 @@ def _main(argv: list[str] | None = None):
             print(_unread_note(info), end="")
         return
 
+    if cmd in ("keep", "forget", "exclude"):
+        def emit(d: dict, text: str):
+            _print_json(d) if args.json else print(text)
+
+        if cmd == "keep":
+            keeping.keep(args, cfg, st, _db_path(args), emit)
+        else:
+            getattr(keeping, cmd)(args, cfg, st, _db_path(args), emit, lambda: _ensure_index(args, cfg))
+        return
+
     db = _ensure_index(args, cfg)
     con = insights.open_db(db)
     try:
@@ -550,7 +579,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         sid = insights.find_session(con, args.session)
         at, lost = insights.find_message(con, sid, args.message) if sid else (None, None)
         rows = insights.session_excerpt(con, sid, at or 0, before=args.before, after=args.after) if sid and not lost else []
-        meta = con.execute("SELECT id, source, project, title, started_at, source_path FROM sessions WHERE id = ?",
+        meta = con.execute("SELECT id, source, project, title, started_at, source_path, kept FROM sessions WHERE id = ?",
                            (sid,)).fetchone()
         calls = insights.tool_calls_after(con, sid, rows) if sid else []
         if args.json:
@@ -575,7 +604,10 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         here = next((m for m in rows if at is not None and m["seq"] == at), None)
         if here:  # the line that finds this message again, whatever a later rebuild does to its position
             print(st.dim(typed(f"\n  this message: vibewrapped show {sid} {here['ref']}")))
-        print(st.dim(f"\n  full transcript: {meta['source_path']}\n"))
+        if meta["kept"]:  # the path is where its log was; what is shown comes from vibewrapped's kept copy
+            print(st.dim(f"\n  {render.kept_label(meta['kept'])} (it was {meta['source_path']})\n"))
+        else:
+            print(st.dim(f"\n  full transcript: {meta['source_path']}\n"))
     elif cmd == "sql":
         cur = con.execute(args.query)
         cols = [c[0] for c in cur.description or []]

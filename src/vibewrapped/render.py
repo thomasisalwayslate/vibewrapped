@@ -546,6 +546,14 @@ def who_label(st: Style, r: dict) -> str:
     return st.bold("you") + (st.dim(f" ({extra})") if extra else "")
 
 
+KEPT = {"only-copy": "kept copy: its tool no longer has it", "not-found": "kept copy: its log was not found this time"}
+
+
+def kept_label(kept: str | None, short: bool = False) -> str:
+    """In plain words, why a conversation is here though its tool did not give it this time."""
+    return ("kept copy" if short else KEPT.get(kept, "")) if kept else ""
+
+
 def tools_line(calls: list[dict], n: int) -> str:
     """What the tools did after one message, on one line of at most n cells: the calls, never their output."""
     said = []
@@ -574,7 +582,7 @@ def search(st: Style, rows_: list[dict], query: str, narrowed: str = "") -> str:
         return done(out + ["  " + st.dim(tip)])
     for r in rows_:
         who = who_label(st, r)
-        meta = " · ".join(x for x in (r["source"], r["project"], (r["title"] or "")[:50]) if x)
+        meta = " · ".join(x for x in (r["source"], r["project"], (r["title"] or "")[:50], kept_label(r.get("kept"), True)) if x)
         snip = " ".join((r["hit"] or "").split())
         snip = snip.replace("\x01", st.mark("[")).replace("\x02", "\x1b[0m" if st.color else "]")
         out += [f"  {st.dim((r['timestamp'] or '')[:10])}  {who}  {st.dim(meta)}", f"      {snip}",
@@ -587,7 +595,8 @@ def recent(st: Style, rows_: list[dict], narrowed: str = "") -> str:
     if not rows_:
         return done(out + ["  " + st.dim("No conversations here. Try a longer period, or another project.")])
     for r in rows_:
-        meta = " · ".join(x for x in (r["source"], r["project"], f"{r['n_human']} from you") if x)
+        meta = " · ".join(x for x in (r["source"], r["project"], f"{r['n_human']} from you",
+                                      kept_label(r.get("kept"), True)) if x)
         title = " ".join((r["title"] or "(no title)").split())
         out += [f"  {st.dim(local_time(r['ended_at'], '%Y-%m-%d %H:%M'))}  {cut(title, max(20, width() - 22))}",
                 f"      {st.dim(meta)}", st.dim(typed(f"      vibewrapped show {r['session_id']}")), ""]

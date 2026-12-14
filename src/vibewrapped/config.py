@@ -1,6 +1,8 @@
 """Where vibewrapped keeps its files, and the optional config file.
 
     ~/.local/share/vibewrapped/vibewrapped.db   the index (rebuilt from your logs, safe to delete)
+    ~/.local/share/vibewrapped/kept/*.json.gz   conversations you chose to keep (`vibewrapped keep`); not rebuilt
+    ~/.local/share/vibewrapped/history.json     what you keep, forgot and left out; not rebuilt
     ~/.local/share/vibewrapped/imports/*.jsonl  extra conversations in the generic format
     ~/.local/share/vibewrapped/profile.md       your working-style profile, once you write one
     ~/.local/share/vibewrapped/voice.md         how you write, once you write it
