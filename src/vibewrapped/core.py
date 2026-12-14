@@ -456,6 +456,8 @@ class Session:
 
     def add_tool_call(self, **kw):
         kw.setdefault("command_head", command_head(kw.get("command")))
+        # the message it follows: what the AI said when it made the call, or what was said just before
+        kw.setdefault("after_seq", len(self.messages) - 1 if self.messages else None)
         if kw["status"] == "failed" and kw.get("exit_code") == 1 and kw["command_head"] in NO_MATCH_IS_EXIT_1:
             kw["status"] = "ok"  # grep/rg exit 1 means "no match", not an error
         for p in (kw.get("cwd"), kw.get("target"), kw.get("command")):
@@ -523,6 +525,12 @@ class Session:
         set_refs(self.messages)
         return {"session": r, "messages": self.messages, "tool_calls": self.tool_calls,
                 "corrections": self.corrections, "usage": self.usage, "limits": self.limits, "stats": self.stats}
+
+
+def unread(path, problem) -> dict:
+    """What a parser returns in place of a conversation for a log that is there but could not be read: the
+    build goes on, and the index says which file it was instead of leaving it out in silence."""
+    return {"unread": str(path), "problem": " ".join(str(problem).split())[:200]}
 
 
 REF_RX = re.compile(r"^m[0-9a-f]{10}$")

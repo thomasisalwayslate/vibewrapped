@@ -90,10 +90,9 @@ def _read(path: str) -> tuple[dict, list[dict]]:
     with open(path, encoding="utf-8", errors="replace") as fh:
         raw = fh.read()
     if path.endswith(".json"):
-        try:
-            d = as_dict(json.loads(raw))
-        except ValueError:
+        if not raw.strip():
             return {}, []
+        d = as_dict(json.loads(raw))  # not JSON: the build notes the file as unread and goes on
         return d, [m for m in d.get("messages") or [] if isinstance(m, dict)]
     meta: dict = {}
     msgs: list[dict] = []

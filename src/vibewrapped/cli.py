@@ -174,6 +174,11 @@ def _db_path(args) -> Path:
     return args.db or default_db()
 
 
+def _unread_note(info: dict) -> str:
+    n = int(info.get("unread_files", 0))
+    return f"  {n:,} log{'s' if n != 1 else ''} could not be read this time: `vibewrapped doctor` says which\n" if n else ""
+
+
 def _ensure_index(args, cfg: Config) -> Path:
     db = _db_path(args)
     if args.demo:
@@ -188,7 +193,7 @@ def _ensure_index(args, cfg: Config) -> Path:
         info = build(db, cfg, quiet=args.json)
         n = sum(int(v) for k, v in info.items() if k.startswith("sessions:"))
         if sys.stderr.isatty() and not args.json:
-            sys.stderr.write(f"  indexed {n:,} sessions in {float(info['seconds']):.0f}s\n")
+            sys.stderr.write(f"  indexed {n:,} sessions in {float(info['seconds']):.0f}s\n" + _unread_note(info))
     elif not db.exists():
         raise SystemExit(f"No index at {db}. Run `vibewrapped index`.")
     return db
@@ -380,6 +385,7 @@ def _main(argv: list[str] | None = None):
             print(f"  indexed {counts or 'nothing'} in {float(info['seconds']):.0f}s → {db}")
             if int(info.get("secrets_redacted", 0)):
                 print(st.dim(f"  masked {info['secrets_redacted']} key-like strings"))
+            print(_unread_note(info), end="")
         return
 
     db = _ensure_index(args, cfg)
@@ -546,8 +552,10 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         rows = insights.session_excerpt(con, sid, at or 0, before=args.before, after=args.after) if sid and not lost else []
         meta = con.execute("SELECT id, source, project, title, started_at, source_path FROM sessions WHERE id = ?",
                            (sid,)).fetchone()
+        calls = insights.tool_calls_after(con, sid, rows) if sid else []
         if args.json:
-            _print_json({"session": dict(meta) if meta else None, "messages": rows, **({"problem": lost} if lost else {})})
+            _print_json({"session": dict(meta) if meta else None, "messages": rows, "tool_calls": calls,
+                         **({"problem": lost} if lost else {})})
             return
         if not meta:
             raise SystemExit(f"No session {args.session}. Copy the id from `vibewrapped search`: "
@@ -561,6 +569,9 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
                 m["text"][:1500] + f" … [{len(m['text']) - 1500:,} more characters: --full]")
             mark = st.accent("▸") if at is not None and m["seq"] == at else " "
             print(f" {mark}{st.dim(str(m['seq']).rjust(4))} {who}  " + text.replace("\n", "\n            "))
+            did = [c for c in calls if c["after_seq"] == m["seq"]]
+            if did:
+                print(st.dim("            " + render.tools_line(did, render.width() - 13)))
         here = next((m for m in rows if at is not None and m["seq"] == at), None)
         if here:  # the line that finds this message again, whatever a later rebuild does to its position
             print(st.dim(typed(f"\n  this message: vibewrapped show {sid} {here['ref']}")))

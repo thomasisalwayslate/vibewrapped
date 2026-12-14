@@ -533,8 +533,21 @@ def conversation(con: sqlite3.Connection, session_id: str, seq: int, before: int
     if not meta:
         return None
     last = con.execute("SELECT max(seq) FROM messages WHERE session_id = ?", (session_id,)).fetchone()[0] or 0
-    return {"session": dict(meta), "seq": seq, "last_seq": last,
-            "messages": session_excerpt(con, session_id, seq, before, after)}
+    msgs = session_excerpt(con, session_id, seq, before, after)
+    return {"session": dict(meta), "seq": seq, "last_seq": last, "messages": msgs,
+            "tool_calls": tool_calls_after(con, session_id, msgs)}
+
+
+def tool_calls_after(con: sqlite3.Connection, session_id: str, msgs: list[dict]) -> list[dict]:
+    """What the tools did after each of these messages: one line per call, never its output. `after_ref` is the
+    message a call follows: what the AI said when it made the call, or what was said just before."""
+    if not msgs:
+        return []
+    ref = {m["seq"]: m["ref"] for m in msgs}
+    rows = con.execute("""SELECT after_seq, timestamp, tool, command, target, status, exit_code FROM tool_calls
+                          WHERE session_id = ? AND after_seq BETWEEN ? AND ? ORDER BY id""",
+                       (session_id, msgs[0]["seq"], msgs[-1]["seq"])).fetchall()
+    return [{"after_ref": ref.get(r["after_seq"]), **dict(r)} for r in rows if r["after_seq"] in ref]
 
 
 def reference(session_id: str, ref: str | None, when: str | None, source: str | None, project: str | None,

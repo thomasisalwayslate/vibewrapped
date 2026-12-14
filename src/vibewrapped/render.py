@@ -546,6 +546,26 @@ def who_label(st: Style, r: dict) -> str:
     return st.bold("you") + (st.dim(f" ({extra})") if extra else "")
 
 
+def tools_line(calls: list[dict], n: int) -> str:
+    """What the tools did after one message, on one line of at most n cells: the calls, never their output."""
+    said = []
+    for c in calls:
+        what = " ".join((c["command"] or c["target"] or "").split())
+        tail = {"ok": "", "unknown": ""}.get(c["status"], f" ({c['status']})")
+        said.append((f"{c['tool']} {what[:48] + ('…' if len(what) > 48 else '')}".strip() if c["command"] is None
+                     else what[:48] + ("…" if len(what) > 48 else "")) + tail)
+    line, shown = "then:", 0
+    for s in said:
+        more = len(said) - shown - 1
+        nxt = line + (" " if not shown else " · ") + s
+        if len(nxt) + (len(f" · +{more} more") if more else 0) > n and shown:
+            break
+        line, shown = nxt, shown + 1
+    if shown < len(said):
+        line += f" · +{len(said) - shown} more"
+    return line if len(line) <= n else line[:max(0, n - 1)] + "…"
+
+
 def search(st: Style, rows_: list[dict], query: str, narrowed: str = "") -> str:
     out = header(st, "search", " · ".join(x for x in (query, narrowed) if x))
     if not rows_:

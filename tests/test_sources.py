@@ -343,6 +343,33 @@ class Sources(unittest.TestCase):
         hit = self.con.execute("SELECT count(*) FROM messages_fts WHERE messages_fts MATCH '\"needle-at-the-end\"'").fetchone()[0]
         self.assertEqual(hit, 1)
 
+    def test_a_tool_call_knows_the_message_it_follows(self):
+        said = {r["seq"]: r["text"] for r in self.con.execute("SELECT seq, text FROM messages WHERE session_id = 'c1'")}
+        call = self.one("SELECT after_seq, command FROM tool_calls WHERE session_id = 'c1'")
+        self.assertEqual((said[call["after_seq"]], call["command"]), ("On it.", "npm test"))
+        # its result came back after two more messages were typed: it still belongs to the message that made it
+        card = self.one("SELECT after_seq FROM tool_calls WHERE session_id = 'c2' AND tool = 'AskUserQuestion'")
+        said = {r["seq"]: r["text"] for r in self.con.execute("SELECT seq, text FROM messages WHERE session_id = 'c2'")}
+        self.assertEqual(said[card["after_seq"]], "Two questions first.")
+        self.assertGreater(self.one("SELECT max(seq) FROM messages WHERE session_id = 'c2' AND kind = 'queued'")[0],
+                           card["after_seq"])
+        from vibewrapped import insights
+
+        self.con.row_factory = sqlite3.Row
+        talk = insights.conversation(self.con, "c1", 1, 1, 1)
+        self.assertEqual([(c["after_seq"], c["after_ref"], c["status"]) for c in talk["tool_calls"]],
+                         [(1, talk["messages"][1]["ref"], "failed")])
+        self.assertNotIn("Exit code", json.dumps(talk["tool_calls"]))  # what a tool printed is never stored
+
+    def test_what_was_found_is_recorded(self):
+        got = {r["source"]: r for r in self.con.execute("SELECT * FROM sources")}
+        self.assertEqual({r["state"] for r in got.values()}, {"read"})
+        self.assertEqual(got["claude-code"]["sessions"], 3)  # two transcripts, and one known only from history
+        self.assertEqual((got["claude-code"]["files"], got["claude-code"]["unread"]), (2, 0))
+        self.assertEqual(got["import"]["sessions"], 1)  # an import names its own source: it is counted where it was read
+        self.assertIn(str(self.home / ".claude" / "projects"), got["claude-code"]["locations"])
+        self.assertEqual(self.one("SELECT count(*) FROM unread")[0], 0)
+
     def test_codex(self):
         s = self.one("SELECT * FROM sessions WHERE source = 'codex'")
         self.assertEqual((s["project"], s["model"], s["kind"]), ("garden", "gpt-6.1", "main"))  # project from git root
@@ -537,4 +564,43 @@ class References(unittest.TestCase):
         self.assertEqual(len({m["ref"] for m in said}), 5)
         self.assertTrue(all(REF_RX.match(m["ref"]) for m in said))
         self.assertEqual([m["ref_from"] for m in said], ["text", "text", "text", "time", "time"])
+
+
+class Unreadable(unittest.TestCase):
+    """A log that is there and cannot be read is said, by name. It does not stop the build, and it is not the
+    same as a tool whose folder is not there at all."""
+
+    def test_unread_missing_and_off_are_told_apart(self):
+        from unittest import mock
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        env = mock.patch.dict("os.environ", {"XDG_DATA_HOME": str(Path(tmp.name) / "data")})
+        env.start()
+        self.addCleanup(env.stop)
+        home = Path(tmp.name) / "home"
+        logs = home / ".claude" / "projects" / "-x-atlas"
+        write_jsonl(logs / "good.jsonl", [{"type": "user", "uuid": "u-1", "timestamp": "2026-12-01T10:00:00.000Z",
+                                           "cwd": "/x/atlas", "message": {"role": "user", "content": "add a login page"}}])
+        (logs / "broken.jsonl").mkdir()  # named like a log, and cannot be opened as one
+        lmstudio_fixture(home)
+        chat = next((home / ".lmstudio").rglob("*.conversation.json"))
+        chat.write_text("{ not json")
+        db = Path(tmp.name) / "index.db"
+        info = build(db, Config(disabled=["ollama"]), home=home, workers=1, quiet=True)
+        con = sqlite3.connect(db)
+        self.addCleanup(con.close)
+        con.row_factory = sqlite3.Row
+        got = {r["source"]: r for r in con.execute("SELECT * FROM sources")}
+        self.assertEqual((got["claude-code"]["state"], got["claude-code"]["sessions"], got["claude-code"]["unread"]),
+                         ("read", 1, 1))
+        self.assertEqual(got["lmstudio"]["state"], "unreadable")  # everything it has could not be read
+        self.assertEqual(got["codex"]["state"], "missing")  # nothing where it keeps its logs
+        self.assertEqual(got["ollama"]["state"], "off")
+        lost = {Path(r["path"]).name: r for r in con.execute("SELECT * FROM unread")}
+        self.assertEqual(set(lost), {"broken.jsonl", chat.name})
+        self.assertEqual(lost["broken.jsonl"]["source"], "claude-code")
+        self.assertTrue(lost["broken.jsonl"]["problem"])
+        self.assertEqual(info["unread_files"], "2")
+        self.assertEqual(con.execute("SELECT count(*) FROM sessions").fetchone()[0], 1)
 

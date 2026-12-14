@@ -10,7 +10,7 @@ import sqlite3
 import subprocess
 from pathlib import Path
 
-from ..core import LIMIT_TEXT_RX, Session, as_dict, clip, iso, limit_window, parse_ts, text_of
+from ..core import LIMIT_TEXT_RX, Session, as_dict, clip, iso, limit_window, parse_ts, text_of, unread
 from . import Ctx
 
 NAME = "codex"
@@ -128,14 +128,16 @@ def parse(job) -> list[dict]:
     s: Session | None = None
     meta: dict = {}
     st = _State()
+    lost: list[dict] = []  # pages that are there and could not be read
     for path in paths:
         try:
             data = _read(path)
-        except (OSError, subprocess.CalledProcessError):
+        except (OSError, subprocess.CalledProcessError) as e:
+            lost.append(unread(path, f"{type(e).__name__}: {e}"))
             continue
         s, meta = _page(ctx, data, path, s, meta, st)
     if s is None:
-        return []
+        return lost
     th = thread or {}
     # A forked or review thread opens with its parent's compacted history: that is not a compaction.
     s.row["n_compactions"] = max(st.late_compactions, st.item_compactions)
@@ -153,7 +155,7 @@ def parse(job) -> list[dict]:
     s.row["provider"] = th.get("model_provider") or meta.get("model_provider") or "openai"
     if not s.row["cwd"]:
         s.row["cwd"] = th.get("cwd")
-    return [s.finish()]
+    return [s.finish(), *lost]
 
 
 def _page(ctx: Ctx, data: bytes, path: str, s: Session | None, meta: dict, st: _State):

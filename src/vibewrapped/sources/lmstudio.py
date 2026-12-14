@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..core import Session, as_dict, text_of
+from ..core import Session, as_dict, text_of, unread
 from . import Ctx
 
 NAME = "lmstudio"
@@ -43,8 +43,8 @@ def parse(job) -> list[dict]:
     ctx, path = job
     try:
         d = json.loads(Path(path).read_text())
-    except (OSError, ValueError):
-        return []
+    except (OSError, ValueError) as e:
+        return [unread(path, f"{type(e).__name__}: {e}")]
     if not isinstance(d, dict):
         return []
     s = Session(Path(path).name.removesuffix(".conversation.json"), NAME, path, ctx.projects())

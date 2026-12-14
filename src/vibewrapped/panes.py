@@ -380,6 +380,9 @@ def conversation(st: Style, talk: dict, w: int) -> tuple[list[str], int]:
             out += ["        " + x for x in (wrap(para, tw) if para.strip() else [""])]
         if len(text) > cap:
             out.append("        " + st.dim(f"… {len(text) - cap:,} more characters: vibewrapped show {ses['id']} {m['ref']} --full"))
+        did = [c for c in talk.get("tool_calls") or [] if c["after_seq"] == m["seq"]]
+        if did:
+            out.append("        " + st.dim(render.tools_line(did, tw)))
         out.append("")
     if msgs and msgs[-1]["seq"] < talk["last_seq"]:
         out.append("  " + st.dim(f"]  later messages ({talk['last_seq'] - msgs[-1]['seq']} after these)"))

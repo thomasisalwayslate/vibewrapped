@@ -18,10 +18,11 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from .config import Config, data_dir, keep_private
-from .core import iso
+from .core import iso, unread
 from .sources import Ctx, all_sources
 
-SCHEMA_VERSION = "5"  # 5: each message has a ref that survives a rebuild, and says how its author is known; an older index is rebuilt
+SCHEMA_VERSION = "6"  # 6: tool calls say which message they follow; what was found and what could not be read is recorded.
+# An index with another number is rebuilt.
 
 SCHEMA = """
 CREATE TABLE sessions (
@@ -78,7 +79,9 @@ CREATE TABLE tool_calls (
   status TEXT NOT NULL,            -- ok | failed | denied | interrupted | unknown
   denial_kind TEXT,
   exit_code INTEGER,
-  duration_s REAL
+  duration_s REAL,
+  after_seq INTEGER                -- the message it follows (messages.seq): what the AI said when it made the call,
+                                   -- or what was said just before. NULL when nothing was said before it
 );
 CREATE TABLE corrections (
   id INTEGER PRIMARY KEY,
@@ -109,6 +112,22 @@ CREATE TABLE limits (
   used_percent REAL,
   resets_at TEXT,
   message TEXT
+);
+CREATE TABLE sources (             -- what this build found of each tool, so "not there" and "not read" stay apart
+  source TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  state TEXT NOT NULL,             -- read | missing (nothing where it keeps its logs) | unreadable | off (in config.toml)
+  locations TEXT,                  -- where it was read from, one per line
+  files INTEGER NOT NULL DEFAULT 0,    -- logs it was asked to read
+  sessions INTEGER NOT NULL DEFAULT 0, -- conversations that came out of them
+  unread INTEGER NOT NULL DEFAULT 0,   -- logs that are there and could not be read
+  problem TEXT
+);
+CREATE TABLE unread (              -- each log that is there and could not be read this time
+  id INTEGER PRIMARY KEY,
+  source TEXT NOT NULL,
+  path TEXT NOT NULL,
+  problem TEXT
 );
 CREATE TABLE build_info (key TEXT PRIMARY KEY, value TEXT);
 """
@@ -146,9 +165,22 @@ def make_ctx(cfg: Config, home: Path | None = None) -> Ctx:
                paths=tuple(cfg.paths.items()), imports_dir=str(data_dir() / "imports"))
 
 
+def _paths(job) -> list[str]:
+    """The log files a job reads, to name them when it fails."""
+    what = job[1] if isinstance(job, tuple) and len(job) > 1 else job
+    return [str(p) for p in what] if isinstance(what, list) else [str(what)]
+
+
+def _why(e: BaseException) -> str:
+    return f"{type(e).__name__}: {e}"
+
+
 def _run(item: tuple[str, object]) -> list[dict]:
     modname, job = item
-    return importlib.import_module(modname).parse(job)
+    try:
+        return importlib.import_module(modname).parse(job)
+    except Exception as e:  # one log that cannot be read does not stop the others, and does not pass unnoticed
+        return [unread(p, _why(e)) for p in _paths(job)]
 
 
 def _pmap(fn: Callable, items: list, workers: int) -> Iterator:
@@ -176,9 +208,10 @@ def insert(con: sqlite3.Connection, result: dict, totals: Counter):
         ids[m["seq"]] = cur.lastrowid
     con.executemany(
         "INSERT INTO tool_calls (session_id, timestamp, tool, command, command_head, target, status, denial_kind,"
-        " exit_code, duration_s) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        " exit_code, duration_s, after_seq) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
         [(r["id"], c.get("timestamp"), c["tool"], c.get("command"), c.get("command_head"), c.get("target"),
-          c["status"], c.get("denial_kind"), c.get("exit_code"), c.get("duration_s")) for c in result["tool_calls"]])
+          c["status"], c.get("denial_kind"), c.get("exit_code"), c.get("duration_s"), c.get("after_seq"))
+         for c in result["tool_calls"]])
     con.executemany(
         "INSERT INTO corrections (session_id, message_id, prev_assistant_id, timestamp, kind, trigger, theme, text)"
         " VALUES (?,?,?,?,?,?,?,?)",
@@ -233,23 +266,12 @@ def _fill(tmp: Path, cfg: Config, home: Path | None, workers: int, quiet: bool, 
     else:
         ctx = make_ctx(cfg, home)
         for mod in all_sources():
-            if mod.NAME in cfg.disabled:
-                continue
-            job_list = mod.jobs(ctx)
-            seen: set[str] = set()
-            items = [(mod.__name__, j) for j in job_list]
-            for i, res_list in enumerate(_pmap(_run, items, workers), 1):
-                for res in res_list:
-                    insert(con, res, totals)
-                    seen.add(res["session"]["id"])
-                if show and (i == len(items) or i % max(1, len(items) // 20) == 0):
-                    sys.stderr.write(f"\r  reading {mod.LABEL}: {i}/{len(items)}   ")
-                    sys.stderr.flush()
-            if show and items:
-                sys.stderr.write("\n")
-            if hasattr(mod, "finalize"):
-                for res in mod.finalize(ctx, seen):
-                    insert(con, res, totals)
+            found = {"source": mod.NAME, "label": mod.LABEL, "state": "off", "locations": None, "files": 0,
+                     "sessions": 0, "unread": 0, "problem": None}
+            if mod.NAME not in cfg.disabled:
+                _read_source(con, mod, ctx, found, totals, workers, show)
+            con.execute("INSERT INTO sources VALUES (:source, :label, :state, :locations, :files, :sessions, :unread,"
+                        " :problem)", found)
 
     con.executescript(INDEXES)
     info = {"built_at": iso(time.time()), "seconds": f"{time.time() - t0:.1f}", "schema": SCHEMA_VERSION,
@@ -259,6 +281,50 @@ def _fill(tmp: Path, cfg: Config, home: Path | None, workers: int, quiet: bool, 
     con.execute("VACUUM")
     con.close()
     return info
+
+
+def _read_source(con: sqlite3.Connection, mod, ctx: Ctx, found: dict, totals: Counter, workers: int, show: bool):
+    """Read one tool's logs into the index, and note in `found` what was there and what could not be read."""
+    try:
+        places = [str(p) for p in mod.locations(ctx)]
+        items = [(mod.__name__, j) for j in mod.jobs(ctx)]
+    except Exception as e:  # its folder is there and cannot be listed: not the same as having no history
+        found.update(state="unreadable", problem=_why(e))
+        return
+    found.update(state="read" if places else "missing", locations="\n".join(places) or None, files=len(items))
+    seen: set[str] = set()
+
+    def indexed() -> int:  # an import names its own sources, so count them all
+        return sum(v for k, v in totals.items() if k.startswith("sessions:"))
+
+    before = indexed()
+
+    def take(res: dict):
+        if "unread" in res:
+            con.execute("INSERT INTO unread (source, path, problem) VALUES (?,?,?)", (mod.NAME, res["unread"], res["problem"]))
+            found["unread"] += 1
+            return
+        insert(con, res, totals)
+        seen.add(res["session"]["id"])
+
+    for i, res_list in enumerate(_pmap(_run, items, workers), 1):
+        for res in res_list:
+            take(res)
+        if show and (i == len(items) or i % max(1, len(items) // 20) == 0):
+            sys.stderr.write(f"\r  reading {mod.LABEL}: {i}/{len(items)}   ")
+            sys.stderr.flush()
+    if show and items:
+        sys.stderr.write("\n")
+    if hasattr(mod, "finalize"):
+        try:
+            for res in mod.finalize(ctx, seen):
+                take(res)
+        except Exception as e:
+            take(unread(places[-1] if places else mod.LABEL, _why(e)))
+    found["sessions"] = indexed() - before
+    totals["unread_files"] += found["unread"]
+    if items and found["unread"] == len(items) and not found["sessions"]:
+        found["state"] = "unreadable"
 
 
 def is_stale(db: Path, max_age_minutes: int) -> bool:

@@ -203,6 +203,12 @@ class Reports(unittest.TestCase):
         self.assertIn("[", hits[0]["hit"])
         shown = json.loads(self.run_cli("show", hits[0]["session_id"], str(hits[0]["seq"]), "--json"))
         self.assertTrue(shown["messages"])
+        self.assertIn("tool_calls", shown)
+        ran = self.con.execute("SELECT session_id, after_seq FROM tool_calls WHERE after_seq IS NOT NULL").fetchone()
+        shown = json.loads(self.run_cli("show", ran[0], str(ran[1]), "--json"))
+        here = next(m for m in shown["messages"] if m["seq"] == ran[1])
+        self.assertIn(here["ref"], [c["after_ref"] for c in shown["tool_calls"]])
+        self.assertIn("then: ", self.run_cli("show", ran[0], str(ran[1])))
         rows = json.loads(self.run_cli("sql", "SELECT count(*) AS n FROM sessions", "--json"))
         self.assertGreater(rows[0]["n"], 0)
 

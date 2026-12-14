@@ -148,7 +148,8 @@ def parse_file(ctx: Ctx, path_str: str) -> dict:
                         name = b.get("name") or "?"
                         cmd, target = _tool_target(name, b.get("input"))
                         pending[b.get("id")] = {"tool": name, "command": cmd, "target": target,
-                                                "timestamp": iso(parse_ts(ts)), "_t": parse_ts(ts), "cwd": d.get("cwd")}
+                                                "timestamp": iso(parse_ts(ts)), "_t": parse_ts(ts), "cwd": d.get("cwd"),
+                                                "after_seq": len(s.messages) - 1 if s.messages else None}
                 continue
             # user line: tool results, or something a person / another agent wrote
             if isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):

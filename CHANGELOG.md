@@ -24,6 +24,12 @@ make of your history is for you, or for the agent you ask.
   still works, and can shift between rebuilds.
 - `messages.author_from` says how it is known who wrote a message: `source` (the log says so) or `inferred`
   (a rule on its wording decided). Search hits carry it.
+- `vibewrapped show` says what the tools did after each message, on one line (`then: npm test (failed) · +2
+  more`): the calls, never what they printed. In `show --json` these are `tool_calls`, each with the message
+  it follows (`after_ref`); in the index, `tool_calls.after_seq`.
+- The index records what each build found: per tool, whether its logs were read, are not there, could not
+  be read or are turned off (`sources`), and each log that is there and could not be read (`unread`). One
+  log that cannot be read no longer stops the build; `vibewrapped index` says how many were skipped.
 - `vibewrapped search` with no words lists your most recent conversations.
 - `vibewrapped search` takes `--project`, `--source` and a period (`--week`, `--month`, `--year 2025`,
   `--days N`); before, these were accepted and ignored. A project can be named by part of its name, and one
