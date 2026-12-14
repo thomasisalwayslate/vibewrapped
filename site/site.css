@@ -94,10 +94,12 @@ code,pre{font-family:var(--mono)}
 p.part-text{display:block}
 .part-text .more-link{font-size:inherit}
 /* everything else, each with its own screen */
-.caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:48px 32px;margin-top:48px}
+.caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:24px;margin-top:48px}
+.cap{display:flex;flex-direction:column;gap:20px;background:var(--white);border:1px solid var(--line);border-radius:16px;padding:24px}
+.cap figcaption{order:-1;flex:1;display:flex;flex-direction:column;gap:6px;font-size:16px;line-height:1.55;color:var(--text)}
+.cap figcaption b{font:700 22px/1.25 var(--display);letter-spacing:-.01em;color:var(--black)}
+.cap figcaption code{margin-top:6px;align-self:flex-start;font-size:13px;font-weight:500;background:var(--tint);padding:3px 8px;border-radius:6px;color:var(--black)}
 .cap video{display:block;width:100%;height:auto;aspect-ratio:1536/1004;border-radius:10px;background:var(--black)}
-.cap figcaption{margin-top:16px;font-size:16px;line-height:1.55;color:var(--text);max-width:36em}
-.cap figcaption b{display:block;margin-bottom:4px;font:700 21px/1.25 var(--display);letter-spacing:-.01em;color:var(--black)}
 .cards{display:flex;flex-wrap:wrap;gap:32px;margin-top:48px}
 .card{flex:1 1 300px;min-width:0;border-top:2px solid var(--black);padding-top:20px;display:flex;flex-direction:column;gap:12px}
 .card h3{font:700 21px/1.25 var(--display);letter-spacing:-.01em}
@@ -201,5 +203,6 @@ footer a:hover{color:var(--blue)}
   /* on a phone the lines wrap, as they would in a narrow terminal */
   .term-body{--fs:11px;height:calc(26 * 1.65 * var(--fs) + 36px);padding:16px 16px 20px}
   .tp{white-space:pre-wrap;overflow-wrap:anywhere}
+  .cap{padding:16px;gap:16px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
