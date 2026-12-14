@@ -6,6 +6,7 @@ that `index.py` writes to SQLite. Nothing here knows about a specific tool.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -404,13 +405,15 @@ class Session:
             self.providers[provider.lower()] += weight
 
     def add_message(self, role: str, author: str, ts, text: str | None, model: str | None = None,
-                    kind: str | None = None) -> int | None:
+                    kind: str | None = None, source_id: str | None = None, author_from: str = "source") -> int | None:
         """`kind` says how a message of yours got there when it wasn't typed as a normal turn: "queued" (typed
-        while the AI was still working) or "answer" (your choice on a question card, not typed words)."""
+        while the AI was still working) or "answer" (your choice on a question card, not typed words).
+        `source_id` is the tool's own id for the message, when its log has one. `author_from` says how the
+        author is known: "source" (the log says who wrote it) or "inferred" (decided by a rule on the text)."""
         if text and role == "user":
             text = AMBIENT_RX.sub("", text)
             if text.lstrip().startswith("<heartbeat>"):
-                author = "agent"
+                author, author_from = "agent", "inferred"
         if text:
             text = BASE64_RX.sub(_strip_base64, text)
         text = scrub(clip(text, MAX_TEXT), self.stats)
@@ -420,7 +423,8 @@ class Session:
         mine = role == "user" and author == "human"
         self.messages.append({"seq": seq, "role": role, "author": author, "timestamp": iso(parse_ts(ts)),
                               "model": model, "text": text, "kind": kind if mine else None,
-                              "pasted": pasted_chars(text) if mine else 0})
+                              "pasted": pasted_chars(text) if mine else 0,
+                              "source_id": str(source_id) if source_id else None, "author_from": author_from})
         if role == "assistant":
             self.last_assistant_seq = seq
         if mine and kind != "answer":
@@ -516,8 +520,31 @@ class Session:
             first = next((m["text"] for m in self.messages if m["author"] == "human" and m.get("kind") != "answer"), None)
             if first:
                 r["title"] = re.sub(r"\s+", " ", request_part(first))[:80] or None
+        set_refs(self.messages)
         return {"session": r, "messages": self.messages, "tool_calls": self.tool_calls,
                 "corrections": self.corrections, "usage": self.usage, "limits": self.limits, "stats": self.stats}
+
+
+REF_RX = re.compile(r"^m[0-9a-f]{10}$")
+
+
+def set_refs(messages: list[dict]) -> None:
+    """Give each message a `ref` that says which message it is, not where it sits. Positions shift when a
+    parser learns to read more; a ref does not. It is made from the tool's own id for the message when the log
+    has one (`ref_from` "source"), else from its time and role ("time"), else from its words ("text"). Two
+    messages that share that identity are told apart by which comes first."""
+    seen: Counter = Counter()
+    for m in messages:
+        if m.get("source_id"):
+            key, how = ("id", m["source_id"]), "source"
+        elif m.get("timestamp"):
+            key, how = ("at", m["timestamp"], m["role"]), "time"
+        else:
+            key, how = ("text", m["role"], hashlib.sha1(m["text"].encode()).hexdigest()), "text"
+        n = seen[key]
+        seen[key] += 1
+        m["ref"] = "m" + hashlib.sha1(repr((*key, n)).encode()).hexdigest()[:10]
+        m["ref_from"] = how
 
 
 def as_dict(value) -> dict:

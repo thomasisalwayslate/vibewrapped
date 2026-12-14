@@ -300,7 +300,7 @@ def corrections_and_replies(sc: insights.Scope) -> list[dict]:
     for key, r in rows:
         if key not in seen and r["text"]:
             seen.add(key)
-            out.append({k: r[k] for k in ("text", "session_id", "seq", "timestamp", "source", "project")})
+            out.append({k: r[k] for k in ("text", "session_id", "seq", "ref", "timestamp", "source", "project")})
     return sorted(out, key=lambda r: r["timestamp"] or "")
 
 

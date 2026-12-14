@@ -110,7 +110,7 @@ def parse(job) -> list[dict]:
             s.tick(ts)
             text = b.get("text") if isinstance(b.get("text"), str) else ""
             if b.get("type") == 1:
-                s.add_message("user", author, ts, text)
+                s.add_message("user", author, ts, text, source_id=bid)
                 continue
             model = as_dict(b.get("modelInfo")).get("modelName") or fallback
             s.add_model(model)
@@ -120,7 +120,7 @@ def parse(job) -> list[dict]:
             tf = as_dict(b.get("toolFormerData"))
             if tf.get("name"):
                 _tool(s, tf, ts)
-            s.add_message("assistant", "model", ts, text, model=model)
+            s.add_message("assistant", "model", ts, text, model=model, source_id=bid)
         out.append(s.finish())
     return out
 

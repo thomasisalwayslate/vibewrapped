@@ -256,7 +256,7 @@ how many projects you juggle and how you prompt. It's a bit of fun, built from b
 | `vibewrapped profile` · `friction` · `limits` · `projects` | how you work, what you keep repeating, where limits stop you, where your hours go |
 | `vibewrapped voice` | how you write, for agents writing as you |
 | `vibewrapped search "rate limiting"` | full-text search over everything you and your AI ever said (`--me`, `--ai`, `--project`, `--source`, a period); with no words, your recent conversations |
-| `vibewrapped show <session> <n>` | read a past conversation around one message (`--before`, `--after`, `--full`) |
+| `vibewrapped show <session> <message>` | read a past conversation around one message, named by the reference search gives (`--before`, `--after`, `--full`) |
 | `vibewrapped doctor` | which tools were found, how much of each is indexed, and what to fix |
 | `vibewrapped help` | every command, grouped; `vibewrapped help limits` for every option of one |
 | `vibewrapped sql "SELECT …"` | query the index directly (read-only) |

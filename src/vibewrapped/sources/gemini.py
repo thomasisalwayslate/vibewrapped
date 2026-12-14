@@ -165,7 +165,7 @@ def parse(job) -> list[dict]:
         s.tick(ts)
         text = _text(m.get("content"))
         if typ == "user":
-            s.add_message("user", author, ts, text)
+            s.add_message("user", author, ts, text, source_id=m.get("id"))
         elif typ == "gemini":
             model = m.get("model") if isinstance(m.get("model"), str) else None
             s.add_model(model, "google")
@@ -177,7 +177,7 @@ def parse(job) -> list[dict]:
             for tc in m.get("toolCalls") or []:
                 if isinstance(tc, dict):
                     _tool(s, tc, ts)
-            s.add_message("assistant", "model", ts, text, model=model)
+            s.add_message("assistant", "model", ts, text, model=model, source_id=m.get("id"))
         elif typ == "error":
             if "429" in text or "RESOURCE_EXHAUSTED" in text or LIMIT_TEXT_RX.search(text):
                 s.add_limit(ts, "hit", window=limit_window(text), message=text)

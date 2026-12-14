@@ -21,7 +21,7 @@ from .config import Config, data_dir, keep_private
 from .core import iso
 from .sources import Ctx, all_sources
 
-SCHEMA_VERSION = "4"  # 4: messages keep their whole text, how they arrived and how much is pasted; an older index is rebuilt
+SCHEMA_VERSION = "5"  # 5: each message has a ref that survives a rebuild, and says how its author is known; an older index is rebuilt
 
 SCHEMA = """
 CREATE TABLE sessions (
@@ -61,7 +61,11 @@ CREATE TABLE messages (
   text TEXT NOT NULL,
   kind TEXT,                       -- yours only: NULL (a normal turn) | queued (typed while the AI was working)
                                    -- | answer (your choice on a question card: not typed words)
-  pasted INTEGER NOT NULL DEFAULT 0  -- characters of pasted material in a message of yours (0 = all typed)
+  pasted INTEGER NOT NULL DEFAULT 0, -- characters of pasted material in a message of yours (0 = all typed)
+  ref TEXT NOT NULL,               -- which message this is, the same after a rebuild (seq is only where it sits)
+  ref_from TEXT NOT NULL,          -- what the ref is made from: source (the tool's own id) | time | text
+  source_id TEXT,                  -- the tool's own id for the message, when its log has one
+  author_from TEXT NOT NULL        -- how the author is known: source (the log says so) | inferred (a rule on the text)
 );
 CREATE TABLE tool_calls (
   id INTEGER PRIMARY KEY,
@@ -111,6 +115,7 @@ CREATE TABLE build_info (key TEXT PRIMARY KEY, value TEXT);
 
 INDEXES = """
 CREATE INDEX messages_session ON messages(session_id, seq);
+CREATE INDEX messages_ref ON messages(session_id, ref);
 CREATE INDEX messages_author ON messages(author, timestamp);
 CREATE INDEX tool_calls_session ON tool_calls(session_id);
 CREATE INDEX tool_calls_head ON tool_calls(command_head, status);
@@ -163,10 +168,11 @@ def insert(con: sqlite3.Connection, result: dict, totals: Counter):
     con.execute(f"INSERT INTO sessions ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})", [r[c] for c in cols])
     ids = {}
     for m in result["messages"]:
-        cur = con.execute("INSERT INTO messages (session_id, seq, role, author, timestamp, model, text, kind, pasted)"
-                          " VALUES (?,?,?,?,?,?,?,?,?)",
+        cur = con.execute("INSERT INTO messages (session_id, seq, role, author, timestamp, model, text, kind, pasted,"
+                          " ref, ref_from, source_id, author_from) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                           (r["id"], m["seq"], m["role"], m["author"], m["timestamp"], m.get("model"), m["text"],
-                           m.get("kind") if m["author"] == "human" else None, m.get("pasted") or 0))
+                           m.get("kind") if m["author"] == "human" else None, m.get("pasted") or 0,
+                           m["ref"], m["ref_from"], m.get("source_id"), m.get("author_from") or "source"))
         ids[m["seq"]] = cur.lastrowid
     con.executemany(
         "INSERT INTO tool_calls (session_id, timestamp, tool, command, command_head, target, status, denial_kind,"

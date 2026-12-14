@@ -3,7 +3,7 @@
   vibewrapped                     in a terminal: the app, to pick with the arrow keys
   vibewrapped --demo              the same, on made-up data: try it before it reads your history
   vibewrapped search [WORDS]      find anything you or an AI said; with no words, your recent conversations
-  vibewrapped show SESSION [SEQ]  read part of a past conversation, around one message
+  vibewrapped show SESSION [MSG]  read part of a past conversation, around one message
   vibewrapped friction            what you correct, interrupt and reject, and where you said it
   vibewrapped profile             how you work, measured, and what changed
   vibewrapped voice [--write]     how you write, measured, for anything written in your name (--samples FOLDER)
@@ -141,7 +141,9 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=15)
     p = sub.add_parser("show", parents=[common], help="read part of a conversation")
     p.add_argument("session", help="a session id from search, or the start of one")
-    p.add_argument("seq", nargs="?", type=int, default=0, help="the message to read around (default: from the start)")
+    p.add_argument("message", nargs="?", default="", metavar="MESSAGE",
+                   help="the message to read around: its reference from search (m3fa92c01bd), or a position "
+                        "(default: from the start)")
     p.add_argument("--before", type=int, default=3, help="messages to show before it (default 3)")
     p.add_argument("--after", type=int, default=8, help="messages to show after it (default 8)")
     p.add_argument("--full", action="store_true", help="print every message whole, however long")
@@ -540,22 +542,28 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             print(render.search(st, rows, q, narrowed))
     elif cmd == "show":
         sid = insights.find_session(con, args.session)
-        rows = insights.session_excerpt(con, sid, args.seq, before=args.before, after=args.after) if sid else []
+        at, lost = insights.find_message(con, sid, args.message) if sid else (None, None)
+        rows = insights.session_excerpt(con, sid, at or 0, before=args.before, after=args.after) if sid and not lost else []
         meta = con.execute("SELECT id, source, project, title, started_at, source_path FROM sessions WHERE id = ?",
                            (sid,)).fetchone()
         if args.json:
-            _print_json({"session": dict(meta) if meta else None, "messages": rows})
+            _print_json({"session": dict(meta) if meta else None, "messages": rows, **({"problem": lost} if lost else {})})
             return
         if not meta:
             raise SystemExit(f"No session {args.session}. Copy the id from `vibewrapped search`: "
                              "the whole id, or enough of its start to match only one.")
+        if lost:
+            raise SystemExit(typed(f"{lost}\nRead it from the start: vibewrapped show {sid}"))
         print(f"\n  {st.bold(meta['title'] or meta['id'])}  {st.dim(' · '.join(x for x in (meta['source'], meta['project'], (meta['started_at'] or '')[:10]) if x))}\n")
         for m in rows:
             who = render.who_label(st, m)
             text = m["text"] if args.full or len(m["text"]) < 1500 else (
                 m["text"][:1500] + f" … [{len(m['text']) - 1500:,} more characters: --full]")
-            mark = st.accent("▸") if args.seq and m["seq"] == args.seq else " "
+            mark = st.accent("▸") if at is not None and m["seq"] == at else " "
             print(f" {mark}{st.dim(str(m['seq']).rjust(4))} {who}  " + text.replace("\n", "\n            "))
+        here = next((m for m in rows if at is not None and m["seq"] == at), None)
+        if here:  # the line that finds this message again, whatever a later rebuild does to its position
+            print(st.dim(typed(f"\n  this message: vibewrapped show {sid} {here['ref']}")))
         print(st.dim(f"\n  full transcript: {meta['source_path']}\n"))
     elif cmd == "sql":
         cur = con.execute(args.query)

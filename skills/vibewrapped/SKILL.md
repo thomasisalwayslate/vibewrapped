@@ -21,10 +21,10 @@ name a command: plain `vibewrapped` in a terminal opens an interactive app meant
 
 | Command | Gives |
 |---|---|
-| `vibewrapped search "<words>" --json [--me \| --ai] [--project NAME] [--source TOOL] [--week \| --month \| --year YYYY \| --days N] [--limit 20]` | matching messages from all time unless a period is named, best and most recent first. Each hit has `session_id`, `seq`, `timestamp`, `source`, `project`, `title`, `author`, `hit` (a snippet), `kind` and `in_pasted` |
+| `vibewrapped search "<words>" --json [--me \| --ai] [--project NAME] [--source TOOL] [--week \| --month \| --year YYYY \| --days N] [--limit 20]` | matching messages from all time unless a period is named, best and most recent first. Each hit has `session_id`, `ref`, `seq`, `timestamp`, `source`, `project`, `title`, `author`, `author_from`, `hit` (a snippet), `kind` and `in_pasted` |
 | `vibewrapped search --json [--project NAME] [--source TOOL] [--week …]` | no words: the most recent conversations (`session_id`, `title`, `project`, `started_at`, `ended_at`, `n_human`, `compacted`) |
-| `vibewrapped show <session_id> [seq] --json [--before 3] [--after 8] [--full]` | the conversation around one message. The id may be the first 6 or more characters. `--full` prints long messages whole |
-| `vibewrapped friction --json` | pushback rate, interrupts, rejected tool calls, failing commands, and `themes`: each with a `count` and `quotes` (the most recent ones, each with `session_id`, `seq`, `timestamp`, `source`, `project`) |
+| `vibewrapped show <session_id> [ref] --json [--before 3] [--after 8] [--full]` | the conversation around one message, named by its `ref`. The id may be the first 6 or more characters. `--full` prints long messages whole. If the ref matches no message, `messages` is empty and `problem` says why |
+| `vibewrapped friction --json` | pushback rate, interrupts, rejected tool calls, failing commands, and `themes`: each with a `count` and `quotes` (the most recent ones, each with `session_id`, `ref`, `timestamp`, `source`, `project`) |
 | `vibewrapped profile --json` | `signals` (how they write, when they work, how many things at once, how they steer, what they ask for) and `changes` (the last 30 days against the 30 before). Counts only |
 | `vibewrapped voice --json [--samples <folder>] [--examples]` | how the user writes: `chat` and `written` measurements, `feedback` (what they asked AIs to change: `label`, `count`, `quotes` with where each was said), `never` (words common in AI writing they never use) |
 | `vibewrapped human --json` · `--show` · `--path` | the user's HUMAN.md: `path`, `exists`, `sections` |
@@ -58,7 +58,9 @@ This is the main use. Follow it for every question about the past.
    - `kind: "answer"`: an answer picked on a question card, stored as `Q: … A: …`. A choice, with
      the question it answered.
    - `author` other than `human`: an AI said it. Never report it as the user's view.
-3. **Read around the best hits** with `vibewrapped show <session_id> <seq> --json` before you
+   - `author_from: "inferred"`: the log does not say who wrote the message; a rule on its wording
+     decided. Say so when the answer rests on that message alone.
+3. **Read around the best hits** with `vibewrapped show <session_id> <ref> --json` before you
    answer. A snippet is not the message, and the reply after it often changes its meaning. Use
    `--before` and `--after` to widen, `--full` when a long message is cut.
 4. **Prefer the most recent decision**, and look for a later one: search the topic again for the
@@ -66,8 +68,11 @@ This is the main use. Follow it for every question about the past.
    disagree, say so and show both.
 5. **Answer first, then the evidence.** For each source give the date, tool, project and
    conversation title, a short quote of the user's own words (under 15 words), and the line that
-   opens it: `vibewrapped show <session_id> <seq>`. If nothing was found or nothing was decided,
+   opens it: `vibewrapped show <session_id> <ref>`. If nothing was found or nothing was decided,
    say that. Never fill a gap with a guess.
+6. **A reference names one message.** `ref` (like `m3fa92c01bd`) stays the same when the index
+   is rebuilt; `seq`, the position, can change. Always cite the `ref`. If `show` returns a
+   `problem`, the message can no longer be matched: say that, and never substitute another one.
 
 ## What this makes possible
 
@@ -153,7 +158,10 @@ when they ask you to write.
 - `sessions(id, source, kind, project, title, model, provider, started_at, ended_at, active_minutes,
   n_human, n_tool_calls, compacted, n_compactions, tokens_*, cost_usd, source_path)`.
   `kind = 'main'` are sessions the user drove; others were run by agents.
-- `messages(session_id, seq, role, author, timestamp, model, text, kind, pasted)`. `author` is
+- `messages(session_id, seq, ref, ref_from, source_id, role, author, author_from, timestamp, model, text,
+  kind, pasted)`. `ref` names the message for good; `ref_from` says what it is built on: `source` (the
+  tool's own id for the message), `time` (when it was said and by whom) or `text` (its words; the
+  weakest). `author_from` is `source` or `inferred`. `author` is
   `human` (the user sent it), `model` or `agent`. `kind` is NULL, `queued` (typed while the AI
   worked) or `answer` (a question-card answer). `pasted` is how many characters of the text are
   pasted material. Full-text search: `messages_fts` (FTS5, porter stemming).

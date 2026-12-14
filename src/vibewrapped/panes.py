@@ -379,7 +379,7 @@ def conversation(st: Style, talk: dict, w: int) -> tuple[list[str], int]:
         for para in body.split("\n"):
             out += ["        " + x for x in (wrap(para, tw) if para.strip() else [""])]
         if len(text) > cap:
-            out.append("        " + st.dim(f"… {len(text) - cap:,} more characters: vibewrapped show {ses['id']} {m['seq']} --full"))
+            out.append("        " + st.dim(f"… {len(text) - cap:,} more characters: vibewrapped show {ses['id']} {m['ref']} --full"))
         out.append("")
     if msgs and msgs[-1]["seq"] < talk["last_seq"]:
         out.append("  " + st.dim(f"]  later messages ({talk['last_seq'] - msgs[-1]['seq']} after these)"))

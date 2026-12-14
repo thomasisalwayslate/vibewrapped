@@ -74,20 +74,20 @@ def parse(job) -> list[dict]:
             s.tick(m["time"]["completed"])
         role = m.get("role")
         if role == "user":
-            _user(s, m, parts.get(mid, []), ts)
+            _user(s, m, mid, parts.get(mid, []), ts)
         elif role == "assistant":
             _assistant(s, m, mid, parts.get(mid, []), ts)
     con.close()
     return [s.finish() for s in sessions.values()]
 
 
-def _user(s: Session, m: dict, ps: list[dict], ts):
+def _user(s: Session, m: dict, mid: str, ps: list[dict], ts):
     model = m.get("model") or {}
     s.add_model(model.get("modelID"), model.get("providerID"), weight=0)
     typed = [p.get("text") or "" for p in ps if p.get("type") == "text" and not p.get("synthetic")]
     text = "\n".join(t for t in typed if t.strip())
     if text:
-        s.add_message("user", "agent" if s.row["kind"] != "main" else "human", ts, text)
+        s.add_message("user", "agent" if s.row["kind"] != "main" else "human", ts, text, source_id=mid)
 
 
 def _assistant(s: Session, m: dict, mid: str, ps: list[dict], ts):
@@ -123,7 +123,7 @@ def _assistant(s: Session, m: dict, mid: str, ps: list[dict], ts):
             _tool(s, p, ts)
     text = "\n".join(t for t in texts if t.strip())
     if text:
-        s.add_message("assistant", "model", ts, text, model=model)
+        s.add_message("assistant", "model", ts, text, model=model, source_id=mid)
 
 
 def _tool(s: Session, p: dict, ts):

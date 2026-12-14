@@ -131,7 +131,7 @@ class Reports(unittest.TestCase):
         self.assertIn("synergy", path.read_text())
         self.assertNotIn("How an AI should write as you", out)
         self.assertIn("What you asked AIs to change", out)
-        self.assertRegex(out, r"vibewrapped show [\w-]+ \d+")
+        self.assertRegex(out, r"vibewrapped show [\w-]+ m[0-9a-f]{10}")
         with self.assertRaises(SystemExit):
             self.run_cli("voice", "--examples")
         with tempfile.TemporaryDirectory() as folder:
@@ -697,7 +697,7 @@ class Reports(unittest.TestCase):
         whole = self.con.execute("SELECT author, text FROM messages WHERE session_id = ? AND seq = ?",
                                  (hit["session_id"], hit["seq"])).fetchone()
         self.assertEqual(said, ("You" if whole[0] == "human" else "AI") + ":\n" + whole[1].strip())
-        self.assertTrue(ref.startswith(f"vibewrapped show {hit['session_id']} {hit['seq']}  # "))
+        self.assertTrue(ref.startswith(f"vibewrapped show {hit['session_id']} {hit['ref']}  # "))
         self.assertIn(hit["project"], ref)
         self.assertIn("Copied the message and where it is: vibewrapped show", app.find.note)
         got = self.run_cli(*ref.split("  # ")[0].split()[1:])  # the reference is a command that works

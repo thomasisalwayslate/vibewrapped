@@ -189,9 +189,9 @@ def _page(ctx: Ctx, data: bytes, path: str, s: Session | None, meta: dict, st: _
         elif t == "response_item" and not has_items and pt == "message":
             text = text_of(p.get("content"))
             if p.get("role") == "user" and not text.lstrip().startswith(("<", "# AGENTS.md")):
-                s.add_message("user", "human", ts, text)
+                s.add_message("user", "human", ts, text, source_id=p.get("id"))
             elif p.get("role") == "assistant":
-                s.add_message("assistant", "model", ts, text)
+                s.add_message("assistant", "model", ts, text, source_id=p.get("id"))
     return s, meta
 
 
@@ -264,9 +264,9 @@ def _item(s: Session, it: dict, ts):
     typ = it.get("type")
     when = iso(parse_ts(ts))
     if typ == "UserMessage":
-        s.add_message("user", "human", ts, text_of(it.get("content")))
+        s.add_message("user", "human", ts, text_of(it.get("content")), source_id=it.get("id"))
     elif typ == "AgentMessage":
-        s.add_message("assistant", "model", ts, text_of(it.get("content")))
+        s.add_message("assistant", "model", ts, text_of(it.get("content")), source_id=it.get("id"))
     elif typ == "CommandExecution":
         cmd = it.get("command")
         if isinstance(cmd, list):

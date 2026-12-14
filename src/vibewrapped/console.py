@@ -33,7 +33,7 @@ HELP = [
     ("Your history", [
         ("vibewrapped search WORDS", "find what you or an AI said; --me, --ai, --project, --week"),
         ("vibewrapped search", "with no words: your recent conversations"),
-        ("vibewrapped show SESSION [SEQ]", "read a conversation around one message; --full for all"),
+        ("vibewrapped show SESSION [MSG]", "read a conversation around one message; --full for all"),
         ('vibewrapped sql "SELECT …"', "query the index directly, read-only"),
     ]),
     ("How you work", [
@@ -581,12 +581,12 @@ class App:
         f, rows = self.find, self.rows()
         r: dict = rows[f.at] if rows and f.at < len(rows) else {}
         when = r.get("timestamp") or r.get("ended_at")
-        if f.open:
-            sid, seq = f.open
-            return reference(sid, seq if seq else None, when, r.get("source"), r.get("project"), r.get("title"))
+        if f.open:  # a conversation: the message it was opened at, when it was opened at one
+            return reference(f.open[0], r.get("ref") if f.mark else None, when, r.get("source"), r.get("project"),
+                             r.get("title"))
         if not r:
             return ""
-        return reference(r["session_id"], r.get("seq"), when, r.get("source"), r.get("project"), r.get("title"))
+        return reference(r["session_id"], r.get("ref"), when, r.get("source"), r.get("project"), r.get("title"))
 
     def message(self) -> str:
         """The message you are on, whole, headed by who said it: a match in the list, or the one a conversation
@@ -601,7 +601,7 @@ class App:
             return ""
         con = insights.open_db(self.db)
         try:
-            m = con.execute("SELECT role, author, kind, pasted, text FROM messages WHERE session_id = ? AND seq = ?",
+            m = con.execute("SELECT ref, role, author, kind, pasted, text FROM messages WHERE session_id = ? AND seq = ?",
                             (sid, seq)).fetchone()
         finally:
             con.close()
@@ -611,7 +611,7 @@ class App:
         who = {"you": "You", "ai": "AI", "···": "Not typed by you"}.get(who, who.replace("you (", "You (", 1))
         text = m["text"].strip()
         if len(text) > MAX_COPY:
-            text = text[:MAX_COPY].rstrip() + f"\n… (cut here; `vibewrapped show {sid} {seq} --full` prints all of it)"
+            text = text[:MAX_COPY].rstrip() + f"\n… (cut here; `vibewrapped show {sid} {m['ref']} --full` prints all of it)"
         return f"{who}:\n{text}"
 
     def keys(self, cols: int) -> list[tuple[str, str]]:

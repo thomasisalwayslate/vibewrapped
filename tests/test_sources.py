@@ -444,3 +444,97 @@ class Sources(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class References(unittest.TestCase):
+    """A reference names one message for good: it survives a rebuild and a change in what is read around it,
+    and when it can no longer be matched it says so instead of opening another message."""
+
+    def build(self, rows):
+        from vibewrapped import insights
+
+        home = Path(self.tmp.name) / "home"
+        write_jsonl(home / ".claude" / "projects" / "-x-atlas" / "r1.jsonl", rows)
+        db = Path(self.tmp.name) / "index.db"
+        build(db, Config(), home=home, workers=1, quiet=True)
+        con = sqlite3.connect(db)
+        self.addCleanup(con.close)
+        got = {r[0]: r[1:] for r in con.execute("SELECT text, ref, seq, ref_from, author, author_from FROM messages"
+                                                " WHERE session_id = 'r1'")}
+        return con, got, insights
+
+    def setUp(self):
+        from unittest import mock
+
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        env = mock.patch.dict("os.environ", {"XDG_DATA_HOME": str(Path(self.tmp.name) / "data")})
+        env.start()
+        self.addCleanup(env.stop)
+        t = "2026-12-01T10:00:{:02d}.000Z"
+        cwd = "/x/atlas"
+        self.rows = [
+            {"type": "user", "uuid": "u-1", "timestamp": t.format(0), "cwd": cwd,
+             "message": {"role": "user", "content": "add a login page"}},
+            {"type": "assistant", "uuid": "a-1", "timestamp": t.format(5), "cwd": cwd, "message": {
+                "id": "msg_1", "model": "claude-opus-5-5", "content": [{"type": "text", "text": "On it."}]}},
+            {"type": "user", "uuid": "u-2", "timestamp": t.format(20), "cwd": cwd,
+             "message": {"role": "user", "content": "keep it on one screen"}},
+            {"type": "user", "timestamp": t.format(30), "cwd": cwd, "message": {"role": "user", "content": "no id on this one"}},
+            {"type": "user", "uuid": "u-3", "timestamp": t.format(40), "cwd": cwd, "message": {
+                "role": "user", "content": "<task-notification>agent finished</task-notification>"}},
+            {"type": "attachment", "uuid": "q-1", "timestamp": t.format(50), "cwd": cwd, "attachment": {
+                "type": "queued_command", "prompt": "and make it dark", "commandMode": "prompt", "timestamp": t.format(50)}},
+        ]
+        self.extra = {"type": "user", "uuid": "u-0", "timestamp": "2026-12-01T09:59:00.000Z", "cwd": cwd,
+                      "message": {"role": "user", "content": "read earlier than before"}}
+
+    def test_a_reference_outlives_a_rebuild_and_a_shift(self):
+        con, first, insights = self.build(self.rows)
+        self.assertEqual(first["keep it on one screen"][2], "source")  # the tool's own id
+        self.assertEqual(first["no id on this one"][2], "time")  # none given: when it was said, and by whom
+        self.assertEqual(len({v[0] for v in first.values()}), len(first))
+        _, again, _ = self.build(self.rows)
+        self.assertEqual(first, again)
+        # more is read before it (a newer parser, a longer log): its position moves, its reference does not
+        con, moved, insights = self.build([self.extra, *self.rows])
+        for text, (ref, seq, *_) in first.items():
+            self.assertEqual(moved[text][0], ref)
+            self.assertEqual(moved[text][1], seq + 1)
+            self.assertEqual(insights.find_message(con, "r1", ref), (seq + 1, None))
+        ref = first["keep it on one screen"][0]
+        self.assertEqual(insights.find_message(con, "r1", ref[:6])[0], moved["keep it on one screen"][1])
+        self.assertEqual(insights.find_message(con, "r1", "2"), (2, None))  # a position still works
+
+    def test_a_reference_never_opens_another_message(self):
+        con, first, insights = self.build(self.rows)
+        gone = first["keep it on one screen"][0]
+        con, now, insights = self.build([r for r in self.rows if r.get("uuid") != "u-2"])
+        at, why = insights.find_message(con, "r1", gone)
+        self.assertIsNone(at)
+        self.assertIn("No message", why)
+        self.assertEqual(insights.find_message(con, "r1", "m")[0], None)  # too little to name one message
+        self.assertIn("More than one", insights.find_message(con, "r1", "m")[1])
+        self.assertIsNone(insights.find_message(con, "r1", "99")[0])
+        self.assertIn("no message 99", insights.find_message(con, "r1", "99")[1])
+        self.assertEqual(insights.find_message(con, "r1", None), (None, None))
+
+    def test_who_wrote_it_says_how_it_is_known(self):
+        _, got, _ = self.build(self.rows)
+        self.assertEqual(got["add a login page"][3:], ("human", "source"))
+        self.assertEqual(got["On it."][3:], ("model", "source"))
+        # nothing in the log names the sender: the wording, or the lack of a sender, is what decided
+        self.assertEqual(got["<task-notification>agent finished</task-notification>"][3:], ("agent", "inferred"))
+        self.assertEqual(got["and make it dark"][3:], ("human", "inferred"))
+
+    def test_same_words_at_the_same_moment_stay_apart(self):
+        from vibewrapped.core import REF_RX, set_refs
+
+        said = [{"role": "user", "text": "ok", "timestamp": None} for _ in range(3)]
+        said.append({"role": "user", "text": "ok", "timestamp": "2026-12-01T10:00:00Z"})
+        said.append({"role": "user", "text": "ok", "timestamp": "2026-12-01T10:00:00Z"})
+        set_refs(said)
+        self.assertEqual(len({m["ref"] for m in said}), 5)
+        self.assertTrue(all(REF_RX.match(m["ref"]) for m in said))
+        self.assertEqual([m["ref_from"] for m in said], ["text", "text", "text", "time", "time"])
+

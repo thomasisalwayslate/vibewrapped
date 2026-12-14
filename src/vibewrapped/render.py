@@ -526,13 +526,13 @@ def friction(st: Style, d: dict, period: dict) -> str:
         pairs.append(("Failing most", " · ".join(f"{c['command']} {c['rate']:.0%} of {c['runs']}"
                                                   for c in d["failing_commands"][:3])))
     out += rows(st, pairs)
-    said = sorted((q for t in d["themes"][:6] for q in t.get("quotes", [])[:1] if q.get("seq") is not None),
+    said = sorted((q for t in d["themes"][:6] for q in t.get("quotes", [])[:1] if q.get("ref")),
                   key=lambda q: q["timestamp"] or "", reverse=True)[:4]
     if said:
         out += section(st, "Read them where they were said")
         for q in said:
             where = " · ".join(x for x in ((q["timestamp"] or "")[:10], q["theme"], q["source"], q["project"]) if x)
-            out += [f"    {st.dim(where)}", "    " + st.dim(typed(f"vibewrapped show {q['session_id']} {q['seq']}"))]
+            out += [f"    {st.dim(where)}", "    " + st.dim(typed(f"vibewrapped show {q['session_id']} {q['ref']}"))]
     out += hint(st, "These are counts of words, not conclusions. Read a few in context before you make a rule of one.")
     return done(out)
 
@@ -558,7 +558,7 @@ def search(st: Style, rows_: list[dict], query: str, narrowed: str = "") -> str:
         snip = " ".join((r["hit"] or "").split())
         snip = snip.replace("\x01", st.mark("[")).replace("\x02", "\x1b[0m" if st.color else "]")
         out += [f"  {st.dim((r['timestamp'] or '')[:10])}  {who}  {st.dim(meta)}", f"      {snip}",
-                st.dim(typed(f"      vibewrapped show {r['session_id']} {r['seq']}")), ""]
+                st.dim(typed(f"      vibewrapped show {r['session_id']} {r['ref']}")), ""]
     return done(out[:-1])
 
 
@@ -648,12 +648,12 @@ def voice(st: Style, v: dict) -> str:
     if asked:
         out += section(st, "What you asked AIs to change", "counted in your corrections and follow-up messages")
         out += rows(st, [(f["label"], f"{f['count']:,} time{'s' if f['count'] != 1 else ''}") for f in asked])
-        said = [(f, q) for f in asked for q in f["quotes"][:1] if q.get("session_id") and q.get("seq") is not None][:3]
+        said = [(f, q) for f in asked for q in f["quotes"][:1] if q.get("session_id") and q.get("ref")][:3]
         if said:
             out += ["", "    " + st.dim("Read the latest where you said it:")]
             for f, q in said:
                 where = " · ".join(x for x in ((q["timestamp"] or "")[:10], f["label"], q["source"], q["project"]) if x)
-                out += [f"    {st.dim(where)}", "    " + st.dim(typed(f"vibewrapped show {q['session_id']} {q['seq']}"))]
+                out += [f"    {st.dim(where)}", "    " + st.dim(typed(f"vibewrapped show {q['session_id']} {q['ref']}"))]
     if v["never"]:
         shown = ", ".join(v["never"][:8]) + (f" (+{len(v['never']) - 8} more)" if len(v["never"]) > 8 else "")
         out += section(st, "Words you never use", f"common in AI writing, absent from {v['never_checked_words']:,} "

@@ -371,7 +371,7 @@ def corrections(sc: Scope) -> list[sqlite3.Row]:
     """Pushback, interrupts and rejected tool calls in sessions you drove, oldest first."""
     w, a = sc.where("c.timestamp")
     return sc.q(f"""SELECT c.kind, c.theme, c.trigger, c.text, c.timestamp, c.message_id, s.source, s.project,
-                           c.session_id, m.seq, s.title
+                           c.session_id, m.seq, m.ref, s.title
                     FROM corrections c JOIN sessions s ON s.id = c.session_id LEFT JOIN messages m ON m.id = c.message_id
                     WHERE s.kind = 'main' AND {w} ORDER BY c.timestamp""", *a)
 
@@ -379,7 +379,7 @@ def corrections(sc: Scope) -> list[sqlite3.Row]:
 def replies_to_ai(sc: Scope) -> list[sqlite3.Row]:
     """What you typed after an AI had replied in the same session: where edits to its text show up."""
     w, a = sc.where("m.timestamp")
-    return sc.q(f"""SELECT m.id, m.text, m.session_id, m.seq, m.timestamp, s.source, s.project
+    return sc.q(f"""SELECT m.id, m.text, m.session_id, m.seq, m.ref, m.timestamp, s.source, s.project
                     FROM messages m JOIN sessions s ON s.id = m.session_id
                     WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL AND {w}
                     AND coalesce(m.kind, '') != 'answer'
@@ -402,6 +402,7 @@ def friction(sc: Scope) -> dict:
         if r["kind"] == "pushback":
             d["count"] += 1
             d["quotes"].append({"text": _quote(r["text"]), "theme": t, "session_id": r["session_id"], "seq": r["seq"],
+                                "ref": r["ref"],
                                 "timestamp": r["timestamp"], "source": r["source"], "project": r["project"]})
             d["quotes"] = d["quotes"][-50:]
         else:
@@ -457,7 +458,7 @@ def _quote(text: str, n: int = 140) -> str:
 def search(con: sqlite3.Connection, query: str, limit: int = 20, who: str = "all", source: str | None = None,
            scope: Scope | None = None) -> list[dict]:
     """Messages that match `query`, best and most recent first. `scope` narrows it to a period, tool or project.
-    Each hit says where it is (`session_id`, `seq`), how it got there (`kind`) and whether the match is only in
+    Each hit says which message it is (`session_id`, `ref`; `seq` is where it sits today), how it got there (`kind`) and whether the match is only in
     pasted material (`in_pasted`): words someone pasted are not words they said."""
     plain = " ".join(f'"{t}"' for t in re.findall(r"[\w.'-]+", query))
     fts = query if re.search(r'["*()]|\b(AND|OR|NOT|NEAR)\b', query) else plain
@@ -476,7 +477,8 @@ def search(con: sqlite3.Connection, query: str, limit: int = 20, who: str = "all
         cond.append(f"({w})")
         args.extend(a)
     sql = f"""
-        SELECT m.timestamp, s.source, s.project, s.title, m.author, m.session_id, m.seq, s.source_path,
+        SELECT m.timestamp, s.source, s.project, s.title, m.author, m.author_from, m.session_id, m.seq, m.ref,
+               s.source_path,
                snippet(messages_fts, 0, '\x01', '\x02', '…', 18) AS hit, m.kind, m.pasted,
                CASE WHEN m.pasted > 0 THEN m.text END AS full_text
         FROM messages_fts JOIN messages m ON m.id = messages_fts.rowid JOIN sessions s ON s.id = m.session_id
@@ -535,11 +537,34 @@ def conversation(con: sqlite3.Connection, session_id: str, seq: int, before: int
             "messages": session_excerpt(con, session_id, seq, before, after)}
 
 
-def reference(session_id: str, seq: int | None, when: str | None, source: str | None, project: str | None,
+def reference(session_id: str, ref: str | None, when: str | None, source: str | None, project: str | None,
               title: str | None) -> str:
-    """One line that leads back to a message or a conversation: the command that opens it, then what it is."""
+    """One line that leads back to a message or a conversation: the command that opens it, then what it is.
+    It names the message by its `ref`, which stays the same when the index is rebuilt."""
     what = " · ".join(x for x in ((when or "")[:10], source, project, f"“{' '.join(title.split())[:60]}”" if title else "") if x)
-    return f"vibewrapped show {session_id}" + (f" {seq}" if seq is not None else "") + (f"  # {what}" if what else "")
+    return f"vibewrapped show {session_id}" + (f" {ref}" if ref else "") + (f"  # {what}" if what else "")
+
+
+def find_message(con: sqlite3.Connection, session_id: str, which: str | None) -> tuple[int | None, str | None]:
+    """Where a message sits (`seq`), from its ref or the start of one, or from a position. (None, why) when it
+    cannot be told which message was meant: a reference never opens a different message than the one it named."""
+    which = (which or "").strip()
+    if not which:
+        return None, None
+    last = con.execute("SELECT max(seq) FROM messages WHERE session_id = ?", (session_id,)).fetchone()[0]
+    if which.isdigit():  # a position: where a message sits today, which a later rebuild can change
+        return (int(which), None) if last is not None and int(which) <= last else (
+            None, f"This conversation has no message {which}: its last one is {last if last is not None else 'none'}.")
+    like = which.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    rows = con.execute("SELECT seq FROM messages WHERE session_id = ? AND ref LIKE ? ESCAPE '\\' LIMIT 3",
+                       (session_id, like)).fetchall()
+    if len(rows) == 1 and len(which) >= 5:
+        return rows[0][0], None
+    if rows:
+        return None, (f"More than one message here starts with {which}." if len(rows) > 1 else
+                      f"{which} is too short to name one message.") + " Use the whole reference."
+    return None, (f"No message {which} in this conversation. It may be read differently now than when the reference "
+                  "was made, or it is no longer there. The conversation itself is still here.")
 
 
 def find_session(con: sqlite3.Connection, session: str) -> str | None:
@@ -552,7 +577,7 @@ def find_session(con: sqlite3.Connection, session: str) -> str | None:
 
 
 def session_excerpt(con: sqlite3.Connection, session_id: str, seq: int, before: int = 3, after: int = 6) -> list[dict]:
-    rows = con.execute("""SELECT seq, role, author, timestamp, text, kind, pasted FROM messages
+    rows = con.execute("""SELECT seq, ref, role, author, author_from, timestamp, text, kind, pasted FROM messages
                           WHERE session_id = ? AND seq BETWEEN ? AND ?
                           ORDER BY seq""", (session_id, seq - before, seq + after)).fetchall()
     return [dict(r) for r in rows]

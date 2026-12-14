@@ -143,7 +143,7 @@ def parse_file(ctx: Ctx, path_str: str) -> dict:
                         continue
                     bt = b.get("type")
                     if bt == "text":
-                        s.add_message("assistant", "model", ts, b.get("text"), model=model)
+                        s.add_message("assistant", "model", ts, b.get("text"), model=model, source_id=d.get("uuid"))
                     elif bt == "tool_use":
                         name = b.get("name") or "?"
                         cmd, target = _tool_target(name, b.get("input"))
@@ -161,7 +161,8 @@ def parse_file(ctx: Ctx, path_str: str) -> dict:
             if not text.strip() or d.get("isMeta"):
                 continue
             if d.get("isCompactSummary") or text.startswith("This session is being continued from a previous conversation"):
-                s.add_message("summary", "agent", ts, text)
+                s.add_message("summary", "agent", ts, text, source_id=d.get("uuid"),
+                              author_from="source" if d.get("isCompactSummary") else "inferred")
                 continue
             if text.startswith(INTERRUPT_PREFIX):
                 s.add_interrupt(ts)
@@ -170,15 +171,18 @@ def parse_file(ctx: Ctx, path_str: str) -> dict:
                 continue
             m = SLASH_RX.search(text) if text.startswith("<command-") else None
             if m:
-                s.add_message("user", "human", ts, f"{m.group(1).strip()} {(m.group(2) or '').strip()}".strip())
+                s.add_message("user", "human", ts, f"{m.group(1).strip()} {(m.group(2) or '').strip()}".strip(),
+                              source_id=d.get("uuid"))
                 continue
             origin = as_dict(d.get("origin")).get("kind")
-            agent = (text.startswith(AGENT_PREFIXES) or origin in ("task-notification", "peer")
-                     or d.get("turnOrigin") in ("host_synthetic", "sdk", "peer", "task_notification")
-                     or s.row["kind"] == "subagent")
+            said = (origin in ("task-notification", "peer")  # the log itself says an agent or the app wrote it
+                    or d.get("turnOrigin") in ("host_synthetic", "sdk", "peer", "task_notification")
+                    or s.row["kind"] == "subagent")
+            agent = said or text.startswith(AGENT_PREFIXES)  # or its first words give it away
             if not agent and _seen(recent, text, ts):
                 continue
-            s.add_message("user", "agent" if agent else "human", ts, text)
+            s.add_message("user", "agent" if agent else "human", ts, text, source_id=d.get("uuid"),
+                          author_from="source" if said or not agent else "inferred")
     for call in pending.values():  # tool calls that never got a result (session ended)
         call.pop("_t", None)
         call.update(status="unknown", denial_kind=None, exit_code=None, duration_s=None)
@@ -213,8 +217,9 @@ def _queued(s: Session, d: dict, ts, recent: dict[str, float]):
         return  # an app event with no sender named, never typed words
     ts = a.get("timestamp") or ts
     s.tick(ts)
-    if not _seen(recent, text, ts):
-        s.add_message("user", "human", ts, text, kind="queued")
+    if not _seen(recent, text, ts):  # with no sender named, "you" is what the rules above concluded
+        s.add_message("user", "human", ts, text, kind="queued", source_id=d.get("uuid"),
+                      author_from="source" if origin == "human" else "inferred")
 
 
 def _card_answers(s: Session, d: dict, ts):
@@ -230,7 +235,7 @@ def _card_answers(s: Session, d: dict, ts):
         if a:
             lines.append(f"Q: {str(q).strip()}\nA: {a}")
     if lines:
-        s.add_message("user", "human", ts, "\n\n".join(lines), kind="answer")
+        s.add_message("user", "human", ts, "\n\n".join(lines), kind="answer", source_id=d.get("uuid"))
 
 
 def _tool_result(s: Session, pending: dict, d: dict, b: dict, ts):

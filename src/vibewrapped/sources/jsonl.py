@@ -63,10 +63,11 @@ def parse(job) -> list[dict]:
             model, provider = d.get("model"), d.get("provider")
             role = d["role"]
             if role == "user":
-                s.add_message("user", "agent" if d.get("author") == "agent" else "human", ts, d.get("text"))
+                s.add_message("user", "agent" if d.get("author") == "agent" else "human", ts, d.get("text"),
+                              source_id=d.get("id"))
             elif role == "assistant":
                 s.add_model(model, provider)
-                s.add_message("assistant", "model", ts, d.get("text"), model=model)
+                s.add_message("assistant", "model", ts, d.get("text"), model=model, source_id=d.get("id"))
                 s.add_usage(ts, model=model, provider=provider, input=d.get("tokens_in") or 0,
                             output=d.get("tokens_out") or 0, cost=d.get("cost"))
             elif role == "tool":

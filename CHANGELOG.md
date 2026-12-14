@@ -16,6 +16,14 @@ make of your history is for you, or for the agent you ask.
   and the answers you picked on question cards were not indexed; now they are (`messages.kind` is `queued`
   or `answer`). Messages are kept whole: they used to be cut at 20,000 characters. `messages.pasted` says how
   much of a message is pasted material. Your index is rebuilt once to apply this.
+- Every message has a reference that stays the same (`m3fa92c01bd`): search, friction, voice and the app
+  give it, and `vibewrapped show SESSION REF` opens that message. It is built on the tool's own id for the
+  message where there is one, otherwise on when it was said and by whom (`messages.ref`, `ref_from`,
+  `source_id`). Rebuilding the index, or reading more of a log than before, does not change it. A reference
+  that matches no message is answered with that, never with another message. A position (`show SESSION 12`)
+  still works, and can shift between rebuilds.
+- `messages.author_from` says how it is known who wrote a message: `source` (the log says so) or `inferred`
+  (a rule on its wording decided). Search hits carry it.
 - `vibewrapped search` with no words lists your most recent conversations.
 - `vibewrapped search` takes `--project`, `--source` and a period (`--week`, `--month`, `--year 2025`,
   `--days N`); before, these were accepted and ignored. A project can be named by part of its name, and one
@@ -27,9 +35,9 @@ make of your history is for you, or for the agent you ask.
 - In the app, Search is the main screen. It opens on your recent conversations; `/` searches; `f`, `p` and
   `t` filter by who said it, project and period; enter opens a result in its conversation, `[` and `]` read
   further back and on; `c` copies the message with the line that leads back to it
-  (`vibewrapped show ID SEQ  # date · tool · project · “title”`).
+  (`vibewrapped show ID REF  # date · tool · project · “title”`).
 - `vibewrapped friction` shows where the latest correction of each theme was said, with the command that
-  opens it. In `friction --json` each theme has `quotes`: the text, `session_id`, `seq`, date, tool, project.
+  opens it. In `friction --json` each theme has `quotes`: the text, `session_id`, `ref`, date, tool, project.
 - `vibewrapped voice` shows what you asked AIs to change in their writing: how often, and where you last
   said it. In `voice --json`, each item of `feedback` has `label`, `count` and `quotes`.
 - `vibewrapped human`: your HUMAN.md, one plain Markdown file in which you say how an AI should work with
