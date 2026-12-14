@@ -91,6 +91,13 @@ code,pre{font-family:var(--mono)}
 .part-head h2{flex:1 1 420px;font:700 clamp(34px,4vw,52px)/1.05 var(--display);letter-spacing:-.03em}
 .part-text{flex:1 1 480px;display:flex;flex-direction:column;gap:16px;font-size:18px;line-height:1.6}
 .part-text .quiet{color:var(--on-light)}
+p.part-text{display:block}
+.part-text .more-link{font-size:inherit}
+/* everything else, each with its own screen */
+.caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:48px 32px;margin-top:48px}
+.cap video{display:block;width:100%;height:auto;aspect-ratio:1536/1004;border-radius:10px;background:var(--black)}
+.cap figcaption{margin-top:16px;font-size:16px;line-height:1.55;color:var(--text);max-width:36em}
+.cap figcaption b{display:block;margin-bottom:4px;font:700 21px/1.25 var(--display);letter-spacing:-.01em;color:var(--black)}
 .cards{display:flex;flex-wrap:wrap;gap:32px;margin-top:48px}
 .card{flex:1 1 300px;min-width:0;border-top:2px solid var(--black);padding-top:20px;display:flex;flex-direction:column;gap:12px}
 .card h3{font:700 21px/1.25 var(--display);letter-spacing:-.01em}
@@ -108,7 +115,8 @@ code,pre{font-family:var(--mono)}
 .wband p{font-size:17px;line-height:1.55;color:#D4D4D4}
 .wband .go{margin-top:8px;font-size:17px;font-weight:600}
 .wband:hover .go{color:var(--blue)}
-.wband video{flex:999 1 520px;min-width:0;aspect-ratio:16/9;border-radius:10px}
+.wband video{flex:999 1 520px;min-width:0;aspect-ratio:1536/1004;border-radius:10px}
+.wband code{font-size:.9em;background:#262626;padding:2px 6px;border-radius:5px}
 .wrapped-band{padding-bottom:clamp(48px,7vw,96px)}
 
 /* the closing thought */

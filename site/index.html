@@ -50,7 +50,7 @@
     <ul class="reads" aria-label="Reads the history of"><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-codex"/></svg>Codex</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-cursor"/></svg>Cursor</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-opencode"/></svg>OpenCode</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-geminicli"/></svg>Gemini CLI</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-ollama"/></svg>Ollama</li><li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#lg-lmstudio"/></svg>LM Studio</li></ul>
   </div>
   <figure class="term app">
-    <video src="/media/terminal.mp4?v=0.5.0-2" poster="/media/terminal-poster.jpg?v=0.5.0-2" muted loop playsinline preload="metadata"
+    <video src="/media/terminal.mp4?v=0.5.0-3" poster="/media/terminal-poster.jpg?v=0.5.0-3" muted loop playsinline preload="metadata"
       width="1902" height="1224" aria-label="vibewrapped in a terminal, on made-up data: the start screen, a search that finds a decision made in Codex, the conversation open at that message, then the overview of a year"></video>
     <figcaption>The app on made-up data: start, search, the exact message, then your overview.</figcaption>
   </figure>
@@ -61,17 +61,13 @@
   <p class="kicker"><span>01</span>Find</p>
   <div class="part-head">
     <h2 id="find-h">Search by the words you remember.</h2>
-    <div class="part-text">
-      <p>One search across every tool and project. Narrow it to a project, a tool or a period, or to what you said
-        yourself. Each result shows the day, the tool and the project, and the command that opens it.</p>
-      <p class="quiet">It matches words, not meanings: search for what you would have typed. In the app, on the
-        command line, or from your agent through the vibewrapped skill.</p>
-    </div>
+    <p class="part-text">One search across every tool and project, by project, tool or period. It matches words,
+      not meanings. In the app, the shell, or from your agent.</p>
   </div>
   <figure class="term example">
     <div class="term-box">
       <div class="term-bar" aria-hidden="true">~/code/garden-app</div>
-      <div class="term-body" tabindex="0" aria-label="A terminal: vibewrapped finds a decision about a database, then opens it in its conversation">
+      <div class="term-body" tabindex="0" aria-label="A terminal: vibewrapped searches for sqlite and postgres and finds a decision made in Codex">
 <pre class="tp" data-play><span class="d">$ </span><span class="b">vibewrapped search sqlite postgres</span>
 
 <span class="b">  vibewrapped</span><span class="d">  ›  </span><span class="b">search</span><span class="d">  sqlite postgres</span>
@@ -83,9 +79,27 @@
 
 <span class="d">  2026-02-27  </span><span class="d">ai </span><span class="d">  claude-code · garden-app · sketch the sync design</span>
       Option B keeps <span class="h">Postgres</span> as the source of truth, with <span class="h">SQLite</span> on the device…
-<span class="d">      vibewrapped show 41d9a6e0-2b7f-4c38-a1e5-c80d3f6b9a24 m81c04d7a2e</span>
+<span class="d">      vibewrapped show 41d9a6e0-2b7f-4c38-a1e5-c80d3f6b9a24 m81c04d7a2e</span></pre>
+      </div>
+    </div>
+    <figcaption>Made-up example: a decision made in Codex in March, found again in December.</figcaption>
+  </figure>
+</div>
+</section>
 
-<span class="d">$ </span><span class="b">vibewrapped show 7c1e0b52 m3fa92c01bd</span>
+<section id="see" class="tint" aria-labelledby="see-h">
+<div class="wrap part">
+  <p class="kicker"><span>02</span>See</p>
+  <div class="part-head">
+    <h2 id="see-h">Read it where it was said.</h2>
+    <p class="part-text">Open the message in its conversation, with what came before and after. When the tool still
+      has it, you get the command that continues it there. You run it; vibewrapped never does.</p>
+  </div>
+  <figure class="term example">
+    <div class="term-box">
+      <div class="term-bar" aria-hidden="true">~/code/garden-app</div>
+      <div class="term-body" tabindex="0" aria-label="A terminal: vibewrapped opens the conversation at the message, then shows the command that continues it in Codex">
+<pre class="tp" data-play><span class="d">$ </span><span class="b">vibewrapped show 7c1e0b52 m3fa92c01bd</span>
 
 <span class="b">  pick a database for offline sync</span><span class="d">  codex · garden-app · 2026-03-14</span>
 
@@ -104,39 +118,8 @@
     cd /Users/sam/code/garden-app &amp;&amp; codex resume 7c1e0b52-9d3a-4f61-b8e2-5a0c91d4e7f3</pre>
       </div>
     </div>
-    <figcaption>Made-up example: a decision made in Codex in March, found again in December.</figcaption>
+    <figcaption>The message, a reference to it that doesn’t change, and the way back into Codex.</figcaption>
   </figure>
-</div>
-</section>
-
-<section id="see" class="tint" aria-labelledby="see-h">
-<div class="wrap part">
-  <p class="kicker"><span>02</span>See</p>
-  <div class="part-head">
-    <h2 id="see-h">Read it where it was said.</h2>
-    <div class="part-text">
-      <p>Open a result in its conversation: the message itself, what came before and after, and what the tools did
-        next. Every message keeps a reference that doesn’t change, so a note, a commit or an agent can point
-        straight back to it.</p>
-    </div>
-  </div>
-  <div class="cards">
-    <div class="card">
-      <h3>Pick up where you left off</h3>
-      <p>When Claude Code, Codex or OpenCode still has the conversation, vibewrapped shows the command that
-        continues it there. You run it; vibewrapped never does.</p>
-    </div>
-    <div class="card">
-      <h3>See how you work</h3>
-      <p>From the same history: when you work, in which tools, how often usage limits stop you, and what you keep
-        correcting. It counts. What the numbers mean is up to you.</p>
-    </div>
-    <div class="card">
-      <h3>Voice</h3>
-      <p>How you write to AI and to people, and what you have asked AIs to change in their writing: less formal,
-        shorter, fewer dashes. Each count leads back to the messages it came from.</p>
-    </div>
-  </div>
 </div>
 </section>
 
@@ -144,36 +127,71 @@
 <div class="wrap part">
   <p class="kicker"><span>03</span>Keep</p>
   <div class="part-head">
-    <h2 id="keep-h">Keep what matters. Forget what doesn’t.</h2>
-    <div class="part-text">
-      <p>Your history stays on your computer, and you decide what stays at all.</p>
-    </div>
+    <h2 id="keep-h">Your rules, in your own words.</h2>
+    <p class="part-text">HUMAN.md tells any AI how to work with you. You write every line; nothing goes in until
+      you save. <a class="more-link" href="/human">About HUMAN.md →</a></p>
   </div>
+  <figure class="term example">
+    <video src="/media/keep.mp4?v=0.5.0-3" poster="/media/keep.jpg?v=0.5.0-3" muted loop playsinline preload="metadata" width="1902" height="1224"
+      aria-label="HUMAN.md in the app, on made-up data: a line written in your own words, put under Communication, and saved to the file beside it"></video>
+    <figcaption>Made-up example: one line, written and saved.</figcaption>
+  </figure>
   <div class="cards">
     <div class="card">
-      <h3>HUMAN.md, in your words</h3>
-      <p>A plain Markdown file in which you tell any AI how to work with you. You write every line. vibewrapped can
-        show where you said something before, and adds a line only after you have seen it and said yes.</p>
-<pre class="file"><b># HUMAN.md</b>
-<b>## Working style</b>
-- Do what I asked and no more. Propose extras.
-<b>## Autonomy</b>
-- Ask before you push, deploy or delete.</pre>
-      <a class="more-link" href="/human">Read about HUMAN.md →</a>
-    </div>
-    <div class="card">
       <h3>Keeping is off until you turn it on</h3>
-      <p>AI tools delete old conversations: Claude Code does after 30 days unless you change it. With
-        <code>vibewrapped keep on</code>, each conversation is copied to a private folder on your computer while the
-        tool still has it, so you can still find it after the tool deletes it.</p>
+      <p>AI tools delete old conversations: Claude Code does after 30 days unless you change it.
+        <code>vibewrapped keep on</code> copies each one to a private folder on your computer while the tool still
+        has it.</p>
     </div>
     <div class="card">
       <h3>What forgetting can and can’t do</h3>
-      <p><code>vibewrapped forget</code> removes a conversation from vibewrapped’s index and kept copies, and it
-        isn’t read again. It can’t delete the tool’s own log, your backups or anything you have already shared, and
-        it tells you which files are left. <code>exclude</code> leaves out a whole project.</p>
-      <a class="more-link" href="/docs#forget">What forget and exclude do →</a>
+      <p><code>vibewrapped forget</code> removes a conversation from vibewrapped’s index and kept copies. It can’t
+        delete the tool’s own log, your backups or what you already shared, and it says which files are left.
+        <a href="/docs#forget">More →</a></p>
     </div>
+  </div>
+</div>
+</section>
+
+<section id="more" class="tint" aria-labelledby="more-h">
+<div class="wrap part">
+  <p class="kicker"><span>04</span>And more</p>
+  <div class="part-head">
+    <h2 id="more-h">Everything else it can show you.</h2>
+    <p class="part-text">From the same history, counted on your computer. Each number leads back to the messages
+      it came from. What it means is up to you.</p>
+  </div>
+  <div class="caps">
+    <figure class="cap">
+      <video src="/media/cap-voice.mp4?v=0.5.0-3" poster="/media/cap-voice.jpg?v=0.5.0-3" muted loop playsinline preload="metadata" width="1536" height="1004"
+      aria-label="The Voice screen on made-up data: sentence length, lowercase, greetings and sign-offs, with AI and to people, then what you asked AIs to change"></video>
+      <figcaption><b>Voice</b> How you write to AI and to people, side by side, and what you keep asking AIs to change in their writing: less formal, shorter, fewer dashes.</figcaption>
+    </figure>
+    <figure class="cap">
+      <video src="/media/cap-profile.mp4?v=0.5.0-3" poster="/media/cap-profile.jpg?v=0.5.0-3" muted loop playsinline preload="metadata" width="1536" height="1004"
+      aria-label="The How I work screen on made-up data: prompt length, questions, busiest hours, rhythm and how you steer"></video>
+      <figcaption><b>How I work</b> How long your prompts are, when you work, how you steer, and what changed since last month.</figcaption>
+    </figure>
+    <figure class="cap">
+      <video src="/media/cap-friction.mp4?v=0.5.0-3" poster="/media/cap-friction.jpg?v=0.5.0-3" muted loop playsinline preload="metadata" width="1536" height="1004"
+      aria-label="The Friction screen on made-up data: what you correct most, failed tool calls, and links back to the messages"></video>
+      <figcaption><b>Friction</b> What you keep correcting, grouped, with your own words and a link back to each message.</figcaption>
+    </figure>
+    <figure class="cap">
+      <video src="/media/cap-limits.mp4?v=0.5.0-3" poster="/media/cap-limits.jpg?v=0.5.0-3" muted loop playsinline preload="metadata" width="1536" height="1004"
+      aria-label="The Limits screen on made-up data: limit hits, the gap until your next prompt, and the readings each tool logged"></video>
+      <figcaption><b>Limits</b> How often usage limits stop you, how long until you’re back, and whether you switch tools.</figcaption>
+    </figure>
+    <figure class="cap">
+      <video src="/media/cap-projects.mp4?v=0.5.0-3" poster="/media/cap-projects.jpg?v=0.5.0-3" muted loop playsinline preload="metadata" width="1536" height="1004"
+      aria-label="The Projects screen on made-up data: hours, share, sessions and commits for each project"></video>
+      <figcaption><b>Projects</b> Where your hours went, project by project, beside your commits.</figcaption>
+    </figure>
+    <figure class="cap">
+      <video src="/media/cap-card.mp4?v=0.5.0-3" poster="/media/cap-card.jpg?v=0.5.0-3" muted loop playsinline preload="metadata" width="1536" height="1004"
+      aria-label="The card on made-up data: an archetype with six bars, a signature move and a nemesis"></video>
+      <figcaption><b>Card</b> Your year as a card for the terminal, in six looks. No project names, no messages.</figcaption>
+    </figure>
   </div>
 </div>
 </section>
@@ -183,12 +201,12 @@
   <a class="wband" href="/wrapped">
     <div class="wband-words">
       <h2 id="wrapped-h">And once a year, your Wrapped.</h2>
-      <p>Your year with AI as slides to share, in full colour. The archetype is for fun: a name made from when you
-        work and how you prompt.</p>
+      <p><code>vibewrapped wrapped</code> prints your year as a card, and makes slides to share. The archetype is
+        for fun: a name made from when you work and how you prompt.</p>
       <span class="go">See your Wrapped →</span>
     </div>
-    <video src="/media/wrapped-wide.mp4?v=0.5.0" poster="/media/poster.jpg?v=0.5.0" muted loop playsinline preload="metadata" width="1920" height="1080"
-      aria-label="A year of AI coding as slides, from made-up data: hours, tools, usage limits, prompting style and the archetype"></video>
+    <video src="/media/wrapped-card.mp4?v=0.5.0-3" poster="/media/wrapped-card.jpg?v=0.5.0-3" muted loop playsinline preload="metadata" width="1536" height="1004"
+      aria-label="vibewrapped wrapped in a terminal, on made-up data: the card it prints, the Night-Shift Orchestrator, with six bars, a signature move and a nemesis"></video>
   </a>
 </div>
 </section>

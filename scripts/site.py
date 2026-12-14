@@ -52,9 +52,13 @@ def main() -> None:
     for name, size in (("og.png", "1200,630"), ("social.png", "1280,640")):
         run(chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
             f"--window-size={size}", f"--screenshot={media / name}", (ROOT / "scripts" / "og.html").as_uri())
-    run("uv", "run", "scripts/terminal.py", str(media))  # the app in a terminal, from its start screen
+    run("uv", "run", "scripts/terminal.py", str(media))  # the app in a terminal: the hero and a clip for each part
     run(*ff, "-ss", "3.5", "-i", str(media / "terminal.mp4"), "-frames:v", "1", "-q:v", "3",
         str(media / "terminal-poster.jpg"))  # the start screen, while the video loads
+    for clip, at in [("keep", 2.2), ("wrapped-card", 8), *((f"cap-{c}", 2.2) for c in
+                     ("profile", "voice", "friction", "limits", "projects", "card"))]:
+        run(*ff, "-ss", str(at), "-i", str(media / f"{clip}.mp4"), "-frames:v", "1", "-q:v", "3",
+            str(media / f"{clip}.jpg"))
     shutil.copytree(ROOT / "design" / "screenshots", shots)
     shutil.copytree(ROOT / "design" / "brand", brand)  # the logo, for the README
     print(f"built {', '.join(str(d.relative_to(ROOT)) for d in (media, shots, brand, example))}")
