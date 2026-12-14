@@ -111,10 +111,12 @@ run a `--write` again.
 - `vibewrapped profile` no longer ends with "How an AI could adapt to you", and a `profile.md` written from
   now on has no "Adapt to me" section. **In `profile --json`, `adaptations` and `questions` are gone**; it
   holds `signals` and `changes` (the last 30 days against the 30 before, as before).
-- `vibewrapped voice` no longer writes do/don't rules, for prose or for commit messages. **In
-  `voice --json`, `rules` is gone, and `feedback` items have `label` where they had `short` and `rule`.**
-  The next `voice --write` puts "What I asked AIs to change" where "Do and don't" was; "In my own words" is
-  kept. The measurements, the words you never use, the commit-message measurements and the samples stay.
+- `vibewrapped voice` no longer writes do/don't rules, and no longer measures commit messages: it is about
+  your own writing and what you asked to be changed. **In `voice --json`, `rules` and `commits` are gone,
+  and `feedback` items have `label` where they had `short` and `rule`.** The next `voice --write` puts
+  "What I asked AIs to change" where "Do and don't" was and drops "Commit messages"; "In my own words" is
+  kept. The measurements, the words you never use and the samples stay. `vibewrapped projects` still counts
+  your commits per project.
 - **In `friction --json`, `rule_candidates` is gone.** Themes, counts and examples stay, with `quotes` added.
 - `vibewrapped limits` ends with what the numbers say, where it gave advice.
 - The archetype slide of the Wrapped no longer lists suggestions for your AI, and the character card no

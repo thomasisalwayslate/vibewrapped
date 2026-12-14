@@ -644,17 +644,6 @@ def voice(st: Style, v: dict) -> str:
     row("Signs off with", [next(iter(t["signoffs"]), "no sign-off") for _, t in cols])
     row("Words you use", [", ".join(m["word"] for m in t["markers"][:4]) or "–" for _, t in cols])
     row("Phrases", [", ".join(t["phrases"][:3]) or "–" for _, t in cols])
-    c = v.get("commits")
-    if c and c.get("count"):
-        out += section(st, "Commit messages", f"{c['count']:,} commits with your name on them, in {c['repos']} "
-                                              f"repositor{'ies' if c['repos'] != 1 else 'y'}")
-        pairs = [("First line", f"about {c['median_chars']} characters, {c['median_words']} words"),
-                  ("Starts with", c["mood"]), ("Capital letter", f"{c['capital_share']:.0%}"),
-                  ("Full stop", f"{c['period_share']:.0%}"), ("Type prefix", c["prefix"]),
-                  ("Has a body", f"{c['body_share']:.0%}")]
-        out += rows(st, pairs)
-        if c.get("examples"):
-            out += ["    " + " " * LABEL_W + st.dim("“" + e + "”") for e in c["examples"]]
     asked = v.get("feedback") or []
     if asked:
         out += section(st, "What you asked AIs to change", "counted in your corrections and follow-up messages")

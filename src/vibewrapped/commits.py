@@ -1,12 +1,9 @@
-"""Your commit messages, read with `git log` in the projects you worked on with AI.
+"""Your commits per project, counted with `git log` in the projects you worked on with AI.
 
 Local and read-only. It runs git (when it is installed) in the folders your sessions took place in and
-keeps the commits made with your git email, or with any GitHub no-reply address of the same account (so a
-renamed account still counts). It never contacts GitHub or any other server.
-
-It says how the messages read (length, how they start, prefixes, bodies) and how many carry an AI's
-Co-authored-by or "Generated with" line. It does not say who wrote or ran a commit: that cannot be known
-from here.
+counts the commits made with your git email, or with any GitHub no-reply address of the same account (so a
+renamed account still counts). It never contacts GitHub or any other server, and it does not say who wrote
+or ran a commit: that cannot be known from here.
 """
 
 from __future__ import annotations
@@ -14,30 +11,13 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
-from collections import Counter
 from pathlib import Path
-from statistics import median
 
-from . import insights, profile
+from . import insights
 
 MAX_REPOS = 80
 MAX_PER_REPO = 5000
 NOREPLY = re.compile(r"^(\d+)\+[^@]+@users\.noreply\.github\.com$")
-AI_LINE = re.compile(r"^(co-authored-by:.*\b(claude|codex|copilot|cursor|gemini|anthropic|openai|aider|devin|jules)\b"
-                     r"|.*generated with.*\b(claude|codex|cursor|copilot|gemini)\b)", re.I | re.M)
-PREFIX = re.compile(r"^([a-z]+)(\([^)]*\))?!?:\s*")
-VERBS = set("""add allow adjust align avoid build bump cache change check clean clarify close collapse copy create cut
-default delete deploy describe disable document drop enable ensure explain expose extract fix format guard handle hide
-implement improve include introduce keep let limit link load log make mark merge migrate move name note open polish port
-prefer prevent publish raise read rebuild record redesign refactor regenerate release remove rename reorder replace
-require reset resolve restore restyle return reuse revert reword rewrite run save scope send set ship show shorten
-simplify skip sort speed split start stop store support switch sync test tidy track translate trim turn tweak unify
-update upgrade upload use validate wire write preserve finish prepare refine apply center centre give focus design
-archive draw put debug strip refresh label park match integrate reveal bring tighten soften harden calm warn fill
-generate group hook import index measure parse pin plan point post price print push query quote rank rate reach
-reach redo reduce render repair report rework seed serve share sign size slow stack stage style swap teach tell
-trace trigger unlock verify watch wrap""".split())
-ARTICLES = {"the", "a", "an", "each", "every", "one", "no", "all", "this"}
 
 
 def _git(args: list[str], cwd: Path | None = None) -> str | None:
@@ -107,17 +87,6 @@ def _log(root: Path, project: str, since: str | None, who: tuple[set[str], set[s
     return items
 
 
-def collect(sc: insights.Scope) -> dict | None:
-    if not shutil.which("git"):
-        return None
-    repos = repositories(sc)
-    who = _identity(list(repos.values()))
-    if not (who[0] or who[1]):
-        return None
-    since = sc.start.isoformat() if sc.start else None
-    return summarize([c for name, root in repos.items() for c in _log(root, name, since, who)])
-
-
 def counts(sc: insights.Scope) -> dict[str, int]:
     """Your commits in this period, per project."""
     if not shutil.which("git"):
@@ -126,76 +95,3 @@ def counts(sc: insights.Scope) -> dict[str, int]:
     who = _identity(list(repos.values()))
     since = sc.start.isoformat() if sc.start else None
     return {name: len(_log(root, name, since, who)) for name, root in repos.items()} if who[0] or who[1] else {}
-
-
-def _first_word(subject: str) -> str:
-    return (PREFIX.sub("", subject).split() or [""])[0]
-
-
-def _mood(word: str) -> str:
-    w = word.lower().strip(":,.")
-    if w in VERBS:
-        return "imperative"
-    if w in ARTICLES:
-        return "describe"
-    if w.endswith("ed") and (w[:-2] in VERBS or w[:-1] in VERBS or w[:-3] in VERBS):
-        return "past"
-    if w.endswith("s") and (w[:-1] in VERBS or w[:-2] in VERBS):
-        return "present"
-    if w.endswith("ing") and (w[:-3] in VERBS or w[:-3] + "e" in VERBS or w[:-4] in VERBS):
-        return "gerund"
-    return "other"
-
-
-MOODS = {"imperative": "a verb, like Add or Fix", "describe": "what changed, like The menu opens on…", "past": "a past tense, like Added or Fixed",
-         "present": "a verb ending in s, like Adds or Fixes", "gerund": "an -ing verb, like Adding or Fixing",
-         "other": "no verb in particular"}
-
-
-def _language(text: str) -> str | None:
-    words = re.findall(r"[a-zà-ÿ']+", text.lower())
-    scores = sorted(((sum(w in s for w in words), k) for k, s in profile.STOP_SETS.items()), reverse=True)
-    (best, lang), (second, _) = scores[0], scores[1]
-    return profile.LANG_NAMES.get(lang, lang) if best >= 1 and best > second else None
-
-
-def summarize(items: list[dict]) -> dict | None:
-    """How the commit messages read: length, mood, capitals, prefixes, bodies and language."""
-    if len(items) < 5:
-        return None
-    basis = items
-    subjects = [c["subject"] for c in basis if c["subject"]]
-    if not subjects:
-        return None
-    n = len(subjects)
-    moods = Counter(_mood(_first_word(s)) for s in subjects)
-    mood, mood_n = moods.most_common(1)[0]
-    prefixes = Counter(m.group(1) for s in subjects if (m := PREFIX.match(s)))
-    stripped = [PREFIX.sub("", s) for s in subjects]
-    langs = Counter(x for c in basis if (x := _language(c["subject"] + " " + c["body"])))
-    lang_total = sum(langs.values()) or 1
-    mid = sorted(set(subjects), key=lambda s: abs(len(s) - median(len(x) for x in subjects)))
-    examples = []
-    for s in mid:
-        if len(s) <= 72 and s not in examples:
-            examples.append(s)
-        if len(examples) == 3:
-            break
-    return {
-        "count": len(items),
-        "repos": len({c["project"] for c in items}),
-        "median_chars": round(median(len(s) for s in subjects)),
-        "median_words": round(median(len(s.split()) for s in subjects)),
-        "mood": MOODS[mood] + f" ({mood_n / n:.0%})", "mood_key": mood, "mood_share": mood_n / n,
-        "moods": {k: v / n for k, v in moods.most_common()},
-        "capital_share": sum(s[:1].isupper() for s in stripped) / n,
-        "period_share": sum(s.rstrip().endswith(".") for s in subjects) / n,
-        "prefix_share": sum(prefixes.values()) / n,
-        "prefixes": [p for p, _ in prefixes.most_common(4)],
-        "prefix": (", ".join(f"{p}:" for p, _ in prefixes.most_common(3)) + f" ({sum(prefixes.values()) / n:.0%})"
-                   if prefixes else "none"),
-        "body_share": sum(bool(c["body"]) for c in basis) / len(basis),
-        "trailer_share": sum(bool(AI_LINE.search(c["body"])) for c in items) / len(items),
-        "languages": [{"language": k, "share": v / lang_total} for k, v in langs.most_common(3)],
-        "examples": examples,
-    }

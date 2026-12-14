@@ -26,7 +26,7 @@ name a command: plain `vibewrapped` in a terminal opens an interactive app meant
 | `vibewrapped show <session_id> [seq] --json [--before 3] [--after 8] [--full]` | the conversation around one message. The id may be the first 6 or more characters. `--full` prints long messages whole |
 | `vibewrapped friction --json` | pushback rate, interrupts, rejected tool calls, failing commands, and `themes`: each with a `count` and `quotes` (the most recent ones, each with `session_id`, `seq`, `timestamp`, `source`, `project`) |
 | `vibewrapped profile --json` | `signals` (how they write, when they work, how many things at once, how they steer, what they ask for) and `changes` (the last 30 days against the 30 before). Counts only |
-| `vibewrapped voice --json [--samples <folder>] [--examples]` | how the user writes: `chat` and `written` measurements, `feedback` (what they asked AIs to change: `label`, `count`, `quotes` with where each was said), `never` (words common in AI writing they never use), `commits` (how their commit messages read) |
+| `vibewrapped voice --json [--samples <folder>] [--examples]` | how the user writes: `chat` and `written` measurements, `feedback` (what they asked AIs to change: `label`, `count`, `quotes` with where each was said), `never` (words common in AI writing they never use) |
 | `vibewrapped human --json` · `--show` · `--path` | the user's HUMAN.md: `path`, `exists`, `sections` |
 | `vibewrapped human --add "TEXT" --section NAME [--dry-run] [--yes]` | add one line in the user's own words (Communication, Working style, Feedback, Autonomy, Boundaries, Context, In my own words). `--dry-run` shows the change without saving |
 | `vibewrapped human --connect` · `--export PATH` | how each tool reads the file · copy it |
@@ -134,8 +134,9 @@ when they ask you to write.
 3. When you draft in their name: read `voice.md`, start from what they wrote under "In my own
    words", then weigh the measurements and their past corrections (`feedback`, and the `quotes`
    in context) against who the text is for. Show the draft; never send or post it.
-4. Commit messages: `commits` is how their repositories read, from `git log`. It does not show who
-   wrote a commit. A repository's own convention (`AGENTS.md`, `CONTRIBUTING.md`) wins.
+4. Voice is about their own writing and what they asked to be changed in an AI's. It says nothing
+   about commit messages: for those, follow the repository's own convention (`AGENTS.md`,
+   `CONTRIBUTING.md`, the existing `git log`).
 
 ## Wrapped
 

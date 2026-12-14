@@ -258,7 +258,7 @@ def _default_voice(args) -> Path:
 
 # Raised when a key of --json output is renamed or removed; new keys don't raise it.
 # 2: `profile` lost `adaptations` and `questions`, `friction` lost `rule_candidates`, `voice` lost `rules` and its
-#    `feedback` items `short` and `rule` (nothing suggests rules now).
+#    `feedback` items `short` and `rule` (nothing suggests rules now); `voice` also lost `commits`.
 JSON_SCHEMA = 2
 
 
@@ -460,13 +460,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             samples, where = demo_samples(), "generated demo writing"
         else:
             samples, where = None, None
-        if args.demo:
-            from .demo import demo_commits
-
-            mine = commits.summarize(demo_commits())
-        else:
-            mine = commits.collect(sc)
-        v = voice.collect(sc, samples, where, examples=args.examples, commits=mine)
+        v = voice.collect(sc, samples, where, examples=args.examples)
         if args.write is not None:
             path = Path(args.write).expanduser() if args.write else _default_voice(args)
             if why := profile.refusal(path, bool(v.get("enough_data")), "voice file"):

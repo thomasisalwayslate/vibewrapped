@@ -221,9 +221,7 @@ a README in your name. It has:
   times you asked. It is a count, not a rule: the agent weighs it against who the text is for;
 - your habits, measured: sentence length, capitals, contractions, em dashes, exclamation marks,
   emoji, languages, greetings and sign-offs, the words you reach for, British or American spelling;
-- the AI favourites you never use ("delve", "leverage", "I hope this finds you well");
-- the shape your repositories' commit messages already have (first-line length, prefixes, capitals),
-  read with `git log` from commits made with your git email. Nothing comes from GitHub.
+- the AI favourites you never use ("delve", "leverage", "I hope this finds you well").
 
 Prompts show how you chat with a tool, not how you write to people, so add
 `--samples ~/Documents/writing`: plain-text or Markdown files you wrote yourself, only read and
