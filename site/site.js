@@ -19,6 +19,43 @@ document.querySelectorAll('video').forEach(v => {
     .observe(v);
 });
 
+// The opening frame plays like a session: it types each command, prints what the app prints, and starts again.
+// It plays only while on screen, and stays as written (to scroll) when you've asked for less motion.
+const tp = document.querySelector('.tp[data-play]');
+if (tp && !still) {
+  const box = tp.parentElement, lines = tp.innerHTML.split('\n');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let seen = false;
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(box);
+  box.classList.add('playing');
+  box.setAttribute('role', 'img');
+  tp.setAttribute('aria-hidden', 'true');
+  const row = html => { const r = document.createElement('span'); r.innerHTML = html; tp.append(r, '\n'); box.scrollTop = box.scrollHeight; return r; };
+  (async () => {
+    for (;;) {
+      while (!seen) await wait(300);
+      tp.textContent = ''; box.scrollTop = 0;
+      for (const line of lines) {
+        if (line.startsWith('<span class="d">$ </span>')) {
+          const said = document.createElement('span'); said.innerHTML = line;
+          const text = said.textContent.slice(2);
+          const r = row('<span class="d">$ </span><span class="b"></span><span class="cur"></span>');
+          await wait(tp.childElementCount > 1 ? 900 : 600);
+          for (let i = 1; i <= text.length; i++) { r.children[1].textContent = text.slice(0, i); await wait(38 + Math.random() * 40); }
+          await wait(420);
+          r.lastChild.remove();
+          await wait(260);
+        } else {
+          row(line);
+          await wait(line ? 45 : 20);
+        }
+        if (line.includes('m81c04d7a2e')) await wait(2600);  // the results, read before the next command
+      }
+      await wait(6000);
+    }
+  })();
+}
+
 // On a page whose nav has story bars: they fill up to the section you're reading, and the nav takes the colour
 // of what's under it.
 const segs = [...document.querySelectorAll('.segs a')];
