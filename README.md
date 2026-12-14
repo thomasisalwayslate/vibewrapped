@@ -256,7 +256,7 @@ how many projects you juggle and how you prompt. It's a bit of fun, built from b
 | `vibewrapped profile` · `friction` · `limits` · `projects` | how you work, what you keep repeating, where limits stop you, where your hours go |
 | `vibewrapped voice` | how you write, for agents writing as you |
 | `vibewrapped search "rate limiting"` | full-text search over everything you and your AI ever said (`--me`, `--ai`, `--project`, `--source`, a period); with no words, your recent conversations |
-| `vibewrapped show <session> <message>` | read a past conversation around one message, named by the reference search gives (`--before`, `--after`, `--full`) |
+| `vibewrapped show <session> <message>` | read a past conversation around one message, named by the reference search gives (`--before`, `--after`, `--full`). When its tool still has it, it ends with the command that continues it there |
 | `vibewrapped keep` | keep conversations after their tool deletes them: `on`, `off`, `clear`. Off unless you turn it on |
 | `vibewrapped forget <session>` | remove a conversation for good and never read it again (`--project`, `--dry-run`, `--undo`) |
 | `vibewrapped exclude <project>` | leave a whole project out of the index and the kept copies (`--remove`) |

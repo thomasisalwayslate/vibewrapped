@@ -14,7 +14,7 @@ Local CLI and agent skill that indexes AI coding-tool logs into SQLite and repor
   `.github/workflows/publish.yml` publishes to PyPI.
 - Plugin: `.claude-plugin/` and `.agents/plugins/` (Codex); check with `claude plugin validate . --strict`.
 - Code: adapters in `src/vibewrapped/sources/`, schema and build in `index.py`, kept conversations in `kept.py`, keep/forget/
-  exclude in `history.py` (state) and `keeping.py` (commands), analysis in `insights.py`, `profile.py` and `voice.py`,
+  exclude in `history.py` and `keeping.py`, resume line in `resume.py`, analysis in `insights.py`, `profile.py`, `voice.py`,
   HUMAN.md in `human.py` and `human_ui.py`, output in `render.py`, cards in `cards.py`, slides in `story.py`, CLI in
   `cli.py`, app and help in `console.py` and `panes.py`, checks in `doctor.py`, skill in `skills/vibewrapped/SKILL.md`.
 

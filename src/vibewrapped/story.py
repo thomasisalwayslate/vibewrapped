@@ -20,7 +20,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from . import SITE, brand, typed
-from .cards import archetype, signature_move
+from .cards import FOR_FUN, archetype, signature_move
 from .render import dur, num
 
 W, H = 540, 960  # design units; files are drawn at 2x (1080×1920, the story format)
@@ -157,7 +157,7 @@ def collect(d: dict, lim: dict, fr: dict, sig: dict) -> dict:
             # in `vibewrapped friction` and off anything made to be shared.
             "interrupts": fr["interrupts"],
         },
-        "archetype": {"title": title, "facts": facts,
+        "archetype": {"note": FOR_FUN, "title": title, "facts": facts,
                       "signature_move": (signature_move(sig) or (None,))[0],
                       "signature_fact": (signature_move(sig) or (None, None))[1],
                       "nemesis": f"the {nemesis['window']} limit" if nemesis else None,
@@ -715,7 +715,7 @@ __NOTE__<header>
 <main>
 __FIGURES__
 </main>
-<footer>__NEXT__</footer>
+<footer>__NEXT__<p>__FUN__</p></footer>
 <dialog id="player" aria-label="Story preview">
 <canvas width="1080" height="1920"></canvas>
 <div class="row"><button type="button" id="replay">Replay</button><button type="button" id="close">Close</button></div>
@@ -1126,7 +1126,7 @@ def write(x: dict, out: Path, demo: bool = False) -> dict:
     share = json.dumps({"text": share_text(x), "repo": SITE}).replace("</", "<\\/")
     page = (PAGE.replace("__TITLE__", html.escape(title)).replace("__RANGE__", html.escape(x["period"]["range"]))
             .replace("__BODY__", ' class="demo"' if demo else "").replace("__NOTE__", NOTE if demo else "")
-            .replace("__NEXT__", NEXT_DEMO if demo else typed(NEXT))
+            .replace("__NEXT__", NEXT_DEMO if demo else typed(NEXT)).replace("__FUN__", FOR_FUN)
             .replace("__SHARE__", share).replace("__FIGURES__", "\n".join(figures)))
     (out / "index.html").write_text(page, encoding="utf-8")
     (out / "story.json").write_text(json.dumps(x, indent=2, default=str), encoding="utf-8")

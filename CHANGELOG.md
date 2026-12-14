@@ -29,6 +29,14 @@ make of your history is for you, or for the agent you ask.
 - `vibewrapped show` says what the tools did after each message, on one line (`then: npm test (failed) · +2
   more`): the calls, never what they printed. In `show --json` these are `tool_calls`, each with the message
   it follows (`after_ref`); in the index, `tool_calls.after_seq`.
+- `vibewrapped show` ends with the command that continues a conversation in the tool it came from
+  (`cd FOLDER && claude --resume ID`, `codex resume ID`, `opencode --session ID`), and `r` copies it in the
+  app. vibewrapped never runs it. It is said only when the tool still has that conversation at that moment:
+  not for a kept copy, an archived Codex session, a session an agent ran, a folder that is gone, or a
+  Claude Code conversation of which only your prompts are left in `history.jsonl` (`show` now says that
+  instead of calling the file a transcript). Ids and folders are checked and quoted before they go into
+  the line. `show --json` has it as `resume` (`available`, `command`, `cwd`, `argv`, or `why`). Tools whose
+  command was not verified get none.
 - The index records what each build found: per tool, whether its logs were read, are not there, could not
   be read or are turned off (`sources`), and each log that is there and could not be read (`unread`). One
   log that cannot be read no longer stops the build; `vibewrapped index` says how many were skipped.
@@ -54,6 +62,9 @@ make of your history is for you, or for the agent you ask.
   for each other, and each decision is added to what is decided at that moment. Two commands in two
   terminals cannot undo each other, and a build that began before a `forget` cannot bring it back.
   An `exclude` that was cut short is finished by the next build, like a `forget`.
+- The archetype stays in the Wrapped and its cards, and says so: the Wrapped page, `story.json`
+  (`archetype.note`) and the help of `wrapped` and `card` call it what it is, a name for fun made from when
+  you work and how you prompt. Nothing that measures, advises or writes HUMAN.md reads it.
 - `vibewrapped doctor` shows what your history rests on: per tool how far back it goes, how many
   conversations are here only as a kept copy, and how many logs could not be read; whether keeping is on, how
   much is kept and where; what is forgotten or left out. Where it says that a tool deletes its logs after a

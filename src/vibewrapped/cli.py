@@ -57,6 +57,7 @@ from . import (
     keeping,
     profile,
     render,
+    resume,
     story,
     typed,
     voice,
@@ -106,10 +107,10 @@ def _parser() -> argparse.ArgumentParser:
                       ("friction", "corrections, interrupts, failing commands"), ("projects", "time per project"),
                       ]:
         sub.add_parser(name, parents=[common], help=hlp)
-    p = sub.add_parser("card", parents=[common], help="shareable summary")
+    p = sub.add_parser("card", parents=[common], help="shareable summary", epilog=cards.FOR_FUN)
     p.add_argument("--style", choices=[*cards.STYLES, "all"], default=cards.STYLES[0],
                    help=f"look of the card (default {cards.STYLES[0]}; 'all' shows every style)")
-    p = sub.add_parser("wrapped", parents=[common], help="story slides for any period, as images")
+    p = sub.add_parser("wrapped", parents=[common], help="story slides for any period, as images", epilog=cards.FOR_FUN)
     p.add_argument("--out", type=Path, help="folder to write to (default ~/.local/share/vibewrapped/wrapped/…)")
     p.add_argument("--png", action="store_true", help="also save PNGs (uses Chrome, Edge or Chromium if installed)")
     p.add_argument("--video", nargs="?", const="story", choices=["story", "square", "wide"],
@@ -585,12 +586,13 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         sid = insights.find_session(con, args.session)
         at, lost = insights.find_message(con, sid, args.message) if sid else (None, None)
         rows = insights.session_excerpt(con, sid, at or 0, before=args.before, after=args.after) if sid and not lost else []
-        meta = con.execute("SELECT id, source, project, title, started_at, source_path, kept FROM sessions WHERE id = ?",
-                           (sid,)).fetchone()
+        meta = con.execute("SELECT id, source, project, title, started_at, source_path, kept, client FROM sessions"
+                           " WHERE id = ?", (sid,)).fetchone()
         calls = insights.tool_calls_after(con, sid, rows) if sid else []
+        again = None if args.demo or not sid else resume.of_session(con, sid)  # made-up sessions exist in no tool
         if args.json:
             _print_json({"session": dict(meta) if meta else None, "messages": rows, "tool_calls": calls,
-                         **({"problem": lost} if lost else {})})
+                         "resume": again, **({"problem": lost} if lost else {})})
             return
         if not meta:
             raise SystemExit(f"No session {args.session}. Copy the id from `vibewrapped search`: "
@@ -612,8 +614,15 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
             print(st.dim(typed(f"\n  this message: vibewrapped show {sid} {here['ref']}")))
         if meta["kept"]:  # the path is where its log was; what is shown comes from vibewrapped's kept copy
             print(st.dim(f"\n  {render.kept_label(meta['kept'])} (it was {meta['source_path']})\n"))
+        elif meta["client"] == "history-only":  # Claude Code keeps what you typed after it deletes the conversation
+            print(st.dim(render.fit(f"\n  Only your prompts are left of this one, in {meta['source_path']}: Claude Code "
+                                    "deleted its transcript, so the answers are gone and it cannot be resumed.\n")))
         else:
-            print(st.dim(f"\n  full transcript: {meta['source_path']}\n"))
+            print(st.dim(f"\n  full transcript: {meta['source_path']}"))
+            if again and again["available"]:  # said, never run: the line is whole so it can be copied
+                print(st.dim(f"\n  to continue it in {again['tool']}"
+                             + (f", in {again['cwd']}" if os.name == "nt" else "") + ":") + f"\n    {again['command']}")
+            print()
     elif cmd == "sql":
         cur = con.execute(args.query)
         cols = [c[0] for c in cur.description or []]

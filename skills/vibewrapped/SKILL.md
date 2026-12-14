@@ -23,7 +23,7 @@ name a command: plain `vibewrapped` in a terminal opens an interactive app meant
 |---|---|
 | `vibewrapped search "<words>" --json [--me \| --ai] [--project NAME] [--source TOOL] [--week \| --month \| --year YYYY \| --days N] [--limit 20]` | matching messages from all time unless a period is named, best and most recent first. Each hit has `session_id`, `ref`, `seq`, `timestamp`, `source`, `project`, `title`, `author`, `author_from`, `hit` (a snippet), `kind`, `in_pasted` and `kept` |
 | `vibewrapped search --json [--project NAME] [--source TOOL] [--week …]` | no words: the most recent conversations (`session_id`, `title`, `project`, `started_at`, `ended_at`, `n_human`, `compacted`) |
-| `vibewrapped show <session_id> [ref] --json [--before 3] [--after 8] [--full]` | the conversation around one message, named by its `ref`. The id may be the first 6 or more characters. `--full` prints long messages whole. `tool_calls` lists what the tools did after each shown message (`after_ref`, `tool`, `command`, `target`, `status`; never their output). If the ref matches no message, `messages` is empty and `problem` says why |
+| `vibewrapped show <session_id> [ref] --json [--before 3] [--after 8] [--full]` | the conversation around one message, named by its `ref`. The id may be the first 6 or more characters. `--full` prints long messages whole. `tool_calls` lists what the tools did after each shown message (`after_ref`, `tool`, `command`, `target`, `status`; never their output). If the ref matches no message, `messages` is empty and `problem` says why. `resume` says whether the tool it came from can continue it: when `available`, `command` is the line for the user to run (in `cwd`); otherwise `why`. It is `null` for a tool with no verified resume command |
 | `vibewrapped friction --json` | pushback rate, interrupts, rejected tool calls, failing commands, and `themes`: each with a `count` and `quotes` (the most recent ones, each with `session_id`, `ref`, `timestamp`, `source`, `project`) |
 | `vibewrapped profile --json` | `signals` (how they write, when they work, how many things at once, how they steer, what they ask for) and `changes` (the last 30 days against the 30 before). Counts only |
 | `vibewrapped voice --json [--samples <folder>] [--examples]` | how the user writes: `chat` and `written` measurements, `feedback` (what they asked AIs to change: `label`, `count`, `quotes` with where each was said), `never` (words common in AI writing they never use) |
@@ -155,6 +155,9 @@ when they ask you to write.
    folder if `pngs` is not empty, and `video` if there is one. `story.period.range` says where
    the history really starts; say so when it is not 1 January.
 3. The slides never name a project or quote a prompt. Never post anything for them.
+4. The archetype (`story.archetype`, and the name on a card) is entertainment: a playful name made
+   from when they work and how they prompt. Enjoy it with them in the Wrapped. Never use it to
+   describe them, to advise them, or as a reason for a line in HUMAN.md.
 
 ## Tables (for `vibewrapped sql`)
 
@@ -199,6 +202,10 @@ Timestamps are UTC ISO strings; use `strftime(..., 'localtime')` for local time.
   `forget`, `exclude` and `keep clear` read the tools first, so they take as long as an index
   build, and they wait while another vibewrapped is at work. If one answers "Nothing was deleted",
   what it showed stopped being true: show the user the new `--dry-run` and ask again.
+- A `resume.command` starts a session in another tool, in the user's own account. Never run it:
+  give the user the line, and only when `available` is true. When it is not, say the `why`; a
+  conversation of which only the prompts are left (Claude Code's history file) or only a kept copy
+  can be read here and cannot be resumed there.
 - Forgetting removes a conversation from the index, search, reports and the kept copies, and keeps
   it from being read again. It does not delete the tool's own log, backups or copies elsewhere:
   say that, and name the log file that is left (`logs_left_in_place`).

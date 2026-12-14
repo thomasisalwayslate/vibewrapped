@@ -634,6 +634,25 @@ class Reports(unittest.TestCase):
         self.assertEqual(app.press("q"), "quit")
         self.assertIsNone(app.press("resize"))
 
+    def test_archetypes_stay_in_the_wrapped_and_its_cards(self):
+        """A playful name, said to be one where it is shown, and read by nothing that measures or advises."""
+        src = Path(cards.__file__).parent
+        named = {p.name for p in src.rglob("*.py") if "archetype" in p.read_text(encoding="utf-8").lower()}
+        self.assertEqual(named, {"cards.py", "story.py"})
+        for argv in (("profile", "--json"), ("friction", "--json"), ("voice", "--json"), ("stats", "--json"),
+                     ("limits", "--json"), ("projects", "--json"), ("profile",), ("human", "--json"), ("card", "--json")):
+            self.assertNotIn("archetype", self.run_cli(*argv).lower(), argv)
+        for cmd in ("card", "wrapped"):  # said where it is made: in the command's help, on the page, in its data
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf), self.assertRaises(SystemExit):
+                cli.main([cmd, "--help"])
+            self.assertIn("The archetype is for fun", " ".join(buf.getvalue().split()))
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_cli("wrapped", "--out", tmp, "--no-open")
+            self.assertIn(cards.FOR_FUN, (Path(tmp) / "index.html").read_text(encoding="utf-8"))
+            self.assertEqual(json.loads((Path(tmp) / "story.json").read_text(encoding="utf-8"))["archetype"]["note"],
+                             cards.FOR_FUN)
+
     def test_app_search(self):
         """The main screen: recent conversations, a search you can narrow, a match read where it was said, and a
         reference to it that can be pasted anywhere."""

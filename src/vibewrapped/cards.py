@@ -73,8 +73,12 @@ def _back(lim: dict) -> str:
     return f"~{m / 60:.0f}h" if m >= 90 else f"~{m:.0f}m"
 
 
+FOR_FUN = "The archetype is for fun: a name made from when you work and how you prompt."
+
+
 def archetype(d: dict, sig: dict | None) -> tuple[str, list[str]]:
-    """A playful name for how someone works, from behaviour only, plus the facts behind it."""
+    """A playful name for how someone works, from behaviour only, plus the facts behind it. It belongs to the
+    Wrapped and its share cards and nowhere else: nothing that advises, measures or writes HUMAN.md reads it."""
     if not sig or not sig.get("enough_data"):
         return "The Newcomer", ["not enough history yet"]
     r, w, j, s = sig["rhythm"], sig["writing"], sig["juggling"], sig["steering"]

@@ -392,11 +392,16 @@ def find_rows(flags: list[str], f: Find, period: str | None, limit: int = 60) ->
 
 
 def talk_rows(flags: list[str], session_id: str, seq: int, before: int, after: int) -> dict:
-    from . import insights
+    from . import insights, resume
 
     _, con = _open(["show", session_id, *flags])
     try:
-        return insights.conversation(con, session_id, seq, before, after) or {"error": f"No session {session_id}."}
+        talk = insights.conversation(con, session_id, seq, before, after)
+        if talk is None:
+            return {"error": f"No session {session_id}."}
+        # Whether its tool could continue it, looked up once here for the key hint. Made-up sessions are in no tool.
+        talk["resume"] = None if "--demo" in flags else resume.of_session(con, session_id)
+        return talk
     finally:
         con.close()
 
@@ -569,7 +574,7 @@ class App:
             self.top = max(0, min(self.top, len(lines) - h))
             shown = lines[self.top:self.top + h]
             if f.note:
-                said = ["  " + x for x in panes.wrap(f.note, w - 4)[:3]]
+                said = ["  " + x for x in panes.wrap(f.note, w - 4)[:5]]
                 shown = [*shown[:h - len(said) - 1], *[""] * max(0, h - len(said) - 1 - len(shown)), "", *said]
             return "Conversation", f"{self.top + 1}–{self.top + len(shown)} of {len(lines)}" if self.more else "", shown
         rows = found["rows"]
@@ -578,6 +583,30 @@ class App:
                   ("t", render.period_label(found["period"]))]
         body = panes.results(st, rows, f.at, f.query, narrow, f.note, w, h)
         return "Search", f"{f.at + 1} of {len(rows)}" if rows else "", body
+
+    def _resume(self, session_id: str) -> str:
+        """Copy the command that continues this conversation in its tool, and say what happened. It is looked up
+        again at this moment, and it is only ever copied: nothing here starts another program with it."""
+        from . import insights, resume
+
+        if self.demo or not self.db.exists():
+            return "Made-up conversations exist in no tool, so there is nothing to resume."
+        con = insights.open_db(self.db)
+        try:
+            again = resume.of_session(con, session_id)
+        finally:
+            con.close()
+        if again is None:
+            return "vibewrapped has no verified resume command for this tool yet."
+        if not again["available"]:
+            return "Cannot be resumed. " + again["why"]
+        what = f"the command that continues this in {again['tool']}"
+        where = f" Run it in {again['cwd']}." if os.name == "nt" else ""  # there the command does not change folder
+        if self.copy(again["command"]):
+            return f"Copied {what}. Paste it in a terminal: vibewrapped runs nothing itself.{where}"
+        self.osc = again["command"]
+        return (f"Sent to your terminal's clipboard: {what}. If it did not arrive, `vibewrapped show {session_id}` "
+                f"prints it.{where}")
 
     def reference(self) -> str:
         """One line that leads back to the row you are on, or to the message of the conversation you opened."""
@@ -632,8 +661,12 @@ class App:
             wide = min(cols, panes.MAX_COLS) >= 100
             return [("a", "add a line"), *([("u", "undo")] if self.rv.lines else []), ("w", "save"), ("c", "connect"),
                     *([] if wide else [("p", "back" if self.show_file else "file")]), ("esc", "back")]
-        if kind == "search" and self.find.open:
-            return [("↑↓", "scroll"), ("[ ]", "earlier · later"), ("c", "copy"), ("esc", "results")]
+        opened = self.find.open
+        if kind == "search" and opened:
+            talk = self.cache.get(("talk", *opened, self.find.before, self.find.after))
+            again = talk.get("resume") if isinstance(talk, dict) else None
+            return [("↑↓", "scroll"), ("[ ]", "earlier · later"), ("c", "copy"),
+                    *([("r", "resume")] if again and again["available"] else []), ("esc", "results")]
         if kind == "search":
             return [("/", "search"), ("enter", "read"), ("c", "copy"), ("f p t", "narrow"), ("↑↓", "move"),
                     ("esc", "back")]
@@ -806,6 +839,9 @@ class App:
                 self.osc, f.note = text, "Sent to your terminal's clipboard. If it did not arrive, here it is: " + ref
             return None
         f.note = ""
+        if f.open and key == "r":
+            f.note = self._resume(f.open[0])
+            return None
         if f.open:  # reading a conversation
             if key in ("[", "]"):
                 f.before, f.after = f.before + (8 if key == "[" else 0), f.after + (12 if key == "]" else 0)
