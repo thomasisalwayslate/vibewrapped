@@ -163,25 +163,54 @@ class Projects:
             r = r.replace("~/", "").removeprefix(self.home + "/").strip("/")
             pats.append(re.escape(r))
         alt = "|".join(sorted(set(pats), key=len, reverse=True))
-        # Only folders under the home directory count, so /usr/src/x or app/src/lib don't become projects.
-        self.root_rx = re.compile(rf"(?:{re.escape(self.home)}|~)/(?:{alt})/([^/\s\"'`]+)")
+        self.roots = sorted(set(pats), key=len, reverse=True)
+        # In the text of a command a folder name ends at a space or a quote, unless the path is quoted or the
+        # space escaped (`"~/projects/My Project"`, `~/projects/My\ Project`). Only folders under the home
+        # directory count, so /usr/src/x or app/src/lib don't become projects.
+        start = rf"(?:{re.escape(self.home)}|~)/(?:{alt})/"
+        self.quoted_rx = [re.compile(rf"\"{start}([^/\"]+)"), re.compile(rf"'{start}([^/']+)")]
+        self.root_rx = re.compile(rf"{start}((?:[^/\s\"'`\\]|\\.)+)")
         # Codex desktop clones: ~/Documents/Codex/<date>/<slug>/work/<repo>
-        self.codex_rx = re.compile(r"/Codex/[^/]+/[^/]+/work/([^/\s\"'`]+)")
+        self.codex_rx = re.compile(r"/Codex/[^/]+/[^/]+/work/((?:[^/\s\"'`\\]|\\.)+)")
 
-    def _clean(self, name: str | None) -> str | None:
-        if (not name or name[0] in "-$<{*(" or name in NOT_PROJECTS or name in self.root_names
-                or _FILE_EXT.search(name)):
+    def _clean(self, name: str | None, whole: bool = False) -> str | None:
+        """A project name, or None for what is not one. `whole`: the name is a folder's whole name, read from a
+        path known to be one (a working folder), not picked out of the text of a command."""
+        if (not name or name in NOT_PROJECTS or name in self.root_names or _FILE_EXT.search(name)
+                or (not whole and name[0] in "-$<{*(")):
             return None
         return self.aliases.get(name, name)
 
-    def from_path(self, path: str | None) -> str | None:
-        """Project of any path mentioned in a command (roots only; cheap, no disk access)."""
+    def _from_folder(self, path: str) -> str | None:
+        """Project of a path known to be a whole path: the folder under a known root, whatever its name holds."""
+        parts = path.removeprefix("file://").split("/")
+        for i in range(len(parts) - 4):
+            if parts[i] == "Codex" and parts[i + 3] == "work" and parts[i + 4]:
+                return self._clean(parts[i + 4], whole=True)
+        rel = path.removeprefix("file://")
+        if rel.startswith("~/"):
+            rel = rel[2:]
+        elif rel.startswith(self.home + "/"):
+            rel = rel[len(self.home) + 1:]
+        else:
+            return None
+        for root in self.roots:
+            if rel.startswith(root + "/"):
+                return self._clean(rel[len(root) + 1:].split("/")[0], whole=True)
+        return None
+
+    def from_path(self, path: str | None, whole: bool = False) -> str | None:
+        """Project of a path (roots only; cheap, no disk access). `whole`: `path` is one path, such as a working
+        folder or a file a tool touched, so spaces and quotes in its folder names are part of them. Otherwise it is
+        the text of a command, where a folder name ends at a space unless the path is quoted or the space escaped."""
         if not path:
             return None
+        if whole:
+            return self._from_folder(path)
         path = path.removeprefix("file://")
-        for rx in (self.codex_rx, self.root_rx):
+        for rx in (*self.quoted_rx, self.codex_rx, self.root_rx):
             m = rx.search(path)
-            if m and (name := self._clean(m.group(1))):
+            if m and (name := self._clean(re.sub(r"\\(.)", r"\1", m.group(1)))):
                 return name
         return None
 
@@ -193,12 +222,12 @@ class Projects:
             return None
         top = _git_top(cwd)
         if top and top != self.home:
-            return self._clean(os.path.basename(top))
-        if name := self.from_path(cwd + "/"):
+            return self._clean(os.path.basename(top), whole=True)
+        if name := self.from_path(cwd + "/", whole=True):
             return name
         parent = os.path.dirname(cwd)
         if parent in (self.home, "/") or os.path.basename(parent) in NOT_PROJECTS:
-            return self._clean(os.path.basename(cwd))
+            return self._clean(os.path.basename(cwd), whole=True)
         return None
 
 
@@ -445,8 +474,10 @@ class Session:
         kw.setdefault("after_seq", len(self.messages) - 1 if self.messages else None)
         if kw["status"] == "failed" and kw.get("exit_code") == 1 and kw["command_head"] in NO_MATCH_IS_EXIT_1:
             kw["status"] = "ok"  # grep/rg exit 1 means "no match", not an error
-        for p in (kw.get("cwd"), kw.get("target"), kw.get("command")):
-            proj = self.projects.from_path(p) if isinstance(p, str) else None
+        # A working folder is one path, so a space in it is part of a name. A target can hold more than a path (a
+        # pattern, a range, code), so it is read like the text of a command.
+        for p, whole in ((kw.get("cwd"), True), (kw.get("target"), False), (kw.get("command"), False)):
+            proj = self.projects.from_path(p, whole) if isinstance(p, str) else None
             if proj:
                 self.paths[proj] += 1
         kw.pop("cwd", None)

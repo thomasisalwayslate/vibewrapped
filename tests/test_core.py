@@ -44,6 +44,36 @@ class Helpers(unittest.TestCase):
             self.assertEqual(p.from_path(f"cd {home}/projects/webshop && npm test"), "webshop")
             self.assertEqual(p.from_path("~/projects/webshop/x"), "webshop")
 
+    def test_project_names_are_whole_whatever_they_hold(self):
+        """A folder's name is the project's name: spaces, apostrophes, accents and other characters included."""
+        names = ["My Project", "it's a garden", "Café Crème", "Müller & Söhne", "日本語のメモ", "projet (v2)", "v1.2-beta",
+                 "client: acme", "a  b", "-scratch", "100%", "Tom's \"big\" idea", "naïve—em dash"]
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            p = Projects(home)
+            for name in names:
+                for cwd in (home / "projects" / name, home / "projects" / name / "src" / "deep",
+                            home / "Documents" / "GitHub" / name):
+                    self.assertEqual(p.from_cwd(str(cwd)), name, cwd)
+                self.assertEqual(p.from_path(f"{home}/projects/{name}/README.md", whole=True), name)
+                self.assertEqual(p.from_path(f"~/projects/{name}/x", whole=True), name)
+                self.assertEqual(p.from_cwd(str(home / "Documents" / "Codex" / "2026-12-01" / "s" / "work" / name)), name)
+                self.assertEqual(p.from_cwd(str(home / name)), name)  # a folder in home
+                git = home / "code" / f"{name} repo"
+                (git / ".git").mkdir(parents=True)
+                self.assertEqual(p.from_cwd(str(git / "lib")), f"{name} repo")  # git root
+            # in the text of a command: quoted, or with the space escaped
+            self.assertEqual(p.from_path(f'cd "{home}/projects/My Project" && npm test'), "My Project")
+            self.assertEqual(p.from_path(f"cat '{home}/projects/Café Crème/notes.txt'"), "Café Crème")
+            self.assertEqual(p.from_path(f'ls "{home}/projects/it\'s a garden/src"'), "it's a garden")
+            self.assertEqual(p.from_path(f"cd {home}/projects/My\\ Project && ls"), "My Project")
+            self.assertEqual(p.from_path(f"cd {home}/projects/Café && ls"), "Café")
+            # what is still not a project
+            self.assertIsNone(p.from_cwd(str(home / "projects")))
+            self.assertIsNone(p.from_path(f"{home}/projects/README.md", whole=True))
+            self.assertIsNone(p.from_path("/usr/local/src/linux/Makefile", whole=True))
+            self.assertIsNone(p.from_path(f"{home}/elsewhere/projects/x/y", whole=True))
+
     def test_pushback(self):
         yes = ["no that's not it", "why did you change the readme", "stop asking me", "dont add a gif",
                "you forgot the tests", "revert that", "hm that's not what i meant", "this is not working"]

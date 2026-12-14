@@ -62,6 +62,8 @@ make of your history is for you, or for the agent you ask.
   for each other, and each decision is added to what is decided at that moment. Two commands in two
   terminals cannot undo each other, and a build that began before a `forget` cannot bring it back.
   An `exclude` that was cut short is finished by the next build, like a `forget`.
+- A project's name is its folder's whole name: `My Project`, `it's a garden` and `Café Crème` were cut at the
+  space or quote (`My`, `it`). In the text of a command, a quoted path or an escaped space is read whole too.
 - The archetype stays in the Wrapped and its cards, and says so: the Wrapped page, `story.json`
   (`archetype.note`) and the help of `wrapped` and `card` call it what it is, a name for fun made from when
   you work and how you prompt. Nothing that measures, advises or writes HUMAN.md reads it.
