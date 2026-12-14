@@ -44,6 +44,13 @@ make of your history is for you, or for the agent you ask.
   files are left.
 - `vibewrapped exclude PROJECT` leaves a project out of the index and the kept copies; `--remove` reads it
   again.
+- `forget`, `exclude` and `keep clear` read your tools before they ask, whatever `--no-refresh` says, so
+  what they tell you is true at that moment: how many conversations exist only as a kept copy, and for how
+  many it cannot be told because a log was not found or could not be read. If a log disappears while the
+  question is on screen, nothing is deleted and you are asked to run the command again.
+- Only one vibewrapped at a time changes your history. An index build, `keep`, `forget` and `exclude` wait
+  for each other, and each decision is added to what is decided at that moment. Two commands in two
+  terminals cannot undo each other, and a build that began before a `forget` cannot bring it back.
 - `vibewrapped doctor` shows what your history rests on: per tool how far back it goes, how many
   conversations are here only as a kept copy, and how many logs could not be read; whether keeping is on, how
   much is kept and where; what is forgotten or left out. `doctor --json` has the same as `history`, `unread`

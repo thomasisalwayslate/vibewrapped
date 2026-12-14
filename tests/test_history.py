@@ -10,14 +10,18 @@ import json
 import os
 import shutil
 import sqlite3
+import subprocess
+import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from test_sources import write_jsonl
 
-from vibewrapped import cli, index, kept
+from vibewrapped import cli, history, index, kept
 from vibewrapped.config import Config
 from vibewrapped.history import History, Unreadable
 from vibewrapped.history import path as history_path
@@ -275,9 +279,27 @@ class Forgetting(Case):
         self.assertEqual(self.anywhere(CANARY), [])
         self.assertFalse(index.must_rebuild(self.db))
 
+    def test_when_the_tools_cannot_be_read_first_nothing_is_forgotten_or_deleted(self):
+        self.keep_on()
+        for argv in (("forget", "a1", "--yes"), ("exclude", "atlas", "--yes"), ("keep", "clear", "--yes")):
+            with mock.patch("vibewrapped.index._fill", side_effect=RuntimeError("disk full")), \
+                    self.assertRaises(RuntimeError):
+                self.run_cli(*argv)
+            h = History.load()
+            self.assertEqual((h.keep, len(h.forgotten), h.excluded, kept.size(kept.folder())[0]), (True, 0, [], 4), argv)
+            self.assertTrue(self.found(CANARY), argv)
+
     def test_a_rebuild_that_fails_leaves_no_index_with_it(self):
         self.keep_on()
-        with mock.patch("vibewrapped.index._fill", side_effect=RuntimeError("disk full")), self.assertRaises(RuntimeError):
+        real, calls = index._fill, []
+
+        def second_fails(*a, **k):  # reading the tools before the question works; the build after the forget does not
+            calls.append(1)
+            if len(calls) == 2:
+                raise RuntimeError("disk full")
+            return real(*a, **k)
+
+        with mock.patch("vibewrapped.index._fill", side_effect=second_fails), self.assertRaises(RuntimeError):
             self.run_cli("forget", "a1", "--yes", "--no-refresh")
         self.assertEqual(self.anywhere(CANARY), [])  # no index at all, rather than one that still has it
         self.assertFalse(self.db.exists())
@@ -410,3 +432,189 @@ class LeavingOut(Case):
             self.run_cli("exclude", "no-such-project", "--yes", "--no-refresh")
         self.assertEqual(History.load().excluded, [])
         self.assertEqual(len(self.sessions()), 4)
+
+
+class Together(Case):
+    """Two vibewrapped commands at once: neither undoes what the other decided, and nothing forgotten comes back."""
+
+    def meanwhile(self, *argv):
+        """An answer to a confirmation that, before saying yes, lets another command run to its end."""
+        def answer(_question):
+            self.run_cli(*argv)
+            return "y"
+        return mock.patch("builtins.input", side_effect=answer)
+
+    def gone(self, *ids):
+        self.assertFalse(set(ids) & set(self.sessions()))
+        left = {h["id"] for h in kept.headers(kept.folder())[0].values()}
+        self.assertFalse(set(ids) & left)
+
+    def test_two_forgets_at_once_both_hold(self):
+        self.keep_on()
+        with self.meanwhile("forget", "b1", "--yes"):  # asked about a1; b1 is forgotten elsewhere before the yes
+            self.run_cli("forget", "a1", tty=True)
+        self.gone("a1", "agent-7", "b1")
+        self.assertEqual(len(History.load().forgotten), 2)
+        self.build()
+        self.gone("a1", "agent-7", "b1")
+        self.assertEqual(self.anywhere(CANARY), [])
+        self.assertEqual(self.anywhere("water them on mondays"), [])
+
+    def test_a_forget_survives_every_other_decision_made_around_it(self):
+        self.keep_on()
+        with self.meanwhile("forget", "b1", "--yes"):
+            self.run_cli("exclude", "atlas", tty=True)
+        self.gone("a1", "c1", "b1")
+        self.assertEqual((len(History.load().forgotten), History.load().excluded), (1, ["atlas"]))
+        self.say("d1", "delta", "anything", "Yes.")
+        self.build()
+        with self.meanwhile("exclude", "atlas", "--remove"):
+            self.run_cli("keep", "clear", tty=True)
+        h = History.load()
+        self.assertEqual((h.keep, len(h.forgotten), h.excluded), (False, 1, []))
+        self.gone("b1")
+        self.say("g1", "garden", "one more", "Ok.")
+        with self.meanwhile("forget", "g1", "--yes"):
+            self.run_cli("keep", "on", tty=True)
+        h = History.load()
+        self.assertEqual((h.keep, len(h.forgotten)), (True, 2))
+        self.gone("b1", "g1")
+        self.assertEqual(self.anywhere("water them on mondays"), [])
+        with self.meanwhile("keep", "off"):  # turned off elsewhere while this one waited: it stays off
+            self.run_cli("forget", "c1", tty=True)
+        h = History.load()
+        self.assertEqual((h.keep, len(h.forgotten)), (False, 3))
+
+    def test_a_decision_saved_from_an_old_reading_is_refused(self):
+        self.build()
+        old = History.load()
+        new = History.load()
+        new.forget("claude-code", "a1")
+        new.save()
+        old.keep = True
+        with self.assertRaises(SystemExit) as e:
+            old.save()  # it would have written the list of forgotten conversations as it was before
+        self.assertIn("changed while", str(e.exception))
+        self.assertEqual(len(History.load().forgotten), 1)
+        self.assertFalse(History.load().keep)
+
+    def test_a_forget_waits_for_a_build_that_is_under_way(self):
+        self.keep_on()
+        self.say("b1", "garden", "plant the tomatoes", "Done.", "water them on mondays", "Ok.")  # its log grew: it is kept again
+        real, seen = index.insert, {}
+
+        def slow_insert(con, res, totals):
+            if "other" not in seen:  # the build has begun: someone forgets b1 from another terminal
+                seen["other"] = threading.Thread(target=lambda: cli.main(
+                    ["forget", "b1", "--yes", "--db", str(self.db), "--no-color"]))
+                seen["other"].start()
+                time.sleep(0.4)
+                seen["waited"] = seen["other"].is_alive() and not History.load().forgotten
+            return real(con, res, totals)
+
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch("vibewrapped.index.insert", side_effect=slow_insert):
+            self.build()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            seen["other"].join(30)
+        self.assertTrue(seen["waited"])  # it did not decide in the middle of the build
+        self.assertFalse(seen["other"].is_alive())
+        self.gone("b1")
+        self.assertEqual(self.anywhere("water them on mondays"), [])
+        self.assertFalse(index.must_rebuild(self.db))
+
+    def test_one_at_a_time(self):
+        order = []
+        with history.lock():
+            with history.lock():  # the same command may ask again
+                t = threading.Thread(target=lambda: (history.lock().__enter__(), order.append("other")))
+                t.start()
+                t.join(0.3)
+                order.append("first")
+        t.join(5)
+        self.assertEqual(order, ["first", "other"])
+
+    def test_one_at_a_time_across_programs(self):
+        hold = ("import sys\nfrom vibewrapped import history\nwith history.lock():\n"
+                "    print('held', flush=True)\n    sys.stdin.readline()\n")
+        for end in ("lets go", "is killed"):
+            other = subprocess.Popen([sys.executable, "-c", hold], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            try:
+                self.assertEqual(other.stdout.readline().strip(), "held")
+                with open(self.data / "lock", "a+b") as fh:
+                    self.assertFalse(history._take(fh, wait=False), end)  # the other program has it
+                done = []
+
+                def forget(done=done):
+                    self.run_cli("forget", "b1", "--yes")
+                    done.append(1)
+
+                t = threading.Thread(target=forget)
+                with contextlib.redirect_stderr(io.StringIO()):
+                    t.start()
+                    t.join(0.5)
+                    self.assertFalse(done, end)  # another vibewrapped is at work: this one waits
+                    self.assertFalse(history.path().exists() and History.load().forgotten, end)
+                    if end == "lets go":
+                        other.stdin.write("\n")
+                        other.stdin.flush()
+                    else:
+                        other.kill()  # a program that dies lets go of the lock: nothing is left stuck
+                    t.join(30)
+                self.assertTrue(done, end)
+            finally:
+                other.kill()
+                other.wait()
+                other.stdout.close()
+                other.stdin.close()
+            self.assertNotIn("b1", self.sessions())
+            self.run_cli("forget", "--undo", "b1")
+            self.assertIn("b1", self.sessions())
+
+
+class TrueWhenAsked(Case):
+    """What is said before something is deleted for good is true at that moment, not when the index was last built."""
+
+    def test_clear_counts_what_depends_on_the_copies_now(self):
+        self.keep_on()
+        self.log("b1", "garden").unlink()  # its log is gone, and no index has been built since
+        with mock.patch("builtins.input", return_value="n"):
+            out = self.run_cli("keep", "clear", "--no-refresh", tty=True)
+        self.assertIn("1 of them is in your index only because of the kept copy", out)
+        self.assertIn("Nothing changed", out)
+        self.assertEqual(kept.size(kept.folder())[0], 4)
+
+    def test_clear_says_what_it_cannot_tell(self):
+        self.keep_on()
+        log = self.log("c1", "atlas")
+        log.unlink()
+        log.mkdir()  # there, and unreadable: whether Claude Code still has c1 cannot be told
+        with mock.patch("builtins.input", return_value="n"):
+            out = self.run_cli("keep", "clear", tty=True)
+        self.assertIn("cannot be told", out)
+        self.assertEqual(kept.size(kept.folder())[0], 4)
+
+    def test_nothing_is_deleted_when_the_answer_is_no_longer_true(self):
+        self.keep_on()
+
+        def answer(_question):
+            self.log("b1", "garden").unlink()  # while the question is on screen, a tool deletes a log
+            return "y"
+
+        for argv in (("keep", "clear"), ("exclude", "garden"), ("forget", "b1")):
+            self.say("b1", "garden", "plant the tomatoes", "Done.", "water them on mondays")
+            self.build()
+            with mock.patch("builtins.input", side_effect=answer), self.assertRaises(SystemExit) as e:
+                self.run_cli(*argv, tty=True)
+            self.assertIn("Nothing was deleted", str(e.exception), argv)
+            self.assertEqual(kept.size(kept.folder())[0], 4, argv)
+            self.assertEqual((len(History.load().forgotten), History.load().excluded), (0, []), argv)
+
+    def test_forget_says_only_copy_from_what_is_there_now(self):
+        self.keep_on()
+        self.log("b1", "garden").unlink()
+        out = self.run_cli("forget", "b1", "--dry-run", "--no-refresh")
+        self.assertIn("1 of these exists only as a kept copy", out)
+        plan = json.loads(self.run_cli("exclude", "garden", "--dry-run", "--json", "--no-refresh"))
+        self.assertEqual(plan["only_copies"], 1)
+

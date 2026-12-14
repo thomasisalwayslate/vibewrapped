@@ -7,6 +7,7 @@ the code simple and the index always consistent with your logs.
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import os
 import sqlite3
@@ -20,7 +21,7 @@ from pathlib import Path
 from . import kept
 from .config import Config, data_dir, keep_private
 from .core import iso, unread
-from .history import History
+from .history import History, lock
 from .sources import Ctx, all_sources
 
 SCHEMA_VERSION = "7"  # 7: a conversation says when it is here from a kept copy, not from its tool's log.
@@ -319,12 +320,15 @@ def build(db: Path, cfg: Config | None = None, home: Path | None = None, workers
         except OSError:
             pass
     tmp = db.with_name(f"{db.name}.building-{os.getpid()}")  # its own file, so two builds at once can't collide
-    tmp.unlink(missing_ok=True)
-    try:
-        info = _fill(tmp, cfg, home, workers, quiet, results)
-        os.replace(tmp, db)
-    finally:
+    # A build of your history holds the lock from reading what you decided to putting the index in place: nothing
+    # can be forgotten or left out in between, and no second build can write kept copies beside it.
+    with lock() if results is None else contextlib.nullcontext():
         tmp.unlink(missing_ok=True)
+        try:
+            info = _fill(tmp, cfg, home, workers, quiet, results)
+            os.replace(tmp, db)
+        finally:
+            tmp.unlink(missing_ok=True)
     return info
 
 

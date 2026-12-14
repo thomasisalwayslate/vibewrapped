@@ -62,6 +62,7 @@ from . import (
     voice,
 )
 from .config import Config, config_path, data_dir, default_db, write_private
+from .history import lock
 from .index import build, is_stale, make_ctx, must_rebuild
 from .sources import all_sources
 
@@ -206,13 +207,18 @@ def _ensure_index(args, cfg: Config) -> Path:
             build(db, cfg, results=demo_results(), quiet=True)
         return db
     # An index built before something was forgotten or left out is rebuilt before it is read, whatever was asked.
-    if args.refresh or must_rebuild(db) or (not args.no_refresh and is_stale(db, cfg.max_age_minutes)):
-        if sys.stderr.isatty() and not args.json:
-            sys.stderr.write("  indexing your AI history…\n")
-        info = build(db, cfg, quiet=args.json)
-        n = sum(int(v) for k, v in info.items() if k.startswith("sessions:"))
-        if sys.stderr.isatty() and not args.json:
-            sys.stderr.write(f"  indexed {n:,} sessions in {float(info['seconds']):.0f}s\n" + _unread_note(info))
+    def due() -> bool:
+        return must_rebuild(db) or (not args.no_refresh and is_stale(db, cfg.max_age_minutes))
+
+    if args.refresh or due():
+        with lock():  # if another vibewrapped was building, wait for it, then see whether there is anything left to do
+            if args.refresh or due():
+                if sys.stderr.isatty() and not args.json:
+                    sys.stderr.write("  indexing your AI history…\n")
+                info = build(db, cfg, quiet=args.json)
+                n = sum(int(v) for k, v in info.items() if k.startswith("sessions:"))
+                if sys.stderr.isatty() and not args.json:
+                    sys.stderr.write(f"  indexed {n:,} sessions in {float(info['seconds']):.0f}s\n" + _unread_note(info))
     elif not db.exists():
         raise SystemExit(f"No index at {db}. Run `vibewrapped index`.")
     return db
@@ -414,7 +420,7 @@ def _main(argv: list[str] | None = None):
         if cmd == "keep":
             keeping.keep(args, cfg, st, _db_path(args), emit)
         else:
-            getattr(keeping, cmd)(args, cfg, st, _db_path(args), emit, lambda: _ensure_index(args, cfg))
+            getattr(keeping, cmd)(args, cfg, st, _db_path(args), emit)
         return
 
     db = _ensure_index(args, cfg)

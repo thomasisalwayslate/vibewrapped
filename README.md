@@ -353,7 +353,8 @@ marked as a kept copy. Three things to know:
 - A tool that is turned off, not found or unreadable is not treated as a deleted conversation, and a kept
   copy is never replaced by a shorter one.
 - `vibewrapped keep off` stops copying and deletes nothing. `vibewrapped keep clear` deletes the copies,
-  after telling you how many conversations exist only there.
+  after reading your tools and telling you how many conversations exist only there, or for how many it
+  cannot tell.
 
 `vibewrapped forget <session>` removes one conversation for good, and `vibewrapped exclude <project>` leaves
 a whole project out. Both show what will go and ask first.

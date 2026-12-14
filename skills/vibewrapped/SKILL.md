@@ -36,8 +36,8 @@ name a command: plain `vibewrapped` in a terminal opens an interactive app meant
 | `vibewrapped wrapped [--year [YYYY] \| --month \| --week \| --today] --no-open --png [--video [square\|wide]] --json` | story slides as SVG/PNG, an animated MP4 with `--video`, and a page to play, save and share them |
 | `vibewrapped card [--style wrapped\|character\|receipt\|tiles\|heatmap\|compact\|all]` | a shareable card with no project names or message text; show it as is (no `--json`) |
 | `vibewrapped sql "<SELECT …>" --json` | anything else (read-only); tables below |
-| `vibewrapped keep --json` | whether conversations are kept after their tool deletes them (`keep`, `kept`, `only_copy`, `not_found`, `forgotten`, `excluded`). `keep on`, `keep off` and `keep clear` change it: see Care |
-| `vibewrapped forget <session_id> --dry-run --json` · `forget --project NAME --dry-run --json` | what forgetting would remove, changing nothing. Without `--dry-run` it removes the conversation for good: see Care |
+| `vibewrapped keep --json` | whether conversations are kept after their tool deletes them (`keep`, `kept`, `forgotten`, `excluded`; `only_copy` and `not_found` are as of `index_built`). `keep on`, `keep off` and `keep clear` change it: see Care |
+| `vibewrapped forget <session_id> --dry-run --json` · `forget --project NAME --dry-run --json` | what forgetting would remove, changing nothing: `only_copies` exist nowhere else, and for `not_found` it cannot be told whether the tool still has them. Without `--dry-run` it removes the conversation for good: see Care |
 | `vibewrapped exclude --json` · `exclude <project> --dry-run --json` | the projects left out, and what leaving one out would remove |
 | `vibewrapped doctor --json` | per tool: `sessions`, `first` and `last` date, `state`, `unread` logs, `only_copy` and `not_found` kept copies; `history` (keeping, forgotten, left out); `unread` (each log that could not be read); `issues`. Run it when results look empty, a tool seems missing, or the user asks how far back their history goes |
 | `vibewrapped help [command]` | every command, grouped, or every option of one |
@@ -196,6 +196,9 @@ Timestamps are UTC ISO strings; use `strftime(..., 'localtime')` for local time.
 - `keep on`, `keep off`, `keep clear`, `forget` and `exclude` decide what the user's history holds.
   Run them only when the user asks for exactly that. Show them the `--dry-run` first, and add
   `--yes` only after they said yes to what it showed. Never suggest forgetting to tidy up.
+  `forget`, `exclude` and `keep clear` read the tools first, so they take as long as an index
+  build, and they wait while another vibewrapped is at work. If one answers "Nothing was deleted",
+  what it showed stopped being true: show the user the new `--dry-run` and ask again.
 - Forgetting removes a conversation from the index, search, reports and the kept copies, and keeps
   it from being read again. It does not delete the tool's own log, backups or copies elsewhere:
   say that, and name the log file that is left (`logs_left_in_place`).
