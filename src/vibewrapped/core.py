@@ -423,28 +423,13 @@ class Session:
         mine = role == "user" and author == "human"
         self.messages.append({"seq": seq, "role": role, "author": author, "timestamp": iso(parse_ts(ts)),
                               "model": model, "text": text, "kind": kind if mine else None,
-                              "pasted": pasted_chars(text) if mine else 0,
                               "source_id": str(source_id) if source_id else None, "author_from": author_from})
         if role == "assistant":
             self.last_assistant_seq = seq
-        if mine and kind != "answer":
-            self._check_correction(seq, ts, text)
-        return seq
-
-    def _check_correction(self, seq: int, ts, text: str):
-        if self.pending_interrupt is not None:
-            c = self.pending_interrupt
-            c.update(message_seq=seq, text=text[:2000], theme=theme_of(request_part(text)))
+        if mine and kind != "answer" and self.pending_interrupt is not None:
+            self.pending_interrupt["message_seq"] = seq  # what you typed after stopping the AI usually says why
             self.pending_interrupt = None
-            return
-        if self.last_assistant_seq is None:
-            return  # the first message of a session is a brief, not pushback
-        trig = pushback_trigger(text)
-        if trig:
-            self.corrections.append({
-                "message_seq": seq, "prev_seq": self.last_assistant_seq, "timestamp": iso(parse_ts(ts)),
-                "kind": "pushback", "trigger": trig, "theme": theme_of(request_part(text)), "text": text[:2000],
-            })
+        return seq
 
     def add_interrupt(self, ts, kind: str = "interrupt", trigger: str = "interrupted", text: str | None = None):
         c = {"message_seq": None, "prev_seq": self.last_assistant_seq, "timestamp": iso(parse_ts(ts)),
@@ -510,21 +495,56 @@ class Session:
         r["started_at"] = iso(times[0]) if times else None
         r["ended_at"] = iso(times[-1]) if times else None
         r["active_minutes"] = round(sum(min(b - a, IDLE_CAP) for a, b in pairwise(times)) / 60, 1)
-        r["n_human"] = sum(1 for m in self.messages if m["author"] == "human" and m.get("kind") != "answer")
-        r["n_assistant"] = sum(1 for m in self.messages if m["role"] == "assistant")
-        r["n_messages"] = len(self.messages)
-        r["n_tool_calls"] = len(self.tool_calls)
-        for f in ("input", "output", "cache_read", "cache_write", "reasoning"):
-            r[f"tokens_{f}"] = sum(u[f] for u in self.usage)
-        costs = [u["cost"] for u in self.usage if u["cost"]]
-        r["cost_usd"] = round(sum(costs), 4) if costs else None
         if not r["title"]:
             first = next((m["text"] for m in self.messages if m["author"] == "human" and m.get("kind") != "answer"), None)
             if first:
                 r["title"] = re.sub(r"\s+", " ", request_part(first))[:80] or None
         set_refs(self.messages)
-        return {"session": r, "messages": self.messages, "tool_calls": self.tool_calls,
-                "corrections": self.corrections, "usage": self.usage, "limits": self.limits, "stats": self.stats}
+        return derive({"session": r, "messages": self.messages, "tool_calls": self.tool_calls,
+                       "corrections": self.corrections, "usage": self.usage, "limits": self.limits, "stats": self.stats})
+
+
+DERIVED_ROW = ("n_human", "n_assistant", "n_messages", "n_tool_calls", "tokens_input", "tokens_output",
+               "tokens_cache_read", "tokens_cache_write", "tokens_reasoning", "cost_usd")
+
+
+def derive(res: dict) -> dict:
+    """Fill in everything about a conversation that is concluded rather than recorded: how much of a message
+    is pasted, where you pushed back and about what, and the counts. It is worked out from the record with
+    today's rules, the same way for a conversation read from a tool's log and for one read from a kept file,
+    so a measurement never depends on when a conversation was first read."""
+    r, msgs = res["session"], res["messages"]
+    recorded = [c for c in res["corrections"] if c["kind"] != "pushback"]  # interrupts and rejected tool calls
+    for c in recorded:
+        c["theme"] = theme_of(c["text"]) if c.get("text") and c.get("message_seq") is None else None
+    explained = {c["message_seq"]: c for c in recorded if c.get("message_seq") is not None}
+    pushed, last_ai = [], None
+    for m in msgs:
+        mine = m["role"] == "user" and m["author"] == "human"
+        m["pasted"] = pasted_chars(m["text"]) if mine else 0
+        if m["role"] == "assistant":
+            last_ai = m["seq"]
+        if not mine or m.get("kind") == "answer":
+            continue
+        why = explained.get(m["seq"])
+        if why is not None:  # typed right after an interrupt: it explains the interrupt, and is not counted twice
+            why.update(text=m["text"][:2000], theme=theme_of(request_part(m["text"])))
+        elif last_ai is not None:  # the first message of a session is a brief, not pushback
+            trig = pushback_trigger(m["text"])
+            if trig:
+                pushed.append({"message_seq": m["seq"], "prev_seq": last_ai, "timestamp": m["timestamp"],
+                               "kind": "pushback", "trigger": trig, "theme": theme_of(request_part(m["text"])),
+                               "text": m["text"][:2000]})
+    res["corrections"] = sorted(recorded + pushed, key=lambda c: c["timestamp"] or "")  # in the order they happened
+    r["n_human"] = sum(1 for m in msgs if m["author"] == "human" and m.get("kind") != "answer")
+    r["n_assistant"] = sum(1 for m in msgs if m["role"] == "assistant")
+    r["n_messages"] = len(msgs)
+    r["n_tool_calls"] = len(res["tool_calls"])
+    for f in ("input", "output", "cache_read", "cache_write", "reasoning"):
+        r[f"tokens_{f}"] = sum(u[f] for u in res["usage"])
+    costs = [u["cost"] for u in res["usage"] if u["cost"]]
+    r["cost_usd"] = round(sum(costs), 4) if costs else None
+    return res
 
 
 def unread(path, problem) -> dict:
