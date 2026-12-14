@@ -247,7 +247,8 @@ def render_text(st: render.Style, d: dict) -> str:
         out.append(f"    {mark} {label.ljust(lw)}{render.pad(what, ww)}{st.dim(squeeze(where, w - 7 - lw - ww))}".rstrip())
 
     ix, h = d["index"], d["history"]
-    kept_n = f"{render.num(h['kept'])} kept · {h['bytes'] / 1e6:.1f} MB" + (
+    size = f"{h['bytes'] / 1e6:.1f} MB" if h["bytes"] >= 1e5 or not h["bytes"] else f"{max(1, round(h['bytes'] / 1e3))} kB"
+    kept_n = f"{render.num(h['kept'])} kept · {size}" + (
         f" · {render.num(h['only_copy'])} the only copy" if h["only_copy"] else "")
     table = [("Index", f"{render.num(ix['sessions'])} session{'s' if ix['sessions'] != 1 else ''} · built {ix['built']}"
               f" · {ix['size_mb']} MB" if indexed

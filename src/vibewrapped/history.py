@@ -32,7 +32,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .config import data_dir, write_private
+from .config import data_dir, keep_private, write_private
 from .core import iso
 
 FORMAT = 1
@@ -89,6 +89,7 @@ def lock():
     file = data_dir() / "lock"
     file.parent.mkdir(parents=True, exist_ok=True)
     with open(file, "a+b") as fh:
+        keep_private(file)  # empty, and still: nothing in this folder is for others
         if not _take(fh, wait=False):
             if sys.stderr.isatty():
                 sys.stderr.write("  waiting for another vibewrapped to finish…\n")

@@ -67,7 +67,8 @@ def _apply(st: Style, args, path: Path, old: str, new: str) -> bool:
         human.save(path, old, new)
     except (human.Changed, ValueError) as e:
         raise SystemExit(str(e)) from None
-    print(f"  Saved. {st.dim('It is yours: edit it in any editor. vibewrapped only ever adds lines you agree to.')}")
+    print(f"  Saved. {st.dim('It is yours: edit it in any editor.')}\n  "
+          + st.dim("vibewrapped only ever adds lines you agree to."))
     return True
 
 
