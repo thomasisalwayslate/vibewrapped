@@ -167,6 +167,9 @@ def argv_for(s: State, flags: list[str], query: str | None = None, cmd: list[str
     return cmd + flags
 
 
+MAX_COPY = 20_000  # characters of one message that `c` puts on the clipboard
+
+
 def copy_text(text: str) -> bool:
     """Put text on the clipboard with what this computer has for it. False when there is nothing to do it with."""
     import shutil
@@ -174,11 +177,12 @@ def copy_text(text: str) -> bool:
 
     tools = [["pbcopy"], ["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"],
              ["clip.exe"], ["clip"]]
+    env = {**os.environ, "LC_CTYPE": "UTF-8"}  # without a locale, pbcopy reads the bytes as Mac Roman
     for tool in tools:
         if shutil.which(tool[0]):
             try:
                 subprocess.run(tool, input=text.encode(), check=True, timeout=3, stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL)
+                               stderr=subprocess.DEVNULL, env=env if tool[0] == "pbcopy" else None)
                 return True
             except (OSError, subprocess.SubprocessError):
                 continue
@@ -584,6 +588,32 @@ class App:
             return ""
         return reference(r["session_id"], r.get("seq"), when, r.get("source"), r.get("project"), r.get("title"))
 
+    def message(self) -> str:
+        """The message you are on, whole, headed by who said it: a match in the list, or the one a conversation
+        was opened at. Empty for a conversation as a whole."""
+        from . import insights
+        from .render import who_label
+
+        f, rows = self.find, self.rows()
+        r: dict = rows[f.at] if rows and f.at < len(rows) else {}
+        sid, seq = f.open if f.open else (r.get("session_id"), r.get("seq"))
+        if not sid or seq is None or (f.open and not f.mark) or not self.db.exists():
+            return ""
+        con = insights.open_db(self.db)
+        try:
+            m = con.execute("SELECT role, author, kind, pasted, text FROM messages WHERE session_id = ? AND seq = ?",
+                            (sid, seq)).fetchone()
+        finally:
+            con.close()
+        if not m or not m["text"].strip():
+            return ""
+        who = who_label(Style(False), dict(m)).strip()
+        who = {"you": "You", "ai": "AI", "···": "Not typed by you"}.get(who, who.replace("you (", "You (", 1))
+        text = m["text"].strip()
+        if len(text) > MAX_COPY:
+            text = text[:MAX_COPY].rstrip() + f"\n… (cut here; `vibewrapped show {sid} {seq} --full` prints all of it)"
+        return f"{who}:\n{text}"
+
     def keys(self, cols: int) -> list[tuple[str, str]]:
         """The keys that work now, for the last line."""
         _, cmd = self.item()
@@ -598,9 +628,9 @@ class App:
             return [("a", "add a line"), *([("u", "undo")] if self.rv.lines else []), ("w", "save"), ("c", "connect"),
                     *([] if wide else [("p", "back" if self.show_file else "file")]), ("esc", "back")]
         if kind == "search" and self.find.open:
-            return [("↑↓", "scroll"), ("[ ]", "earlier · later"), ("c", "copy reference"), ("esc", "results")]
+            return [("↑↓", "scroll"), ("[ ]", "earlier · later"), ("c", "copy"), ("esc", "results")]
         if kind == "search":
-            return [("/", "search"), ("enter", "read"), ("c", "copy reference"), ("f p t", "narrow"), ("↑↓", "move"),
+            return [("/", "search"), ("enter", "read"), ("c", "copy"), ("f p t", "narrow"), ("↑↓", "move"),
                     ("esc", "back")]
         extra = {"voice": [("w", "save voice.md")]}.get(kind, [("m", "HUMAN.md")] if kind in NEXT else [])
         return [*([("↑↓", "scroll"), ("space", "page")] if self.more else []), *extra, ("esc", "back"), ("q", "quit")]
@@ -761,13 +791,14 @@ class App:
     def _find_key(self, key: str) -> str | None:
         f, rows = self.find, self.rows()
         if key == "c":
-            ref = self.reference()
+            ref, said = self.reference(), self.message()
+            text = f"{said}\n\n{ref}" if said and ref else ref  # the message, then the line that leads back to it
             if not ref:
                 f.note = "Nothing to copy yet."
-            elif self.copy(ref):
-                f.note = "Copied: " + ref
+            elif self.copy(text):
+                f.note = ("Copied the message and where it is: " if said else "Copied: ") + ref
             else:  # no clipboard tool (a server, a container): ask the terminal, and show it to select by hand
-                self.osc, f.note = ref, "Sent to your terminal's clipboard. If it did not arrive, here it is: " + ref
+                self.osc, f.note = text, "Sent to your terminal's clipboard. If it did not arrive, here it is: " + ref
             return None
         f.note = ""
         if f.open:  # reading a conversation
@@ -964,6 +995,7 @@ def run(flags: list[str], st: Style, db: Path, found: list[str] | None = None) -
 
                 mine = ask("HUMAN.MD", "Your line, in your own words: ")
                 if mine:
+                    draw(app.screen(*size()))  # the sections are on the screen: keep them there while you pick one
                     n = ask("HUMAN.MD", f"Section 1–{len(human.SECTIONS)} (Enter for “{human.OWN_WORDS}”): ")
                     at = int(n) - 1 if n.isdigit() and 1 <= int(n) <= len(human.SECTIONS) else len(human.SECTIONS) - 1
                     app.rv.add(human.SECTIONS[at], mine)

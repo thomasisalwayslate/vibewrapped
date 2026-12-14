@@ -640,13 +640,13 @@ class Reports(unittest.TestCase):
         newest = app.rows()
         self.assertEqual(newest, sorted(newest, key=lambda r: r["ended_at"], reverse=True))
         app.press("enter")  # into the list
-        self.assertIn("[SEARCH]  / search · enter read · c copy reference · f p t narrow · esc back", self.settle(app, 80, 24))
+        self.assertIn("[SEARCH]  / search · enter read · c copy · f p t narrow · ↑↓ move · esc back", self.settle(app, 80, 24))
         app.press("down")
         app.press("enter")  # a conversation, read from its start
         text = self.settle(app, 80, 24)
         self.assertIn("┌─ Conversation ─", text)
         self.assertIn("    0 you", text)
-        self.assertIn("[SEARCH]  ↑↓ scroll · [ ] earlier · later · c copy reference · esc results", text)
+        self.assertIn("[SEARCH]  ↑↓ scroll · [ ] earlier · later · c copy · esc results", text)
         app.press("c")
         self.assertEqual(copied[-1].split("  # ")[0], f"vibewrapped show {newest[1]['session_id']}")
         self.assertIn("Copied: vibewrapped show", self.settle(app, 80, 24))
@@ -692,10 +692,15 @@ class Reports(unittest.TestCase):
         app.press("]")
         self.settle(app, 100, 30)
         self.assertGreater([k for k in app.cache if k[0] == "talk"][-1][4], shown[4])  # more of what came after
-        app.press("c")
-        self.assertTrue(copied[-1].startswith(f"vibewrapped show {hit['session_id']} {hit['seq']}  # "))
-        self.assertIn(hit["project"], copied[-1])
-        got = self.run_cli(*copied[-1].split("  # ")[0].split()[1:])  # the reference is a command that works
+        app.press("c")  # the message, whole and with who said it, then the line that leads back to it
+        said, ref = copied[-1].rsplit("\n\n", 1)
+        whole = self.con.execute("SELECT author, text FROM messages WHERE session_id = ? AND seq = ?",
+                                 (hit["session_id"], hit["seq"])).fetchone()
+        self.assertEqual(said, ("You" if whole[0] == "human" else "AI") + ":\n" + whole[1].strip())
+        self.assertTrue(ref.startswith(f"vibewrapped show {hit['session_id']} {hit['seq']}  # "))
+        self.assertIn(hit["project"], ref)
+        self.assertIn("Copied the message and where it is: vibewrapped show", app.find.note)
+        got = self.run_cli(*ref.split("  # ")[0].split()[1:])  # the reference is a command that works
         self.assertIn(f"{hit['seq']} ", got)
         app.copy = lambda text: False  # no clipboard tool: the terminal is asked, and the line is shown to select
         app.press("c")
