@@ -44,7 +44,7 @@ from calm import BG, window  # noqa: E402
 COLS, ROWS = 100, 30  # the app's clips; the screens in a grid use the smallest window it opens in, 80 × 24
 SMALL = (80, 24)
 SCALE = 1.5  # drawn larger than the terminal, so the text stays sharp on high-density screens
-QUERY = "orm raw sql"  # a made-up decision: garden-app, in Codex
+QUERY = "sqlite postgres"  # the made-up decision the site shows: garden-app, in Codex
 MINE = "Three points at most, then ask."  # a line of HUMAN.md, as you would write it
 PROMPT = "\x1b[38;2;115;239;247m$\x1b[0m "  # sky, like the command on the site
 CURSOR = "\x1b[38;5;255m█\x1b[0m"
@@ -124,14 +124,14 @@ class Take:
 
 def hero(t: Take):
     t.type("vibewrapped")
-    t.screen(3.2)  # the app opens on its start screen
-    t.screen(1.4, "enter")  # into Search: your recent conversations
+    t.screen(2.4)  # the app opens on its start screen
+    t.screen(1.0, "enter")  # into Search: your recent conversations
     t.app.press("/")
     t.ask("SEARCH", "Search for (Enter alone: recent conversations): ", QUERY)
     t.app.find = menu.Find(query=QUERY, who=t.app.find.who, project=t.app.find.project)
     t.app.focus, t.app.top = "main", 0
     t.screen(2.8)  # what matched, newest first
-    t.screen(4.2, "enter")  # the conversation, open at the message
+    t.screen(5.0, "enter")  # the conversation, open at the decision and why
     t.screen(0.6, "esc")
     t.screen(0.5, "esc")
     while t.app.item()[0] != "Overview":  # down the list, one key press at a time

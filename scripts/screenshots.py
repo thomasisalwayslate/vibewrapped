@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["rich>=13"]
 # ///
-"""Render the README screenshots from demo data (never real history).
+"""Render the screenshots the README and the site use, from demo data (never real history).
 
     uv run scripts/screenshots.py
 """
@@ -19,15 +19,11 @@ from rich.text import Text
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "design" / "screenshots"
-sys.path.insert(0, str(ROOT / "src"))
-from vibewrapped.cards import STYLES  # noqa: E402
-
 sys.path.insert(0, str(ROOT / "scripts"))
 from calm import window  # noqa: E402
 
-VIEWS = {"overview": [], "limits": ["limits", "--year"], "friction": ["friction"], "profile": ["profile"],
-         "voice": ["voice"], "projects": ["projects"]}
-VIEWS |= {f"card-{s}": ["card", "--style", s] for s in STYLES}
+VIEWS = {"limits": ["limits", "--year"], "friction": ["friction"], "profile": ["profile"], "voice": ["voice"]}
+VIEWS |= {f"card-{s}": ["card", "--style", s] for s in ("character", "receipt", "tiles", "heatmap")}
 
 OUT.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
@@ -43,13 +39,3 @@ with tempfile.TemporaryDirectory() as tmp:
         svg = window(console, "vibewrapped")
         (OUT / f"{name}.svg").write_text(svg, encoding="utf-8")
         print("wrote", OUT / f"{name}.svg")
-
-# The wrapped story: SVG slides straight from the command (demo data, a year)
-with tempfile.TemporaryDirectory() as tmp:
-    story_dir = OUT / "wrapped"
-    env = {**os.environ, "XDG_DATA_HOME": tmp, "XDG_CONFIG_HOME": tmp, "PYTHONPATH": str(ROOT / "src")}
-    subprocess.run([sys.executable, "-m", "vibewrapped", "wrapped", "--year", "--demo", "--no-open",
-                    "--out", str(story_dir)], env=env, check=True, capture_output=True)
-    for extra in ("index.html", "story.json"):
-        (story_dir / extra).unlink(missing_ok=True)
-    print("wrote", story_dir)

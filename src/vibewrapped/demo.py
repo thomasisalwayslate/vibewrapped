@@ -126,7 +126,43 @@ def demo_results(seed: int = 7, days: int = 330) -> list[dict]:
                 s.row["compacted"], s.row["n_compactions"] = 1, prompts // 30
             results.append(s.finish())
     results += _writing_sessions(random.Random(seed + 101), projects, days)
+    results += _decision_sessions(projects)
     return results
+
+
+# A decision and the design it overruled, written out so the website's example (`search sqlite postgres`) works here.
+DECISIONS = [
+    ("claude-code", "anthropic", "claude-opus-5-5", datetime(2026, 2, 27, 15, 12, tzinfo=UTC), [
+        "sketch the sync design",
+        "Option A puts SQLite on each device and syncs the changes. Option B keeps Postgres as the source of truth, "
+        "with SQLite on the device as a cache. B is simpler to reason about, A needs no server.",
+        "write both up, i'll decide later",
+        "Done: both options are in docs/sync.md, with what each one costs to run.",
+    ]),
+    ("codex", "openai", "gpt-6.1", datetime(2026, 3, 14, 20, 41, tzinfo=UTC), [
+        "pick a database for offline sync",
+        "A hosted database gives you sync out of the box; SQLite on the phone means writing the merge yourself.",
+        "no postgres. sqlite on the phone, sync the diff nightly. a server we have to run is the thing we're avoiding",
+        "Understood: SQLite on the device, a nightly diff, no server to run. I'll start with the merge.",
+    ]),
+]
+
+
+def _decision_sessions(projects: Projects) -> list[dict]:
+    out = []
+    for i, (src, provider, model, t, lines) in enumerate(DECISIONS):
+        s = Session(f"demo-d{i:03d}", src, f"demo://{src}/d{i}", projects)
+        s.row.update(cwd=str(HOME / "code" / "garden-app"), client=src, provider=provider)
+        for k, text in enumerate(lines):
+            if k % 2 == 0:
+                s.tick(t.timestamp())
+                s.add_message("user", "human", t.timestamp(), text)
+            else:
+                s.add_model(model, provider)
+                s.add_message("assistant", "model", t.timestamp(), text, model=model)
+            t += timedelta(seconds=40 + 30 * k)
+        out.append(s.finish())
+    return out
 
 
 def _writing_sessions(rng: random.Random, projects: Projects, days: int, n: int = 32) -> list[dict]:

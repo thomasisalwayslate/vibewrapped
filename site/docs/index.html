@@ -359,7 +359,7 @@ path = "~/notes/HUMAN.md"             <i># where your HUMAN.md lives</i></code><
 
     <h2 id="privacy">Privacy</h2>
     <ul>
-      <li>Your logs are only read. The index is one SQLite file at <code>~/.local/share/vibewrapped/vibewrapped.db</code>. Delete it any time; it is rebuilt from your logs.</li>
+      <li>Your logs are only read. The index is one SQLite file at <code>~/.local/share/vibewrapped/vibewrapped.db</code>, readable only by you. It holds the text of your messages, so search can find them. Delete it any time; it is rebuilt from your logs.</li>
       <li>Conversations you chose to keep are in <code>~/.local/share/vibewrapped/kept</code>, readable only by you. They are not rebuilt: <a href="#backup">back them up</a> if you rely on them.</li>
       <li>vibewrapped sends nothing anywhere: no analytics, no update checks, no model calls, no GitHub API.</li>
       <li>Common API-key formats are masked as <code>[REDACTED]</code> while indexing. Tool output and file contents are never stored, only a one-line summary of each tool call.</li>

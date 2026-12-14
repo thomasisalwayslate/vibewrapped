@@ -200,8 +200,10 @@ uvx vibewrapped human --connect                                    # hand the fi
 
 There are two kinds of statement, and vibewrapped keeps them apart:
 
-- **Observed**: a count from your history, such as "I pushed back on scope 130 times", with the messages
-  it was counted from. It stays in the app. vibewrapped does not turn it into a rule.
+- **Observed**: a count from your history, found by matching keywords, such as "130 messages matched the
+  pushback words", with the messages it was counted from. Keyword matching misses some and catches false
+  ones, so read the messages before you trust the number. It stays in the app. vibewrapped does not turn it
+  into a rule.
 - **Yours**: a line you wrote, in the wording you chose. Only these are in your HUMAN.md, and you see
   the change before it is saved.
 
@@ -263,7 +265,7 @@ help you add to it: "Help me turn what I keep repeating into a line in my HUMAN.
 
 A tool that runs in the cloud sends your HUMAN.md to its provider with your conversation, like any
 other instruction you give it. How closely a tool follows the file depends on the tool and the model;
-vibewrapped does not measure that yet.
+vibewrapped does not measure that yet. We haven't yet measured whether HUMAN.md improves outcomes.
 
 #### Why not just edit my settings, or use built-in memory?
 
@@ -376,7 +378,8 @@ how many projects you juggle and how you prompt. It's a bit of fun, built from b
 ## Privacy
 
 - Your logs are only ever **read**. The index is one SQLite file at
-  `~/.local/share/vibewrapped/vibewrapped.db`. Delete it any time; it is rebuilt from your logs.
+  `~/.local/share/vibewrapped/vibewrapped.db`, readable only by you. It holds the text of your messages, so
+  search can find them. Delete it any time; it is rebuilt from your logs.
 - Conversations you chose to keep (`vibewrapped keep on`) are in `~/.local/share/vibewrapped/kept`, readable
   only by you like the index. They are not rebuilt: back that folder up if you rely on it.
 - `vibewrapped forget` removes a conversation from the index, search, reports and the kept copies, and it is

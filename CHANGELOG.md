@@ -160,7 +160,8 @@ make of your history is for you, or for the agent you ask.
 - The wrapped shows where your history really starts: when your tools' logs begin after 1 January, the date
   range on the first slide starts there and the command says so.
 - `--demo` is listed again: `uvx vibewrapped --demo` shows everything on made-up data before it reads your
-  history.
+  history. Its history now holds the made-up database decision the website shows, so
+  `vibewrapped --demo search sqlite postgres` finds it.
 
 ### Removed
 

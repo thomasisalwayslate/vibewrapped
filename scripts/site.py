@@ -30,21 +30,10 @@ def main() -> None:
         shutil.rmtree(d, ignore_errors=True)
     media.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as tmp:
-        wrapped = [sys.executable, "-m", "vibewrapped", "--demo", "wrapped", "--year", "--no-open", "--out", tmp]
-        for fmt in ("wide", "square", "story"):
-            run(*wrapped, "--video", fmt)
-            name = "vibewrapped.mp4" if fmt == "story" else f"vibewrapped-{fmt}.mp4"
-            shutil.move(Path(tmp) / name, media / f"wrapped-{fmt}.mp4")
+        run(sys.executable, "-m", "vibewrapped", "--demo", "wrapped", "--year", "--no-open", "--out", tmp)
         example.mkdir(parents=True)
         shutil.copy(Path(tmp) / "index.html", example / "index.html")
     ff = ["ffmpeg", "-v", "error", "-y"]
-    wide = str(media / "wrapped-wide.mp4")
-    run(*ff, "-i", wide, "-vf", "fps=15,scale=960:-1:flags=lanczos,split[a][b];"
-        "[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
-        str(media / "wrapped-wide.gif"))
-    run(*ff, "-ss", "6.6", "-i", wide, "-frames:v", "1", str(media / "poster.jpg"))
-    run(*ff, "-ss", "2", "-i", str(media / "wrapped-story.mp4"), "-frames:v", "1", "-vf", "scale=640:-1", "-q:v", "3",
-        str(media / "story-poster.jpg"))
     # The link preview and the GitHub social preview (uploaded by hand in the repo settings), drawn at 2x
     chrome = find_chrome()
     if not chrome:

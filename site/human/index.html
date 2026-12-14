@@ -84,7 +84,7 @@ Nothing here grants permission to act: the rules of the tool and the project com
     <p>vibewrapped keeps two kinds of statement apart:</p>
     <div class="table"><table>
       <tr><th>Kind</th><th>What it is</th></tr>
-      <tr><td><b>Observed</b></td><td>A count from your history, such as “I pushed back on scope 130 times”, with the messages it was counted from. It stays in the app, and vibewrapped does not turn it into a rule.</td></tr>
+      <tr><td><b>Observed</b></td><td>A count from your history, found by matching keywords, such as “130 messages matched the pushback words”, with the messages it was counted from. Keyword matching misses some and catches false ones, so read the messages before you trust the number. It stays in the app, and vibewrapped does not turn it into a rule.</td></tr>
       <tr><td><b>Yours</b></td><td>A line you wrote, in the wording you chose. Only these go in your HUMAN.md, and you see the change before it is saved.</td></tr>
     </table></div>
     <p>Open the file and type, or add a line with <code>vibewrapped human --add</code>. With the <a href="/docs#skill">skill</a>, your agent can find where you said something before and help you word a line when you ask; you approve the text.</p>
@@ -126,8 +126,8 @@ Nothing here grants permission to act: the rules of the tool and the project com
       <dd>Agents followed an outdated instruction file over the code in front of them <a href="https://arxiv.org/abs/2610.30571">nine times in ten</a>.</dd>
       <dt>Profiles can make an AI agree with you more.</dt>
       <dd>Memory of who a user is <a href="https://arxiv.org/abs/2509.12517">raised agreement</a> in tests. That is why this file holds work rules, not beliefs.</dd>
-      <dt>Nobody has tested a file about a person.</dt>
-      <dd>Not us either. Whether a HUMAN.md makes an AI work better with you is not measured yet.</dd>
+      <dt>We haven’t yet measured whether HUMAN.md improves outcomes.</dt>
+      <dd>The studies above look at project instruction files. Whether a file about how you work makes an AI work better with you is still an open question.</dd>
     </dl>
 
     <h2 id="start">Write yours</h2>
