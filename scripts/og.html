@@ -1,31 +1,32 @@
 <!doctype html>
 <!-- The link preview (og.png, 1200×630) and GitHub social preview (social.png, 1280×640), rendered by
      scripts/site.py with headless Chrome at twice the size. Layout follows the window, so both sizes centre.
-     The wordmark is src/vibewrapped/brand.py's svg(cw=6, ch=10). -->
+     The site's look: black and white, blue for the wordmark's ›, orange only inside the terminal. -->
 <meta charset="utf-8">
 <style>
 html,body{margin:0;height:100%}
-body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+body{background:#0A0A0A;color:#fff;font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;-webkit-font-smoothing:antialiased}
-h1{margin:26px 0 0;font-size:60px;font-weight:800;letter-spacing:-.04em;line-height:1}
-p{margin:14px 0 0;font-size:23px;color:#A3A3A3}
-.win{margin-top:38px;width:860px;border-radius:12px;overflow:hidden;background:#000;text-align:left;border:1px solid #2E2E2E}
+.mark{font:700 30px/1 'Inter Tight','Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;letter-spacing:-.045em}
+.mark span{margin-left:.18em;font-weight:500;color:#41A6F6}
+h1{margin:28px 0 0;font:700 64px/1 'Inter Tight','Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;letter-spacing:-.04em}
+p{margin:16px 0 0;font-size:23px;color:#A3A3A3}
+.win{margin-top:40px;width:880px;border-radius:12px;overflow:hidden;background:#000;text-align:left;border:1px solid #262626}
 .bar{height:36px;background:#161616;display:flex;align-items:center;gap:8px;padding:0 16px;position:relative;border-bottom:1px solid #262626}
 .bar i{width:11px;height:11px;border-radius:50%}
-.bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:600;color:#A3A3A3}
-pre{margin:0;padding:18px 26px 22px;font:16px/1.6 "SF Mono",Menlo,Monaco,Consolas,monospace;color:#F2F2F2;white-space:pre}
-.d{color:#A3A3A3}.b{font-weight:700}.g{color:#A8C3A0}.l{color:#C9B4EC}.a{color:#F0B27E}.m{color:#9DB8C9}
+.bar span{position:absolute;inset:0;display:grid;place-items:center;font:500 13px 'JetBrains Mono',ui-monospace,Menlo,monospace;color:#8C8C8C}
+pre{margin:0;padding:20px 26px 24px;font:16px/1.65 'JetBrains Mono',ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#E6E6E6;white-space:pre}
+.d{color:#8C8C8C}.b{color:#fff;font-weight:700}.h{color:#FF5C38;font-weight:700}
 </style>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 306 30" width="306" height="30" shape-rendering="crispEdges"><rect x="0.00" y="5.00" width="6.00" height="20.00" fill="#A8C3A0"/><rect x="18.00" y="5.00" width="6.00" height="20.00" fill="#A8C3A0"/><rect x="6.00" y="25.00" width="12.00" height="5.00" fill="#A8C3A0"/><rect x="30.00" y="0.00" width="6.00" height="5.00" fill="#9DB8C9"/><rect x="30.00" y="10.00" width="6.00" height="20.00" fill="#9DB8C9"/><rect x="42.00" y="0.00" width="6.00" height="5.00" fill="#C9B4EC"/><rect x="42.00" y="10.00" width="6.00" height="15.00" fill="#C9B4EC"/><rect x="42.00" y="5.00" width="24.00" height="5.00" fill="#C9B4EC"/><rect x="42.00" y="25.00" width="24.00" height="5.00" fill="#C9B4EC"/><rect x="60.00" y="10.00" width="6.00" height="15.00" fill="#C9B4EC"/><rect x="72.00" y="5.00" width="24.00" height="5.00" fill="#F0B27E"/><rect x="72.00" y="15.00" width="24.00" height="5.00" fill="#F0B27E"/><rect x="72.00" y="25.00" width="24.00" height="5.00" fill="#F0B27E"/><rect x="72.00" y="10.00" width="6.00" height="5.00" fill="#F0B27E"/><rect x="72.00" y="20.00" width="6.00" height="5.00" fill="#F0B27E"/><rect x="90.00" y="10.00" width="6.00" height="5.00" fill="#F0B27E"/><rect x="102.00" y="5.00" width="6.00" height="20.00" fill="#A8C3A0"/><rect x="126.00" y="5.00" width="6.00" height="20.00" fill="#A8C3A0"/><rect x="114.00" y="15.00" width="6.00" height="10.00" fill="#A8C3A0"/><rect x="108.00" y="25.00" width="6.00" height="5.00" fill="#A8C3A0"/><rect x="120.00" y="25.00" width="6.00" height="5.00" fill="#A8C3A0"/><rect x="138.00" y="5.00" width="18.00" height="5.00" fill="#9DB8C9"/><rect x="138.00" y="10.00" width="6.00" height="20.00" fill="#9DB8C9"/><rect x="162.00" y="5.00" width="24.00" height="5.00" fill="#C9B4EC"/><rect x="162.00" y="15.00" width="24.00" height="5.00" fill="#C9B4EC"/><rect x="162.00" y="25.00" width="24.00" height="5.00" fill="#C9B4EC"/><rect x="180.00" y="10.00" width="6.00" height="5.00" fill="#C9B4EC"/><rect x="180.00" y="20.00" width="6.00" height="5.00" fill="#C9B4EC"/><rect x="162.00" y="20.00" width="6.00" height="5.00" fill="#C9B4EC"/><rect x="192.00" y="5.00" width="24.00" height="5.00" fill="#F0B27E"/><rect x="192.00" y="15.00" width="24.00" height="5.00" fill="#F0B27E"/><rect x="192.00" y="10.00" width="6.00" height="5.00" fill="#F0B27E"/><rect x="192.00" y="20.00" width="6.00" height="10.00" fill="#F0B27E"/><rect x="210.00" y="10.00" width="6.00" height="5.00" fill="#F0B27E"/><rect x="222.00" y="5.00" width="24.00" height="5.00" fill="#A8C3A0"/><rect x="222.00" y="15.00" width="24.00" height="5.00" fill="#A8C3A0"/><rect x="222.00" y="10.00" width="6.00" height="5.00" fill="#A8C3A0"/><rect x="222.00" y="20.00" width="6.00" height="10.00" fill="#A8C3A0"/><rect x="240.00" y="10.00" width="6.00" height="5.00" fill="#A8C3A0"/><rect x="252.00" y="5.00" width="24.00" height="5.00" fill="#9DB8C9"/><rect x="252.00" y="15.00" width="24.00" height="5.00" fill="#9DB8C9"/><rect x="252.00" y="25.00" width="24.00" height="5.00" fill="#9DB8C9"/><rect x="252.00" y="10.00" width="6.00" height="5.00" fill="#9DB8C9"/><rect x="252.00" y="20.00" width="6.00" height="5.00" fill="#9DB8C9"/><rect x="270.00" y="10.00" width="6.00" height="5.00" fill="#9DB8C9"/><rect x="300.00" y="0.00" width="6.00" height="5.00" fill="#C9B4EC"/><rect x="300.00" y="10.00" width="6.00" height="15.00" fill="#C9B4EC"/><rect x="282.00" y="5.00" width="24.00" height="5.00" fill="#C9B4EC"/><rect x="282.00" y="25.00" width="24.00" height="5.00" fill="#C9B4EC"/><rect x="282.00" y="10.00" width="6.00" height="15.00" fill="#C9B4EC"/></svg>
-<h1>Teach AI how to work with you.</h1>
-<p>See what you keep repeating. Keep what's true in a HUMAN.md you own.</p>
+<div class="mark">vibewrapped<span>›</span></div>
+<h1>Find what you said to AI.</h1>
+<p>Search Claude Code, Codex, Cursor and more, on your computer.</p>
 <div class="win">
-  <div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><span>~/.config/human/HUMAN.md</span></div>
-<pre><span class="g b"># HUMAN.md</span>
-<span class="d">How to work with me. I wrote or approved every line of this file.</span>
+  <div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><span>~/code/garden-app</span></div>
+<pre><span class="d">$ </span><span class="b">vibewrapped search sqlite postgres</span>
 
-<span class="g b">## Communication</span>
-<span class="l">-</span> When you need me, ask one short question with the options spelled out.
-<span class="l">-</span> Explain the why in plain words, and define a technical term once.
-<span class="l">-</span> Start with where this task stands, and end with the next step.</pre>
+<span class="d">  2026-03-14  </span><span class="b">you</span><span class="d">  codex · garden-app · pick a database for offline sync</span>
+      no <span class="h">postgres</span>. <span class="h">sqlite</span> on the phone, sync the diff nightly. a server we have
+      to run is the thing we're avoiding
+<span class="d">      vibewrapped show 7c1e0b52 m3fa92c01bd</span></pre>
 </div>

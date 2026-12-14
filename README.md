@@ -4,9 +4,9 @@
 
 [![PyPI](https://img.shields.io/pypi/v/vibewrapped?color=000000)](https://pypi.org/project/vibewrapped/)
 [![Tests](https://github.com/thomasisalwayslate/vibewrapped/actions/workflows/test.yml/badge.svg)](https://github.com/thomasisalwayslate/vibewrapped/actions/workflows/test.yml)
-![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-a8c3a0)
-![No dependencies](https://img.shields.io/badge/dependencies-0-9db8c9)
-[![MIT](https://img.shields.io/badge/license-MIT-f0b27e)](LICENSE)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3b5dc9)
+![No dependencies](https://img.shields.io/badge/dependencies-0-3b5dc9)
+[![MIT](https://img.shields.io/badge/license-MIT-3b5dc9)](LICENSE)
 
 **Find what you said to AI.**
 vibewrapped searches your conversations with Claude Code, Codex, Cursor, OpenCode, Gemini CLI and local
@@ -21,6 +21,8 @@ uvx vibewrapped
 That opens the app. The first run offers to search what you and your AI said, to show how you work in
 numbers, or to look around on made-up data first (`uvx vibewrapped --demo`). Needs
 [uv](https://docs.astral.sh/uv/), nothing else.
+
+<p align="center"><img src="https://vibewrapped.alt8.app/media/terminal.gif?v=0.5.0-3" alt="The app on made-up data: the start screen, a search that finds a decision made in Codex, the conversation open at that message, then the overview" width="820"></p>
 
 ```text
   vibewrapped  ›  search  sqlite postgres
@@ -344,14 +346,12 @@ built. A scheduled run and a command you type at the same moment wait for each o
 
 ## Wrapped
 
-<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-wide.gif?v=0.5.0" alt="A year of AI coding as a story, from made-up data: hours, tools, usage limits, prompting style and archetype" width="820"></p>
+<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-card.gif?v=0.5.0-3" alt="vibewrapped wrapped in a terminal, on made-up data: the card it prints, the Night-Shift Orchestrator, with six bars, a signature move and a nemesis" width="620"></p>
 
 ```bash
 uvx vibewrapped wrapped              # this year (in January, the year that just ended)
 uvx vibewrapped wrapped --year 2025  # or --month, --week, --today, --days 90, --all
 ```
-
-<p align="center"><img src="https://vibewrapped.alt8.app/shots/wrapped/slide-1.svg" alt="intro slide: 2026, your year in AI, wrapped" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-2.svg" alt="hours slide: 841 hours with a monthly chart" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-4.svg" alt="limits slide: you hit the wall 31 times" width="200"> <img src="https://vibewrapped.alt8.app/shots/wrapped/slide-6.svg" alt="archetype slide: the Night-Shift Orchestrator, its signature move, and how your AI should work with you" width="200"></p>
 
 Seven slides: your hours, tools, usage limits and prompting style, your archetype and its signature
 move, and a share card. It writes one SVG per slide and a page that opens in your browser, where

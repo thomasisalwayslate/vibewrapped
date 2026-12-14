@@ -107,6 +107,7 @@ make of your history is for you, or for the agent you ask.
 
 - The start screen, `vibewrapped help`, the package and the plugin say what it is for first: find what you
   said to AI, and pick up where you left off.
+- The plugin icon and the logo match the website: black and white, with the blue › the app prints.
 - `vibewrapped search` looks through all your history unless you name a period. It used to stop at the last
   365 days.
 - The skill follows the same rule as the tool: it searches, reads around a hit and cites where it found
