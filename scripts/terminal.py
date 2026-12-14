@@ -2,9 +2,9 @@
 # requires-python = ">=3.12"
 # dependencies = ["rich>=13"]
 # ///
-"""Record vibewrapped in a terminal, made-up data only: `vibewrapped` opens the app on its start screen, then
-how you work, a HUMAN.md suggestion being added, and the overview. Drawn frame by frame, as a fixed-size
-terminal would show it.
+"""Record vibewrapped in a terminal, made-up data only: `vibewrapped` opens the app on its start screen, a
+search finds a decision made in Codex, the conversation opens at that message, then the overview. Drawn frame
+by frame, as a fixed-size terminal would show it.
 
     uv run scripts/terminal.py [OUT_DIR]      # default site/media
 
@@ -31,7 +31,7 @@ os.environ["COLORTERM"] = "truecolor"
 for name in ("NO_COLOR", "COLORFGBG"):
     os.environ.pop(name, None)
 from vibewrapped import console as menu  # noqa: E402
-from vibewrapped.render import Style  # noqa: E402
+from vibewrapped.render import ACCENT, Style  # noqa: E402
 from vibewrapped.story import record_page  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -39,6 +39,7 @@ from calm import BG, window  # noqa: E402
 
 COLS, ROWS = 100, 30
 SCALE = 1.5  # drawn larger than the terminal, so the text stays sharp on high-density screens
+QUERY = "orm raw sql"  # a made-up decision: garden-app, in Codex
 PROMPT = "\x1b[38;2;115;239;247m$\x1b[0m "  # sky, like the command on the site
 CURSOR = "\x1b[38;5;255m█\x1b[0m"
 
@@ -97,19 +98,22 @@ def main() -> None:
             show([PROMPT + word[:i] + CURSOR], 0.07)
         show([PROMPT + word], 0.35)
         screen(3.2)  # the app opens on its start screen
-        screen(0.5, "enter")  # into how you work: down through it, a line at a time
-        screen(1.6)
-        for _ in range(12):
-            screen(0.09, "down")
-        screen(2.6)
-        screen(0.5, "esc")
-        screen(0.9, "down")  # HUMAN.md: the first suggestion, added to the file beside it
-        screen(3.4, "enter")
-        screen(2.8, "a")
+        screen(1.4, "enter")  # into Search: your recent conversations
+        app.press("/")  # what you're looking for, typed on the last line as the app asks for it
+        lines = app.screen(COLS, ROWS).split("\n")
+        ask = st.on(ACCENT, 16, " SEARCH ", bold=True) + "  Search for (Enter alone: recent conversations): "
+        for i in range(len(QUERY) + 1):
+            show(lines[:-1] + [ask + QUERY[:i] + CURSOR], 0.5 if i == 0 else 0.08)
+        show(lines[:-1] + [ask + QUERY + CURSOR], 0.5)
+        app.find = menu.Find(query=QUERY, who=app.find.who, project=app.find.project)
+        app.focus, app.top = "main", 0
+        screen(2.8)  # what matched, newest first
+        screen(4.2, "enter")  # the conversation, open at the message
+        screen(0.6, "esc")
         screen(0.5, "esc")
         while app.item()[0] != "Overview":  # down the list, one key press at a time
             screen(0.3, "down")
-        screen(4.4)
+        screen(5.2)
 
     shots = []
     for lines, dur in frames:
