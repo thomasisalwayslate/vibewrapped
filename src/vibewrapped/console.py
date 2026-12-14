@@ -68,7 +68,7 @@ HELP = [
 
 
 def help_text(st: Style) -> str:
-    out = render.header(st, "help", f"{__version__} · teach AI how to work with you")
+    out = render.header(st, "help", f"{__version__} · find what you said to AI")
     how = command()  # `uvx vibewrapped` for someone who has not installed it
     w = max(len(cmd) for _, rows in HELP for cmd, _ in rows) + len(how) - len(NAME) + 3
     for group, rows in HELP:
@@ -205,7 +205,7 @@ def keys(st: Style, pairs: list[tuple[str, str]]) -> str:
     return st.dim(" · ").join(f"{k} {st.dim(what)}" for k, what in pairs)
 
 
-SAYS = "Understand how you work with AI. Teach AI how to work with you."
+SAYS = "Find what you said to AI. Pick up where you left off."
 
 
 def start_choices(found: list[str] | None, year: int) -> list[tuple[str, str, str]]:

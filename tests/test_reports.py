@@ -514,8 +514,8 @@ class Reports(unittest.TestCase):
         app = self.app()
         app.open_start(found)  # a first run: what it found, what it does with it, and the ways in
         text = app.screen(100, 30)
-        for want in (*brand.rows(), "┌─ vibewrapped ─", "┌─ Start ─", "Understand how you work with AI.",
-                     "Teach AI how to work with you.", "Found on this computer", "■ Claude Code", "■ Codex",
+        for want in (*brand.rows(), "┌─ vibewrapped ─", "┌─ Start ─", "Find what you said to AI.",
+                     "Pick up where you left off.", "Found on this computer", "■ Claude Code", "■ Codex",
                      "only read: never changed, never sent", "anywhere.", "❯ Search what I and my AI said",
                      "See how I work with AI, in numbers", "Explore with made-up data first",
                      f"See my {date.today().year - (date.today().month == 1)} Wrapped", "[START]  ↑↓ move · enter open"):

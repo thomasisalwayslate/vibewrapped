@@ -1,12 +1,12 @@
 {
   "name": "vibewrapped",
-  "description": "vibewrapped: understand how you work with AI and teach your AI tools how to work with you, from the logs they already keep.",
+  "description": "vibewrapped: find what you said to AI, in the logs your AI coding tools already keep on your computer.",
   "owner": { "name": "thomasisalwayslate", "url": "https://github.com/thomasisalwayslate" },
   "plugins": [
     {
       "name": "vibewrapped",
       "source": "./",
-      "description": "Teach your agent how to work with you: what you keep repeating in your own AI coding history, a HUMAN.md you approve line by line, past decisions, and your wrapped story."
+      "description": "Find what you said to AI: search your own past conversations across Claude Code, Codex, Cursor and other tools, open the exact message, and pick up where you left off. Also how you work, a HUMAN.md in your own words, and your Wrapped."
     }
   ]
 }
