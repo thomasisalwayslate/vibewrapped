@@ -386,6 +386,14 @@ class Coverage(Case):
         said = " ".join(d["issues"])
         self.assertIn("1 log could not be read the last time", said)
         self.assertIn("Keeping is on, so a conversation stays once vibewrapped has read it", said)
+        self.assertNotIn("vibewrapped keep on", said)
+        self.run_cli("keep", "off")
+        said = " ".join(doctor.checks(Config(), self.db, "")["issues"])
+        self.assertIn("Or vibewrapped can keep its own copy of each conversation it reads: `vibewrapped keep on`. It is off "
+                      "unless you turn it on, and a copy stays on this computer after you delete the conversation in "
+                      "Claude Code, until you `vibewrapped forget` it.", said)
+        self.assertEqual(said.count("vibewrapped keep on"), 1)
+        self.assertFalse(History.load().keep)  # saying it turns nothing on
         text = doctor.render_text(render.Style(False), d)
         for words in ("3 sessions · 1 Dec 2026 → 3 Dec 2026 · 1 kept copy · 1 unread", "on · 4 kept", "1 the only copy",
                       "1 forgotten"):
@@ -432,6 +440,40 @@ class LeavingOut(Case):
             self.run_cli("exclude", "no-such-project", "--yes", "--no-refresh")
         self.assertEqual(History.load().excluded, [])
         self.assertEqual(len(self.sessions()), 4)
+
+    def test_leaving_out_cut_short_is_finished_by_the_next_command(self):
+        self.keep_on()
+        h = History.load()
+        h.excluded = ["atlas"]
+        h.save()  # the power went here: the decision is written, the index and the kept copies are untouched
+        self.assertTrue(self.anywhere(CANARY))
+        self.assertIn("No matches", self.run_cli("search", CANARY, "--no-refresh"))
+        self.assertEqual(self.anywhere(CANARY), [])
+        self.assertEqual(kept.size(kept.folder())[0], 1)
+
+
+class Backups(Case):
+    """What the README says about putting a backup back."""
+
+    def test_an_old_kept_folder_is_safe_and_an_old_history_file_is_not(self):
+        self.keep_on()
+        backup = self.data.parent / "backup"
+        shutil.copytree(kept.folder(), backup / "kept")
+        shutil.copy(history_path(), backup / "history.json")
+        self.run_cli("forget", "a1", "--yes")
+        self.log("a1", "atlas").unlink()  # and deleted in the tool as well
+        shutil.rmtree(self.log("a1", "atlas").with_suffix(""))
+        shutil.rmtree(kept.folder())
+        shutil.copytree(backup / "kept", kept.folder())  # the kept folder alone, put back
+        self.assertTrue(self.anywhere(CANARY))
+        self.build()
+        self.assertEqual(self.anywhere(CANARY), [])  # what is forgotten now is deleted from it again
+        self.assertEqual(kept.size(kept.folder())[0], 2)
+        shutil.copytree(backup / "kept", kept.folder(), dirs_exist_ok=True)
+        shutil.copy(backup / "history.json", history_path())  # the file from before the forget, put back too
+        self.build()
+        self.assertTrue(self.found(CANARY))  # it no longer says a1 was forgotten: a1 is back
+        self.assertEqual(self.sessions()["a1"], "only-copy")
 
 
 class Together(Case):

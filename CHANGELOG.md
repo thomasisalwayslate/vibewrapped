@@ -6,6 +6,8 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-14
+
 vibewrapped now does one thing first: it finds what you and your AI tools said and shows it where it was
 said. It measures and counts; it no longer suggests rules or says what a number means about you. What to
 make of your history is for you, or for the agent you ask.
@@ -51,9 +53,12 @@ make of your history is for you, or for the agent you ask.
 - Only one vibewrapped at a time changes your history. An index build, `keep`, `forget` and `exclude` wait
   for each other, and each decision is added to what is decided at that moment. Two commands in two
   terminals cannot undo each other, and a build that began before a `forget` cannot bring it back.
+  An `exclude` that was cut short is finished by the next build, like a `forget`.
 - `vibewrapped doctor` shows what your history rests on: per tool how far back it goes, how many
   conversations are here only as a kept copy, and how many logs could not be read; whether keeping is on, how
-  much is kept and where; what is forgotten or left out. `doctor --json` has the same as `history`, `unread`
+  much is kept and where; what is forgotten or left out. Where it says that a tool deletes its logs after a
+  number of days, it also names `vibewrapped keep on` and what that means: a copy stays here after you delete
+  the conversation in the tool. Keeping stays off unless you turn it on. `doctor --json` has the same as `history`, `unread`
   and per-tool `first`, `state`, `unread`, `only_copy`, `not_found`.
 - `vibewrapped search` with no words lists your most recent conversations.
 - `vibewrapped search` takes `--project`, `--source` and a period (`--week`, `--month`, `--year 2025`,
@@ -307,7 +312,8 @@ What can break a script, an agent or a habit when you move from 0.4.0:
   `search`, `show`, `sources`, `sql` and `skill install`, reading Claude Code, Codex, OpenCode, Ollama,
   LM Studio and JSONL.
 
-[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.2.0...v0.3.0

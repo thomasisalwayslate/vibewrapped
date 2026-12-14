@@ -98,6 +98,7 @@ def checks(cfg: Config, db: Path, skill_text: str, demo: bool = False) -> dict:
     counts = ix["counts"]
     issues: list[str] = []
     sources = []
+    short_lived: dict[str, str] = {}  # what was said about a tool that deletes its logs early -> the tool
     for mod in all_sources():
         c = counts.get(mod.NAME) or {"sessions": 0, "first": None, "last": None, "only_copy": 0, "not_found": 0}
         was = ix["found"].get(mod.NAME) or {}
@@ -120,10 +121,17 @@ def checks(cfg: Config, db: Path, skill_text: str, demo: bool = False) -> dict:
         note = None if demo else getattr(mod, "retention_note", lambda _ctx: None)(ctx)
         if note:
             issues.append(note)
+            short_lived[note] = mod.LABEL
     hist = _history(db, ix, demo)
-    if hist["keep"]:  # a tool's own clean-up still runs: a copy exists only of what was read in time
-        issues[:] = [i + " Keeping is on, so a conversation stays once vibewrapped has read it: run it at least that "
-                     "often." if i.startswith("Claude Code deletes transcripts") else i for i in issues]
+    for i, issue in enumerate(issues):
+        tool = short_lived.get(issue)
+        if tool and hist["keep"]:  # a tool's own clean-up still runs: a copy exists only of what was read in time
+            issues[i] += (" Keeping is on, so a conversation stays once vibewrapped has read it: run it at least that "
+                          "often.")
+        elif tool:  # said once, where the limit is said. Keeping stays off unless they turn it on.
+            issues[i] += (" Or vibewrapped can keep its own copy of each conversation it reads: `vibewrapped keep on`. "
+                          f"It is off unless you turn it on, and a copy stays on this computer after you delete the "
+                          f"conversation in {tool}, until you `vibewrapped forget` it.")
     logs = [u for u in ix["unread"] if u["source"] != "kept"]
     if logs:
         issues.append(f"{len(logs):,} log{'s' if len(logs) != 1 else ''} could not be read the last time: "

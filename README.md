@@ -359,6 +359,31 @@ marked as a kept copy. Three things to know:
 `vibewrapped forget <session>` removes one conversation for good, and `vibewrapped exclude <project>` leaves
 a whole project out. Both show what will go and ask first.
 
+**Back them up.** The index is rebuilt from your logs; kept copies are not. If you rely on them, back up
+two things together, with whatever you already use to back up files (there is no export command):
+
+- the folder `~/.local/share/vibewrapped/kept`: the conversations;
+- the file `~/.local/share/vibewrapped/history.json`: what you forgot and left out, and whether keeping is on.
+
+A backup is a copy vibewrapped cannot reach, so three things follow:
+
+- A backup made before a `forget` still holds that conversation. Delete it there if it must be gone.
+- Putting back the `kept` folder alone is safe. At the next build, vibewrapped deletes the copies of what
+  your current `history.json` says is forgotten or left out.
+- Putting back an older `history.json`, or losing it, is not: it no longer says what you forgot since. Those
+  conversations come back into the index if a tool's log or a kept copy still has them. Forget them again.
+
+**Index on a schedule (optional).** vibewrapped has no scheduler and runs nothing in the background. To have
+copies made without thinking of it, let your system run `vibewrapped index`, for example every morning with
+cron (`crontab -e`; use the path that `which vibewrapped` prints):
+
+```
+0 9 * * * /path/to/vibewrapped index >/dev/null 2>&1
+```
+
+A computer that is asleep at that hour skips the run; `vibewrapped doctor` shows when the index was last
+built. A scheduled run and a command you type at the same moment wait for each other.
+
 ## Privacy
 
 - Your logs are only ever **read**. The index is one SQLite file at
