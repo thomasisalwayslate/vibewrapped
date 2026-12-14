@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from .core import LOCAL_PROVIDERS, parse_ts
+from .core import LOCAL_PROVIDERS, parse_ts, request_part
 
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
@@ -86,6 +86,7 @@ def _human_messages(sc: Scope) -> list[sqlite3.Row]:
     return sc.q(f"""SELECT m.timestamp, m.text, s.source, s.project, s.id AS session_id
                     FROM messages m JOIN sessions s ON s.id = m.session_id
                     WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL AND {w}
+                    AND coalesce(m.kind, '') != 'answer'  -- a choice on a question card is not typed words
                     ORDER BY m.timestamp""", *a)
 
 
@@ -190,7 +191,7 @@ def overview(sc: Scope) -> dict:
                          FROM usage u JOIN sessions s ON s.id = u.session_id WHERE {uw}
                          AND lower(coalesce(u.provider, '')) IN ({','.join('?' * len(LOCAL_PROVIDERS))})""",
                      *ua, *sorted(LOCAL_PROVIDERS))[0][0]
-    words = sum(len((r["text"] or "").split()) for r in msgs)
+    words = sum(len(request_part(r["text"] or "").split()) for r in msgs)  # typed words, not pasted material
     yes = sum(1 for r in msgs if re.match(r"^\s*(yes|yep|yeah|ok|okay|sure|go|do it|go ahead)\b", (r["text"] or "").lower()))
     sources = sorted(({"source": s, "hours": round(h, 1), "share": h / hours if hours else 0,
                        "sessions": sum(1 for x in main if x["source"] == s)} for s, h in src_hours.items()),
@@ -370,8 +371,9 @@ def projects(sc: Scope, limit: int = 15) -> list[dict]:
 def corrections(sc: Scope) -> list[sqlite3.Row]:
     """Pushback, interrupts and rejected tool calls in sessions you drove, oldest first."""
     w, a = sc.where("c.timestamp")
-    return sc.q(f"""SELECT c.kind, c.theme, c.trigger, c.text, c.timestamp, c.message_id, s.source, s.project
-                    FROM corrections c JOIN sessions s ON s.id = c.session_id
+    return sc.q(f"""SELECT c.kind, c.theme, c.trigger, c.text, c.timestamp, c.message_id, s.source, s.project,
+                           c.session_id, m.seq, s.title
+                    FROM corrections c JOIN sessions s ON s.id = c.session_id LEFT JOIN messages m ON m.id = c.message_id
                     WHERE s.kind = 'main' AND {w} ORDER BY c.timestamp""", *a)
 
 
@@ -380,6 +382,7 @@ def replies_to_ai(sc: Scope) -> list[sqlite3.Row]:
     w, a = sc.where("m.timestamp")
     return sc.q(f"""SELECT m.id, m.text FROM messages m JOIN sessions s ON s.id = m.session_id
                     WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL AND {w}
+                    AND coalesce(m.kind, '') != 'answer'
                     AND EXISTS (SELECT 1 FROM messages p WHERE p.session_id = m.session_id AND p.seq < m.seq
                                 AND p.role = 'assistant')""", *a)
 
@@ -395,22 +398,24 @@ def friction(sc: Scope) -> dict:
         if not r["text"]:
             continue
         t = r["theme"] or "other"
-        d = themes.setdefault(t, {"theme": t, "count": 0, "after_stopping": 0, "examples": []})
+        d = themes.setdefault(t, {"theme": t, "count": 0, "after_stopping": 0, "examples": [], "quotes": []})
         if r["kind"] == "pushback":
             d["count"] += 1
-            if len(d["examples"]) < 50:
-                d["examples"].append(_quote(r["text"]))
+            d["quotes"].append({"text": _quote(r["text"]), "theme": t, "session_id": r["session_id"], "seq": r["seq"],
+                                "timestamp": r["timestamp"], "source": r["source"], "project": r["project"]})
+            d["quotes"] = d["quotes"][-50:]
         else:
             d["after_stopping"] += 1
     theme_list = sorted((d for d in themes.values() if d["count"]), key=lambda d: (d["theme"] == "other", -d["count"]))
     for d in theme_list:
-        recent: list[str] = []  # the most recent ones, each once
-        for q in reversed(d["examples"]):
-            if q.lower() not in {x.lower() for x in recent}:
+        recent: list[dict] = []  # the most recent ones, each once, each with where it was said
+        for q in reversed(d["quotes"]):
+            if q["text"].lower() not in {x["text"].lower() for x in recent}:
                 recent.append(q)
             if len(recent) == 3:
                 break
-        d["examples"] = recent
+        d["quotes"] = recent
+        d["examples"] = [q["text"] for q in recent]
 
     tw, ta = sc.where("t.timestamp")
     tools = sc.q(f"""SELECT t.status, t.denial_kind, t.command_head FROM tool_calls t JOIN sessions s ON s.id = t.session_id
@@ -438,13 +443,10 @@ def friction(sc: Scope) -> dict:
         "tool_failure_rate": (sum(1 for r in tools if r["status"] == "failed") / len(tools)) if tools else 0,
         "denials": dict(denials.most_common()),
         "failing_commands": failing,
-        "rule_candidates": [d["theme"] for d in theme_list if d["count"] >= 3 and d["theme"] != "other"][:4],
     }
 
 
 def _quote(text: str, n: int = 140) -> str:
-    from .core import request_part
-
     t = " ".join(request_part(text).split())
     return t if len(t) <= n else t[: n - 1] + "…"
 
@@ -452,7 +454,11 @@ def _quote(text: str, n: int = 140) -> str:
 # ---------------------------------------------------------------- search
 
 
-def search(con: sqlite3.Connection, query: str, limit: int = 20, who: str = "all", source: str | None = None) -> list[dict]:
+def search(con: sqlite3.Connection, query: str, limit: int = 20, who: str = "all", source: str | None = None,
+           scope: Scope | None = None) -> list[dict]:
+    """Messages that match `query`, best and most recent first. `scope` narrows it to a period, tool or project.
+    Each hit says where it is (`session_id`, `seq`), how it got there (`kind`) and whether the match is only in
+    pasted material (`in_pasted`): words someone pasted are not words they said."""
     fts = query if re.search(r'["*()]|\b(AND|OR|NOT|NEAR)\b', query) else " ".join(
         f'"{t}"' for t in re.findall(r"[\w.'-]+", query))
     if not fts.strip():
@@ -465,16 +471,51 @@ def search(con: sqlite3.Connection, query: str, limit: int = 20, who: str = "all
     if source:
         cond.append("s.source = ?")
         args.append(source)
+    if scope is not None:
+        w, a = scope.where("m.timestamp")
+        cond.append(f"({w})")
+        args.extend(a)
     rows = con.execute(f"""
         SELECT m.timestamp, s.source, s.project, s.title, m.author, m.session_id, m.seq, s.source_path,
-               snippet(messages_fts, 0, '\x01', '\x02', '…', 18) AS hit
+               snippet(messages_fts, 0, '\x01', '\x02', '…', 18) AS hit, m.kind, m.pasted,
+               CASE WHEN m.pasted > 0 THEN m.text END AS full_text
         FROM messages_fts JOIN messages m ON m.id = messages_fts.rowid JOIN sessions s ON s.id = m.session_id
         WHERE messages_fts MATCH ? AND {' AND '.join(cond)}
         ORDER BY bm25(messages_fts) + (julianday('now') - julianday(m.timestamp)) / 60.0 LIMIT ?""", (*args, limit)).fetchall()
+    words = [w.lower() for w in re.findall(r"[\w'-]{3,}", query) if w not in ("AND", "OR", "NOT", "NEAR")]
+    out = []
+    for r in rows:
+        d = dict(r)
+        text = d.pop("full_text")
+        pasted = d.pop("pasted")
+        typed = request_part(text).lower() if text else ""
+        # the index matches word stems, so compare on the start of each word
+        d["in_pasted"] = bool(pasted) and not any(w[: max(4, len(w) - 3)] in typed for w in words)
+        out.append(d)
+    return out
+
+
+def recent(sc: Scope, limit: int = 20) -> list[dict]:
+    """The conversations you drove, most recent first: where to look when you remember when, not which words."""
+    w, a = sc.where("s.ended_at")
+    rows = sc.q(f"""SELECT s.id AS session_id, s.source, s.project, s.title, s.started_at, s.ended_at, s.n_human,
+                           s.n_messages, s.active_minutes, s.compacted, s.source_path
+                    FROM sessions s WHERE s.kind = 'main' AND s.n_human > 0 AND {w}
+                    ORDER BY s.ended_at DESC LIMIT ?""", *a, limit)
     return [dict(r) for r in rows]
 
 
+def find_session(con: sqlite3.Connection, session: str) -> str | None:
+    """A session id from the start of one, as long as only one session starts that way."""
+    if con.execute("SELECT 1 FROM sessions WHERE id = ?", (session,)).fetchone():
+        return session
+    like = session.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    rows = con.execute("SELECT id FROM sessions WHERE id LIKE ? ESCAPE '\\' LIMIT 2", (like,)).fetchall()
+    return rows[0][0] if len(rows) == 1 and len(session) >= 6 else None
+
+
 def session_excerpt(con: sqlite3.Connection, session_id: str, seq: int, before: int = 3, after: int = 6) -> list[dict]:
-    rows = con.execute("""SELECT seq, role, author, timestamp, text FROM messages WHERE session_id = ? AND seq BETWEEN ? AND ?
+    rows = con.execute("""SELECT seq, role, author, timestamp, text, kind, pasted FROM messages
+                          WHERE session_id = ? AND seq BETWEEN ? AND ?
                           ORDER BY seq""", (session_id, seq - before, seq + after)).fetchall()
     return [dict(r) for r in rows]

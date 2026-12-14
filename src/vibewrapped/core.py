@@ -15,7 +15,7 @@ from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
 
-MAX_TEXT = 20_000  # characters kept per message; longer text is cut and marked
+MAX_TEXT = 1_000_000  # a safety cap only: messages are kept whole (longer text is cut and marked)
 MAX_LINE = 300  # characters kept for a tool call's command / target
 IDLE_CAP = 600  # seconds: longer gaps between events don't count as active session time
 
@@ -291,6 +291,13 @@ def request_part(text: str) -> str:
     return PASTED_RX.sub(" ", text).strip()
 
 
+def pasted_chars(text: str) -> int:
+    """How much of a message is pasted material (a pasted block, or files pasted into Codex) rather than typed."""
+    if "## My request:" not in text and not PASTED_RX.search(text):
+        return 0
+    return max(len(text.strip()) - len(request_part(text)), 0)
+
+
 QUOTED_RX = re.compile(r'"[^"\n]{0,200}"|“[^”\n]{0,200}”|`[^`\n]{0,200}`')
 
 
@@ -396,7 +403,10 @@ class Session:
         if provider:
             self.providers[provider.lower()] += weight
 
-    def add_message(self, role: str, author: str, ts, text: str | None, model: str | None = None) -> int | None:
+    def add_message(self, role: str, author: str, ts, text: str | None, model: str | None = None,
+                    kind: str | None = None) -> int | None:
+        """`kind` says how a message of yours got there when it wasn't typed as a normal turn: "queued" (typed
+        while the AI was still working) or "answer" (your choice on a question card, not typed words)."""
         if text and role == "user":
             text = AMBIENT_RX.sub("", text)
             if text.lstrip().startswith("<heartbeat>"):
@@ -407,11 +417,13 @@ class Session:
         if not text or not text.strip():
             return None
         seq = len(self.messages)
+        mine = role == "user" and author == "human"
         self.messages.append({"seq": seq, "role": role, "author": author, "timestamp": iso(parse_ts(ts)),
-                              "model": model, "text": text})
+                              "model": model, "text": text, "kind": kind if mine else None,
+                              "pasted": pasted_chars(text) if mine else 0})
         if role == "assistant":
             self.last_assistant_seq = seq
-        if role == "user" and author == "human":
+        if mine and kind != "answer":
             self._check_correction(seq, ts, text)
         return seq
 
@@ -492,7 +504,7 @@ class Session:
         r["started_at"] = iso(times[0]) if times else None
         r["ended_at"] = iso(times[-1]) if times else None
         r["active_minutes"] = round(sum(min(b - a, IDLE_CAP) for a, b in pairwise(times)) / 60, 1)
-        r["n_human"] = sum(1 for m in self.messages if m["author"] == "human")
+        r["n_human"] = sum(1 for m in self.messages if m["author"] == "human" and m.get("kind") != "answer")
         r["n_assistant"] = sum(1 for m in self.messages if m["role"] == "assistant")
         r["n_messages"] = len(self.messages)
         r["n_tool_calls"] = len(self.tool_calls)
@@ -501,7 +513,7 @@ class Session:
         costs = [u["cost"] for u in self.usage if u["cost"]]
         r["cost_usd"] = round(sum(costs), 4) if costs else None
         if not r["title"]:
-            first = next((m["text"] for m in self.messages if m["author"] == "human"), None)
+            first = next((m["text"] for m in self.messages if m["author"] == "human" and m.get("kind") != "answer"), None)
             if first:
                 r["title"] = re.sub(r"\s+", " ", request_part(first))[:80] or None
         return {"session": r, "messages": self.messages, "tool_calls": self.tool_calls,

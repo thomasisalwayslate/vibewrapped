@@ -7,7 +7,18 @@ import json
 import re
 from pathlib import Path
 
-from ..core import Session, as_dict, iso, json_target, limit_window, one_line, parse_ts, text_of
+from ..core import (
+    AMBIENT_RX,
+    PASTED_RX,
+    Session,
+    as_dict,
+    iso,
+    json_target,
+    limit_window,
+    one_line,
+    parse_ts,
+    text_of,
+)
 from . import Ctx
 
 NAME = "claude-code"
@@ -71,6 +82,7 @@ def parse_file(ctx: Ctx, path_str: str) -> dict:
         s.row["parent_id"] = path.parent.parent.name
     pending: dict[str | None, dict] = {}
     titles: list[str] = []
+    recent: dict[str, float] = {}  # what you typed and when, so a message logged twice is kept once
     with open(path, "rb") as fh:
         for raw in fh:
             try:
@@ -83,6 +95,9 @@ def parse_file(ctx: Ctx, path_str: str) -> dict:
             t, ts = d.get("type"), d.get("timestamp")
             if t == "custom-title" and d.get("customTitle"):
                 titles.append(d["customTitle"])
+                continue
+            if t == "attachment":
+                _queued(s, d, ts, recent)
                 continue
             if t not in ("user", "assistant", "system"):
                 continue
@@ -140,6 +155,7 @@ def parse_file(ctx: Ctx, path_str: str) -> dict:
                 for b in content:
                     if isinstance(b, dict) and b.get("type") == "tool_result":
                         _tool_result(s, pending, d, b, ts)
+                _card_answers(s, d, ts)
                 continue
             text = text_of(content)
             if not text.strip() or d.get("isMeta"):
@@ -160,6 +176,8 @@ def parse_file(ctx: Ctx, path_str: str) -> dict:
             agent = (text.startswith(AGENT_PREFIXES) or origin in ("task-notification", "peer")
                      or d.get("turnOrigin") in ("host_synthetic", "sdk", "peer", "task_notification")
                      or s.row["kind"] == "subagent")
+            if not agent and _seen(recent, text, ts):
+                continue
             s.add_message("user", "agent" if agent else "human", ts, text)
     for call in pending.values():  # tool calls that never got a result (session ended)
         call.pop("_t", None)
@@ -168,6 +186,51 @@ def parse_file(ctx: Ctx, path_str: str) -> dict:
     if titles:
         s.row["title"] = titles[-1]
     return s.finish()
+
+
+def _seen(recent: dict[str, float], text: str, ts) -> bool:
+    """True when the same words were already stored within ten minutes: a message typed while the AI was working
+    is sometimes logged again as a normal turn."""
+    key, now = text.strip()[:300], parse_ts(ts) or 0.0
+    last = recent.get(key)
+    recent[key] = now
+    return last is not None and abs(now - last) <= 600
+
+
+def _queued(s: Session, d: dict, ts, recent: dict[str, float]):
+    """A message you typed while the AI was still working. Claude Code logs these as attachments, not as turns;
+    notifications from background tasks and other agents arrive the same way and are left out."""
+    a = as_dict(d.get("attachment"))
+    if a.get("type") != "queued_command" or a.get("commandMode") != "prompt" or a.get("isMeta"):
+        return
+    origin = as_dict(a.get("origin")).get("kind")
+    if s.row["kind"] == "subagent" or origin not in (None, "human"):
+        return
+    text = AMBIENT_RX.sub("", text_of(a.get("prompt"))).strip()
+    if not text or text.startswith((*AGENT_PREFIXES, *SKIP_PREFIXES, INTERRUPT_PREFIX, "<command-")):
+        return
+    if origin is None and text.startswith("<") and not PASTED_RX.match(text):
+        return  # an app event with no sender named, never typed words
+    ts = a.get("timestamp") or ts
+    s.tick(ts)
+    if not _seen(recent, text, ts):
+        s.add_message("user", "human", ts, text, kind="queued")
+
+
+def _card_answers(s: Session, d: dict, ts):
+    """What you chose on a question card. The choice is yours even when the words on the button are the AI's, so
+    it is kept as your answer, apart from what you typed."""
+    res = as_dict(d.get("toolUseResult"))
+    answers = res.get("answers")
+    if not isinstance(answers, dict) or not answers or s.row["kind"] == "subagent":
+        return
+    lines = []
+    for q, a in answers.items():
+        a = ", ".join(str(x) for x in a) if isinstance(a, list) else str(a or "").strip()
+        if a:
+            lines.append(f"Q: {str(q).strip()}\nA: {a}")
+    if lines:
+        s.add_message("user", "human", ts, "\n\n".join(lines), kind="answer")
 
 
 def _tool_result(s: Session, pending: dict, d: dict, b: dict, ts):

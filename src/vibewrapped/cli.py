@@ -64,7 +64,7 @@ from .sources import all_sources
 PERIODS = {"today": 1, "week": 7, "month": 30}
 WRAPS_A_YEAR = {"card", "wrapped"}  # with no period given, these cover the calendar year
 DEFAULT_DAYS = {"overview": 365, "card": 365, "wrapped": 365, "limits": 30, "friction": 90, "projects": 30, "profile": 180,
-                "voice": 365}
+                "voice": 365, "search": None}  # None: everything, unless a period is named
 
 
 def _common(default=None) -> argparse.ArgumentParser:
@@ -133,15 +133,17 @@ def _parser() -> argparse.ArgumentParser:
                    help="also read .txt and .md files you wrote yourself (only read, never stored)")
     p.add_argument("--examples", action="store_true",
                    help="add a few short sentences from --samples as examples (never from your prompts)")
-    p = sub.add_parser("search", parents=[common], help="full-text search")
-    p.add_argument("query", nargs="+")
-    p.add_argument("--me", action="store_true", help="only what you typed")
+    p = sub.add_parser("search", parents=[common], help="find what you or an AI said; with no words, recent conversations")
+    p.add_argument("query", nargs="*", help="words to find (leave out to list your recent conversations)")
+    p.add_argument("--me", action="store_true", help="only what you sent")
     p.add_argument("--ai", action="store_true", help="only what the AI answered")
     p.add_argument("--limit", type=int, default=15)
     p = sub.add_parser("show", parents=[common], help="read part of a conversation")
-    p.add_argument("session")
-    p.add_argument("seq", nargs="?", type=int, default=0)
-    p.add_argument("--after", type=int, default=8)
+    p.add_argument("session", help="a session id from search, or the start of one")
+    p.add_argument("seq", nargs="?", type=int, default=0, help="the message to read around (default: from the start)")
+    p.add_argument("--before", type=int, default=3, help="messages to show before it (default 3)")
+    p.add_argument("--after", type=int, default=8, help="messages to show after it (default 8)")
+    p.add_argument("--full", action="store_true", help="print every message whole, however long")
     sub.add_parser("doctor", parents=[common], help="which tools were found, and what to fix")
     sub.add_parser("sources", parents=[common], help="list detected tools")
     sub.add_parser("index", parents=[common], help="rebuild the index")
@@ -223,6 +225,17 @@ def _scope(args, con, view: str) -> insights.Scope:
         return insights.for_year(con, y, today=now, source=args.source, project=args.project)
     days = None if args.all else (args.days or PERIODS.get(period or "") or DEFAULT_DAYS.get(view, 365))
     return insights.Scope(con, days=days, source=args.source, project=args.project, today=today)
+
+
+def _known_project(args, con):
+    """Search with a project nobody has: say so and name the ones there are, instead of "no matches"."""
+    if not args.project or con.execute("SELECT 1 FROM sessions WHERE project = ? LIMIT 1", (args.project,)).fetchone():
+        return
+    names = [r[0] for r in con.execute("SELECT project FROM sessions WHERE project IS NOT NULL AND kind = 'main' "
+                                       "GROUP BY project ORDER BY max(ended_at) DESC LIMIT 12")]
+    near = [n for n in names if args.project.lower() in n.lower()] or names
+    raise SystemExit(f"No project named {args.project!r} in your history. " +
+                     (f"Did you mean: {', '.join(near)}?" if near else "No session has a project yet."))
 
 
 def _period(sc: insights.Scope) -> dict:
@@ -527,27 +540,39 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
     elif cmd == "search":
         who = "me" if args.me else "ai" if args.ai else "all"
         q = " ".join(args.query)
-        rows = insights.search(con, q, args.limit, who, args.source)
+        _known_project(args, con)
+        sc = _scope(args, con, "search")
+        narrowed = " · ".join(x for x in (
+            args.source, args.project, render.period_label(_period(sc)) if (sc.days or sc.year) else "") if x)
+        if not q.strip():  # no words: the conversations themselves, most recent first
+            rows = insights.recent(sc, args.limit)
+            _print_json(rows) if args.json else print(render.recent(st, rows, narrowed))
+            return
+        rows = insights.search(con, q, args.limit, who, scope=sc)
         if args.json:
             for r in rows:
                 r["hit"] = (r["hit"] or "").replace("\x01", "[").replace("\x02", "]")
             _print_json(rows)
         else:
-            print(render.search(st, rows, q))
+            print(render.search(st, rows, q, narrowed))
     elif cmd == "show":
-        rows = insights.session_excerpt(con, args.session, args.seq, before=3, after=args.after)
-        meta = con.execute("SELECT source, project, title, started_at, source_path FROM sessions WHERE id = ?",
-                           (args.session,)).fetchone()
+        sid = insights.find_session(con, args.session)
+        rows = insights.session_excerpt(con, sid, args.seq, before=args.before, after=args.after) if sid else []
+        meta = con.execute("SELECT id, source, project, title, started_at, source_path FROM sessions WHERE id = ?",
+                           (sid,)).fetchone()
         if args.json:
             _print_json({"session": dict(meta) if meta else None, "messages": rows})
             return
         if not meta:
-            raise SystemExit(f"No session {args.session}")
-        print(f"\n  {st.bold(meta['title'] or args.session)}  {st.dim(' · '.join(x for x in (meta['source'], meta['project'], (meta['started_at'] or '')[:10]) if x))}\n")
+            raise SystemExit(f"No session {args.session}. Copy the id from `vibewrapped search`: "
+                             "the whole id, or enough of its start to match only one.")
+        print(f"\n  {st.bold(meta['title'] or meta['id'])}  {st.dim(' · '.join(x for x in (meta['source'], meta['project'], (meta['started_at'] or '')[:10]) if x))}\n")
         for m in rows:
-            who = st.bold("you") if m["author"] == "human" else (st.dim("ai ") if m["role"] == "assistant" else st.dim("···"))
-            text = m["text"] if len(m["text"]) < 1500 else m["text"][:1500] + " …"
-            print(f"  {st.dim(str(m['seq']).rjust(4))} {who}  " + text.replace("\n", "\n            "))
+            who = render.who_label(st, m)
+            text = m["text"] if args.full or len(m["text"]) < 1500 else (
+                m["text"][:1500] + f" … [{len(m['text']) - 1500:,} more characters: --full]")
+            mark = st.accent("▸") if args.seq and m["seq"] == args.seq else " "
+            print(f" {mark}{st.dim(str(m['seq']).rjust(4))} {who}  " + text.replace("\n", "\n            "))
         print(st.dim(f"\n  full transcript: {meta['source_path']}\n"))
     elif cmd == "sql":
         cur = con.execute(args.query)

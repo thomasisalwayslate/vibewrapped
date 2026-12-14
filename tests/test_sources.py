@@ -42,6 +42,37 @@ def claude_fixture(home: Path):
         {"type": "custom-title", "customTitle": "Login page"},
     ]
     write_jsonl(home / ".claude" / "projects" / "-x-atlas" / "c1.jsonl", rows)
+    # What Claude Code logs outside normal turns: messages typed while it works, and question-card answers.
+    t = "2026-12-01T11:00:{:02d}.000Z"
+
+    def queued(sec, prompt, mode="prompt", origin="human", **more):
+        att = {"type": "queued_command", "prompt": prompt, "commandMode": mode, "timestamp": t.format(sec), **more}
+        if origin:
+            att["origin"] = {"kind": origin}
+        return {"type": "attachment", "timestamp": t.format(sec), "cwd": cwd, "attachment": att}
+
+    card = {"questions": [{"question": "Which palette?", "header": "Palette", "multiSelect": False,
+                           "options": [{"label": "Calm", "description": "soft"}, {"label": "Loud", "description": "bright"}]}],
+            "answers": {"Which palette?": "Calm", "Which logo?": "the ring, but more organic"}}
+    write_jsonl(home / ".claude" / "projects" / "-x-atlas" / "c2.jsonl", [
+        {"type": "user", "timestamp": t.format(0), "cwd": cwd, "message": {"role": "user", "content": "design the landing page"}},
+        {"type": "assistant", "timestamp": t.format(2), "cwd": cwd, "message": {
+            "id": "msg_2", "model": "claude-opus-5-5", "content": [
+                {"type": "text", "text": "Two questions first."},
+                {"type": "tool_use", "id": "tu2", "name": "AskUserQuestion", "input": {"questions": card["questions"]}}]}},
+        queued(4, "go ahead with the launcher idea"),
+        queued(5, "<task-notification>agent finished</task-notification>", mode="task-notification", origin="task-notification"),
+        queued(6, "<ci-monitor-event>checks passed</ci-monitor-event>", origin=None),
+        queued(7, "another session says hello", origin="peer"),
+        queued(8, [{"type": "text", "text": "leave the 202 number out"}, {"type": "image", "source": {}}], humanTurn=True),
+        {"type": "user", "timestamp": t.format(9), "cwd": cwd, "message": {"role": "user", "content": "leave the 202 number out"}},
+        {"type": "user", "timestamp": t.format(12), "cwd": cwd, "toolUseResult": card, "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "tu2",
+             "content": 'Your questions have been answered: "Which palette?"="Calm". You can now continue.'}]}},
+        {"type": "user", "timestamp": t.format(20), "cwd": cwd, "message": {"role": "user", "content": (
+            "use this as the brief <pasted_content name=\"gpt.txt\">" + "The pitch is teach every AI. " * 40 + "</pasted_content>")}},
+        {"type": "user", "timestamp": t.format(30), "cwd": cwd, "message": {"role": "user", "content": "x" * 30_000 + " needle-at-the-end"}},
+    ])
     write_jsonl(home / ".claude" / "history.jsonl", [
         {"sessionId": "c1", "display": "add a login page", "timestamp": 1764583200000, "project": cwd},
         {"sessionId": "old", "display": "an old prompt", "timestamp": 1764000000000, "project": cwd},
@@ -294,6 +325,24 @@ class Sources(unittest.TestCase):
         self.assertEqual(self.one("SELECT count(*) FROM sessions WHERE id IN ('c1', 'old')")[0], 2)
         self.assertEqual(self.one("SELECT client FROM sessions WHERE id = 'old'")[0], "history-only")
 
+    def test_claude_outside_turns(self):
+        rows = self.con.execute("SELECT author, kind, pasted, text FROM messages WHERE session_id = 'c2' ORDER BY seq").fetchall()
+        mine = [(r["kind"], r["text"]) for r in rows if r["author"] == "human"]
+        # typed while the AI was working: kept, once, and never the notifications that arrive the same way
+        self.assertEqual([t for k, t in mine if k == "queued"], ["go ahead with the launcher idea", "leave the 202 number out"])
+        self.assertFalse([r for r in rows if "task-notification" in r["text"] or "ci-monitor" in r["text"] or "hello" in r["text"]])
+        # a question-card answer is the person's choice: searchable, but not typed words and not pushback
+        answer = [t for k, t in mine if k == "answer"]
+        self.assertEqual(answer, ["Q: Which palette?\nA: Calm\n\nQ: Which logo?\nA: the ring, but more organic"])
+        self.assertEqual(self.one("SELECT n_human FROM sessions WHERE id = 'c2'")[0], len(mine) - 1)
+        pasted = [r for r in rows if "pasted_content" in r["text"]][0]
+        self.assertGreater(pasted["pasted"], 1000)
+        self.assertEqual(sum(r["pasted"] for r in rows if r["kind"] == "queued"), 0)
+        long = [r for r in rows if r["text"].startswith("xxx")][0]  # long messages are kept whole
+        self.assertTrue(long["text"].endswith("needle-at-the-end"))
+        hit = self.con.execute("SELECT count(*) FROM messages_fts WHERE messages_fts MATCH '\"needle-at-the-end\"'").fetchone()[0]
+        self.assertEqual(hit, 1)
+
     def test_codex(self):
         s = self.one("SELECT * FROM sessions WHERE source = 'codex'")
         self.assertEqual((s["project"], s["model"], s["kind"]), ("garden", "gpt-6.1", "main"))  # project from git root
@@ -350,6 +399,47 @@ class Sources(unittest.TestCase):
     def test_search_index(self):
         rows = self.con.execute("SELECT rowid FROM messages_fts WHERE messages_fts MATCH 'mutex'").fetchall()
         self.assertTrue(rows)
+
+    def test_search_filters_and_sources(self):
+        from datetime import date
+
+        from vibewrapped import insights
+
+        def find(q, **kw):
+            return insights.search(self.con, q, 20, "all", scope=insights.Scope(self.con, today=date(2026, 12, 5), **kw))
+
+        self.assertEqual({r["project"] for r in find("page", days=None)}, {"atlas"})
+        self.assertFalse(find("page", days=None, project="garden"))  # a project filter filters
+        self.assertFalse(find("page", days=None, source="codex"))
+        self.assertTrue(find("page", days=10))
+        self.assertFalse(find("page", days=2))  # ...and so does a period: atlas was 1 December
+        self.assertEqual([r["kind"] for r in find("launcher", days=None)], ["queued"])
+        # words that were pasted are found, and marked as not the person's own
+        self.assertEqual([r["in_pasted"] for r in find("pitch", days=None)], [True])
+        self.assertEqual([r["in_pasted"] for r in find("brief", days=None)], [False])
+        self.assertEqual([r["kind"] for r in find("organic", days=None)], ["answer"])
+
+        newest = insights.recent(insights.Scope(self.con, days=None, today=date(2026, 12, 5)), 3)
+        self.assertEqual(len(newest), 3)
+        self.assertEqual(newest, sorted(newest, key=lambda r: r["ended_at"], reverse=True))
+        only = insights.recent(insights.Scope(self.con, days=None, project="atlas", today=date(2026, 12, 5)))
+        self.assertLessEqual({"c1", "c2"}, {r["session_id"] for r in only})
+        self.assertEqual({r["project"] for r in only}, {"atlas"})
+        self.assertEqual(insights.find_session(self.con, "11111111-2222"), "11111111-2222-3333-4444-555555555555")
+        self.assertIsNone(insights.find_session(self.con, "c"))  # too short, and not just one
+
+    def test_friction_points_at_its_messages(self):
+        from datetime import date
+
+        from vibewrapped import insights
+
+        fr = insights.friction(insights.Scope(self.con, days=None, today=date(2026, 12, 5)))
+        quotes = [q for t in fr["themes"] for q in t["quotes"]]
+        self.assertTrue(quotes)
+        for q in quotes:  # every example can be read where it was said
+            got = self.one("SELECT text FROM messages WHERE session_id = ? AND seq = ?", q["session_id"], q["seq"])
+            self.assertIn(q["text"].rstrip("…")[:40], " ".join(got[0].split()))
+        self.assertNotIn("rule_candidates", fr)
 
 
 if __name__ == "__main__":

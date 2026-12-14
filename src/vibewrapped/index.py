@@ -21,7 +21,7 @@ from .config import Config, data_dir, keep_private
 from .core import iso
 from .sources import Ctx, all_sources
 
-SCHEMA_VERSION = "3"  # 3: pushback patterns changed, so an older index is rebuilt
+SCHEMA_VERSION = "4"  # 4: messages keep their whole text, how they arrived and how much is pasted; an older index is rebuilt
 
 SCHEMA = """
 CREATE TABLE sessions (
@@ -58,7 +58,10 @@ CREATE TABLE messages (
   author TEXT NOT NULL,            -- human (you typed it) | model | agent (another agent or app wrote it)
   timestamp TEXT,
   model TEXT,
-  text TEXT NOT NULL
+  text TEXT NOT NULL,
+  kind TEXT,                       -- yours only: NULL (a normal turn) | queued (typed while the AI was working)
+                                   -- | answer (your choice on a question card: not typed words)
+  pasted INTEGER NOT NULL DEFAULT 0  -- characters of pasted material in a message of yours (0 = all typed)
 );
 CREATE TABLE tool_calls (
   id INTEGER PRIMARY KEY,
@@ -160,8 +163,10 @@ def insert(con: sqlite3.Connection, result: dict, totals: Counter):
     con.execute(f"INSERT INTO sessions ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})", [r[c] for c in cols])
     ids = {}
     for m in result["messages"]:
-        cur = con.execute("INSERT INTO messages (session_id, seq, role, author, timestamp, model, text) VALUES (?,?,?,?,?,?,?)",
-                          (r["id"], m["seq"], m["role"], m["author"], m["timestamp"], m.get("model"), m["text"]))
+        cur = con.execute("INSERT INTO messages (session_id, seq, role, author, timestamp, model, text, kind, pasted)"
+                          " VALUES (?,?,?,?,?,?,?,?,?)",
+                          (r["id"], m["seq"], m["role"], m["author"], m["timestamp"], m.get("model"), m["text"],
+                           m.get("kind") if m["author"] == "human" else None, m.get("pasted") or 0))
         ids[m["seq"]] = cur.lastrowid
     con.executemany(
         "INSERT INTO tool_calls (session_id, timestamp, tool, command, command_head, target, status, denial_kind,"

@@ -526,25 +526,54 @@ def friction(st: Style, d: dict, period: dict) -> str:
         pairs.append(("Failing most", " · ".join(f"{c['command']} {c['rate']:.0%} of {c['runs']}"
                                                   for c in d["failing_commands"][:3])))
     out += rows(st, pairs)
-    if d["rule_candidates"]:
-        out += ["", f"  {st.accent('✦')} Recurring: {', '.join(d['rule_candidates'])}. Ask your agent to "
-                + st.bold("“turn my vibewrapped friction into rules”") + "."]
-    out += hint(st, "Next: vibewrapped human, to turn what is true into lines every agent reads.")
+    said = sorted((q for t in d["themes"][:6] for q in t.get("quotes", [])[:1] if q.get("seq") is not None),
+                  key=lambda q: q["timestamp"] or "", reverse=True)[:4]
+    if said:
+        out += section(st, "Read them where they were said")
+        for q in said:
+            where = " · ".join(x for x in ((q["timestamp"] or "")[:10], q["theme"], q["source"], q["project"]) if x)
+            out += [f"    {st.dim(where)}", "    " + st.dim(typed(f"vibewrapped show {q['session_id']} {q['seq']}"))]
+    out += hint(st, "These are counts of words, not conclusions. Read a few in context before you make a rule of one.")
     return done(out)
 
 
-def search(st: Style, rows_: list[dict], query: str) -> str:
-    out = header(st, "search", query)
+def who_label(st: Style, r: dict) -> str:
+    """Who said it, and how it got there when that changes what it means."""
+    if r["author"] != "human":
+        return st.dim("ai ") if r.get("role", "assistant") == "assistant" or r["author"] == "model" else st.dim("···")
+    extra = ("pasted" if r.get("in_pasted") else {"answer": "card answer", "queued": "typed while the AI worked"}
+             .get(r.get("kind") or "", ""))
+    return st.bold("you") + (st.dim(f" ({extra})") if extra else "")
+
+
+def search(st: Style, rows_: list[dict], query: str, narrowed: str = "") -> str:
+    out = header(st, "search", " · ".join(x for x in (query, narrowed) if x))
     if not rows_:
-        return done(out + ["  " + st.dim("No matches. Try fewer words, or one that you remember exactly.")])
+        tip = ("No matches here. The same search without the period or project may find it." if narrowed else
+               "No matches. Try fewer words, or one that you remember exactly.")
+        return done(out + ["  " + st.dim(tip)])
     for r in rows_:
-        who = st.bold("you") if r["author"] == "human" else st.dim("ai ")
+        who = who_label(st, r)
         meta = " · ".join(x for x in (r["source"], r["project"], (r["title"] or "")[:50]) if x)
         snip = " ".join((r["hit"] or "").split())
         snip = snip.replace("\x01", st.mark("[")).replace("\x02", "\x1b[0m" if st.color else "]")
         out += [f"  {st.dim((r['timestamp'] or '')[:10])}  {who}  {st.dim(meta)}", f"      {snip}",
                 st.dim(typed(f"      vibewrapped show {r['session_id']} {r['seq']}")), ""]
     return done(out[:-1])
+
+
+def recent(st: Style, rows_: list[dict], narrowed: str = "") -> str:
+    out = header(st, "recent conversations", narrowed)
+    if not rows_:
+        return done(out + ["  " + st.dim("No conversations here. Try a longer period, or another project.")])
+    for r in rows_:
+        meta = " · ".join(x for x in (r["source"], r["project"], f"{r['n_human']} from you") if x)
+        title = " ".join((r["title"] or "(no title)").split())
+        out += [f"  {st.dim(local_time(r['ended_at'], '%Y-%m-%d %H:%M'))}  {cut(title, max(20, width() - 22))}",
+                f"      {st.dim(meta)}", st.dim(typed(f"      vibewrapped show {r['session_id']}")), ""]
+    out = out[:-1]
+    out += hint(st, "Next: vibewrapped search WORDS, or vibewrapped show SESSION to read one from the start.")
+    return done(out)
 
 
 def profile(st: Style, sig: dict, rules: list[dict], changes: dict | None = None) -> str:

@@ -4,6 +4,7 @@ from collections import Counter
 from pathlib import Path
 
 from vibewrapped.core import (
+    MAX_TEXT,
     Projects,
     Session,
     command_head,
@@ -83,7 +84,7 @@ class Helpers(unittest.TestCase):
     def test_text(self):
         self.assertEqual(one_line("cat <<EOF\nline\nEOF"), "cat <<EOF ⏎ line ⏎ EOF")
         s = Session("s", "x", "p", Projects(Path("/home/x")))
-        s.add_message("user", "human", None, "a" * 25_000)
+        s.add_message("user", "human", None, "a" * (MAX_TEXT + 5_000))
         s.add_message("user", "human", None, "see data:image/png;base64," + "A" * 400)
         self.assertTrue(s.messages[0]["text"].endswith("…[truncated 5,000 chars]"))
         self.assertEqual(s.messages[1]["text"], "see [base64 data removed]")
