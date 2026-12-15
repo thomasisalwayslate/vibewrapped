@@ -6,6 +6,20 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+### Changed
+
+- Wrapped is redrawn in vibewrapped's own colours, the same as the app and the website: black, blue for what
+  you read and orange for the moments that needed you. The slides carry the website's wordmark, and the
+  terminal cards use the terminal's blue.
+- Wrapped tells only what happened, in up to eight slides: a ring of every day you showed up, coloured by
+  the tool that led it; your hours; your tools, with the days you went to another tool and back; the limits
+  you hit (only if you hit one); how your prompts changed month by month; the shortest prompt that started
+  your longest run of tool calls (only if one did); your archetype; and a tighter share card with the ring,
+  three numbers and one thing that happened.
+- Archetypes are earned by one measured rule each and carry a plain ASCII mark: The Boomerang `<`, The
+  Conductor `|||`, The Night Shift `)`, The Early Bird `^`, The One-Worder `>_`, The Novelist `==`, The
+  Marathoner `~`, The Back-seat Driver `!`, or The All-Rounder `+` when no habit stands out.
+
 ### Fixed
 
 - Prompts are counted once. A Codex history migration that wrote old messages out again in one go, and

@@ -10,25 +10,28 @@ import base64
 import html
 import http.server
 import json
+import math
 import shutil
 import subprocess
 import tempfile
 import threading
 from collections import Counter
 from contextlib import contextmanager
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import SITE, brand, typed
-from .cards import FOR_FUN, archetype, signature_move
+from .cards import FOR_FUN, persona, signature_move
 from .render import dur, num
 
 W, H = 540, 960  # design units; files are drawn at 2x (1080×1920, the story format)
 PAD = 44
-# vibewrapped's look, the same as the terminal and the website: plain black with four soft colours.
-# Every text pairing passes WCAG AA on both grounds.
+# vibewrapped's look, the same as the terminal and the website: black, blue for what you read, from navy to sky,
+# and orange for the moments that needed you (a limit, the one small prompt). Every text pairing passes WCAG AA.
 INK, INK2, FOG, MUTED, LINE = "#000000", "#141414", "#F2F2F2", "#A3A3A3", "#2E2E2E"
-SAGE, MIST, LILAC, APRICOT = brand.HEX
+NAVY, DEEP, BLUE, SKY, STEEL, ORANGE = brand.NAVY, brand.DEEP, brand.BLUE, brand.SKY, brand.STEEL, brand.ACCENT
+ORANGE_DIM = "#7A2E1C"  # orange's quieter bars
+TOOL_COLORS = [BLUE, SKY, STEEL, DEEP, NAVY]  # by share of hours, most first
 SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
 TOOL_NAMES = {"claude-code": "Claude Code", "codex": "Codex", "opencode": "OpenCode", "ollama": "Ollama",
@@ -124,7 +127,8 @@ def collect(d: dict, lim: dict, fr: dict, sig: dict) -> dict:
     """Everything the slides show, already reduced to shareable facts (no project names, no prompt text)."""
     p = d["period"]
     end = date.fromisoformat(p["end"])
-    title, facts = archetype(d, sig)
+    who = persona(d, sig)
+    m = sig.get("moments") or {}
     bars, unit = buckets(d)
     best = max(bars, key=lambda b: b[1]) if bars else ("", 0)
     ok = bool(sig.get("enough_data"))
@@ -135,8 +139,11 @@ def collect(d: dict, lim: dict, fr: dict, sig: dict) -> dict:
         "active_days": d["active_days"], "longest_streak": d["longest_streak"],
         "busiest_day": d["busiest_day"], "longest_session_minutes": (d["longest_session"] or {}).get("minutes"),
         "chart": {"unit": unit, "bars": bars, "best": {"label": _bucket_name(best[0], unit, d), "hours": best[1]}},
-        "tools": [{"source": s["source"], "name": TOOL_NAMES.get(s["source"], s["source"]), "share": s["share"]}
-                  for s in d["sources"]],
+        "tools": [{"source": s["source"], "name": TOOL_NAMES.get(s["source"], s["source"]), "share": s["share"],
+                   "color": TOOL_COLORS[min(i, len(TOOL_COLORS) - 1)]} for i, s in enumerate(d["sources"])],
+        "ring": _ring_days(d, m.get("days") or {}),
+        "moments": {"round_trip_days": m.get("round_trip_days", 0), "short_prompt_run": m.get("short_prompt_run"),
+                    "words_trend": _trend(m.get("words_by_month") or [])},
         "top_model": d["models"][0]["model"] if d["models"] else None,
         "models": [{"model": m["model"], "share": m["calls"] / total_calls} for m in d["models"][:3]]
         if (total_calls := sum(m["calls"] for m in d["models"])) else [],
@@ -157,12 +164,42 @@ def collect(d: dict, lim: dict, fr: dict, sig: dict) -> dict:
             # in `vibewrapped friction` and off anything made to be shared.
             "interrupts": fr["interrupts"],
         },
-        "archetype": {"note": FOR_FUN, "title": title, "facts": facts,
+        "archetype": {"note": FOR_FUN, "title": who["title"], "facts": who["facts"], "mark": who["mark"],
+                      "line": who["line"],
                       "signature_move": (signature_move(sig) or (None,))[0],
                       "signature_fact": (signature_move(sig) or (None, None))[1],
                       "nemesis": f"the {nemesis['window']} limit" if nemesis else None,
                       "stats": _stats(d, sig) if ok else []},
     }
+
+
+def _ring_days(d: dict, leads: dict) -> list[tuple[str, float, str | None]]:
+    """Each day the ring shows: its date, hours, and the colour of the tool that led it. A calendar year is the
+    whole year (days still to come stay faint); a long period is its last 365 days; a short one gets no ring."""
+    p = d["period"]
+    end = date.fromisoformat(p["end"])
+    if p.get("year"):
+        first, last = date(p["year"], 1, 1), date(p["year"], 12, 31)
+    elif p["days"] is None or p["days"] >= 60:
+        first, last = end - timedelta(days=min(p["days"] or 365, 365) - 1), end
+    else:
+        return []
+    color = {s["source"]: TOOL_COLORS[min(i, len(TOOL_COLORS) - 1)] for i, s in enumerate(d["sources"])}
+    out = []
+    for k in range((last - first).days + 1):
+        day = (first + timedelta(k)).isoformat()
+        lead = leads.get(day)
+        out.append((day, d["daily_hours"].get(day, 0.0), color.get(lead, BLUE) if lead else None))
+    return out
+
+
+def _trend(months: list[dict]) -> list[dict]:
+    """Typical words a prompt, month by month, when it changed enough to tell: the last month at least half
+    again the first, or two thirds of it at most. At least three months."""
+    if len(months) < 3:
+        return []
+    a, b = months[0]["median"], months[-1]["median"]
+    return [{"month": r["month"], "median": r["median"]} for r in months] if a and (b / a >= 1.5 or b / a <= 2 / 3) else []
 
 
 def _stats(d: dict, sig: dict) -> list[tuple[str, float, str]]:
@@ -210,14 +247,17 @@ def fit_size(text: str, start: float, width: float, weight: int = 800, ls_per_px
 
 
 class Slide:
-    def __init__(self, accent: str, n: int, total: int, title: str):
+    def __init__(self, accent: str, n: int, total: int, title: str, bg: str | None = None, fg: str | None = None,
+                 wordmark: bool = True):
         # Slides alternate between black and near-black, so the video's transitions show; tiles take the other one.
         self.bg, self.tile = (INK, INK2) if n % 2 else (INK2, INK)
-        self.fg, self.accent, self.title = FOG, accent, title
+        self.bg = bg or self.bg
+        self.fg, self.accent, self.title = fg or FOG, accent, title
         self.parts: list[str] = []
         self.y = 0.0
-        with self.anim("base"):
-            self.parts += ['<g shape-rendering="crispEdges">', *brand.rects("vibewrapped", PAD, 64, 2.9, 5), "</g>"]
+        if wordmark:
+            with self.anim("base"):
+                _wordmark(self, chevron=self.fg if bg else None)
 
     @contextmanager
     def anim(self, kind: str, each: bool = False):
@@ -301,35 +341,71 @@ def _pct(x: float | None) -> str:
 
 # --- the slides --------------------------------------------------------------------------------------------------
 
+NUMBER_WORDS = {1: "One word", 2: "Two words", 3: "Three words", 4: "Four words", 5: "Five words"}
+
+
+def _wordmark(s: Slide, ink: str | None = None, chevron: str | None = None):
+    """The website's mark: the name, bold, and a blue chevron."""
+    s.parts.append(f'<text x="{PAD}" y="84" font-family="{SANS}" font-size="21" font-weight="700" '
+                   f'letter-spacing="-0.8" fill="{ink or s.fg}">vibewrapped<tspan dx="5" font-weight="500" '
+                   f'fill="{chevron or BLUE}">›</tspan></text>')
+
+
+def _ring(s: Slide, cx: float, cy: float, r0: float, depth: float, ring: list, sw: float = 1.6):
+    """Every day of the period as a tick around a circle, clockwise from the top: long where you spent more
+    time, coloured by the tool you prompted most that day, a short grey stub where you didn't show up."""
+    n = len(ring)
+    top = max((d[1] for d in ring), default=0) or 1
+    months: dict[str, list[str]] = {}
+    for i, (day, hours, tool) in enumerate(ring):
+        a = -math.pi / 2 + i / n * 2 * math.pi
+        on = tool is not None or hours > 0
+        ln = 6 + (depth - 6) * math.sqrt(hours / top) if on else 3.5
+        c, o = (tool or BLUE, 1.0) if on else (LINE, 1.0 if day <= ring[-1][0] else 0.5)
+        x1, y1 = cx + r0 * math.cos(a), cy + r0 * math.sin(a)
+        x2, y2 = cx + (r0 + ln) * math.cos(a), cy + (r0 + ln) * math.sin(a)
+        months.setdefault(day[:7], []).append(
+            f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{c}" stroke-width="{sw}" '
+            f'stroke-linecap="round"' + (f' opacity="{o}"' if o != 1 else "") + "/>")
+    with s.anim("pop", each=True):  # a month at a time, clockwise
+        for lines in months.values():
+            s.parts += ["<g>", *lines, "</g>"]
+
+
 def intro(x: dict, n: int, total: int) -> Slide:
     p = x["period"]
-    s = Slide(APRICOT, n, total, f"Your {p['tag']} in AI")
+    s = Slide(BLUE, n, total, f"Your {p['tag']} in AI")
     with s.anim("type"):
-        s.text(PAD, 300, f"$ vibewrapped wrapped --{_flag(p['days'], p.get('year'))}", 17, fg=SAGE, mono=True)
-    size = fit_size(p["big"], 184, W - 2 * PAD)
-    if p.get("year"):  # the year in review is an occasion: a soft halo rises behind the year
-        cx = PAD + min(_w(p["big"], size, 800, ls=-size * 0.035), W - 2 * PAD) / 2
-        with s.anim("glow"):
-            s.parts.append(
-                f'<defs><radialGradient id="halo"><stop offset="0" stop-color="{APRICOT}" stop-opacity="0.34"/>'
-                f'<stop offset="0.5" stop-color="{APRICOT}" stop-opacity="0.12"/>'
-                f'<stop offset="1" stop-color="{APRICOT}" stop-opacity="0"/></radialGradient></defs>'
-                f'<ellipse cx="{cx:.1f}" cy="{310 + size * 0.45:.1f}" rx="{size * 1.75:.1f}" ry="{size * 1.15:.1f}" '
-                'fill="url(#halo)"/>')
-    with s.anim("reveal"):
-        s.text(PAD - 4, 310 + size * 0.82, p["big"], size, 800, fg=APRICOT, ls=-size * 0.035)
-    y = 330 + size * 0.82
-    for i, line in enumerate([f"Your {p['tag']}", "in AI,", "wrapped."]):
+        s.text(PAD, 140, f"$ vibewrapped wrapped --{_flag(p['days'], p.get('year'))}", 16, fg=BLUE, mono=True)
+    if x["ring"]:
+        cx, cy, r0 = W / 2, 372, 116
+        _ring(s, cx, cy, r0, 74, x["ring"])
+        size = fit_size(p["big"], 84, r0 * 1.6)
         with s.anim("reveal"):
-            s.text(PAD, y + 50 + i * 54, line, 52, 800, ls=-1.5)
-    by = 660
-    bw = (W - 2 * PAD - 20) / 3
-    with s.anim("pop", each=True):
-        s.rect(PAD, by, bw, 120, SAGE, r=16)
-        s.path(_pill_top(PAD + bw + 10, by, bw, 120), APRICOT)
-        s.path(_round_tr(PAD + 2 * (bw + 10), by, bw, 120), MIST)
-    s.text(PAD, 850, f"≈{_hours(x['hours'])} hours. {num(x['sessions'])} sessions.", 21)
-    s.text(PAD, 880, p["range"], 15, fg=LILAC, mono=True)
+            s.text(cx, cy + size * 0.35, p["big"], size, 800, anchor="middle", ls=-size * 0.04)
+        days = f"{num(x['active_days'])} day" + ("s" if x["active_days"] != 1 else "")
+        with s.anim("reveal"):
+            s.text(PAD - 3, 662, days, 64, 800, fg=BLUE, ls=-2.4)
+        with s.anim("reveal"):
+            s.text(PAD - 3, 724, "with AI.", 64, 800, ls=-2.4)
+        lx = PAD
+        for t in x["tools"][:4]:
+            label = t["name"]
+            if lx + 22 + _w(label, 15, 500) > W - PAD:
+                break
+            s.parts.append(f'<circle cx="{lx + 5}" cy="{775}" r="5" fill="{t["color"]}"/>')
+            s.text(lx + 16, 780, label, 15, 500, fg=FOG)
+            lx += 16 + _w(label, 15, 500) + 20
+    else:
+        size = fit_size(p["big"], 184, W - 2 * PAD)
+        with s.anim("reveal"):
+            s.text(PAD - 4, 310 + size * 0.82, p["big"], size, 800, fg=BLUE, ls=-size * 0.035)
+        y = 330 + size * 0.82
+        for i, line in enumerate([f"Your {p['tag']}", "in AI,", "wrapped."]):
+            with s.anim("reveal"):
+                s.text(PAD, y + 50 + i * 54, line, 52, 800, ls=-1.5)
+    s.text(PAD, 850, f"{num(x['prompts'])} prompts · ≈{_hours(x['hours'])} hours (estimated)", 15, fg=FOG, mono=True)
+    s.text(PAD, 880, p["range"], 14, fg=MUTED, mono=True)
     return s
 
 
@@ -339,27 +415,14 @@ def _flag(days: int | None, year: int | None = None) -> str:
     return {1: "today", 7: "week", 30: "month", None: "all"}.get(days, f"days {days}")
 
 
-def _pill_top(x, y, w, h) -> str:
-    r = min(w / 2, 60)
-    return (f"M{x},{y + h - 16} L{x},{y + r} A{r},{r} 0 0 1 {x + r},{y} L{x + w - r},{y} "
-            f"A{r},{r} 0 0 1 {x + w},{y + r} L{x + w},{y + h - 16} Q{x + w},{y + h} {x + w - 16},{y + h} "
-            f"L{x + 16},{y + h} Q{x},{y + h} {x},{y + h - 16} Z")
-
-
-def _round_tr(x, y, w, h) -> str:
-    return (f"M{x},{y + 16} Q{x},{y} {x + 16},{y} L{x + w - 60},{y} A60,60 0 0 1 {x + w},{y + 60} "
-            f"L{x + w},{y + h - 16} Q{x + w},{y + h} {x + w - 16},{y + h} L{x + 16},{y + h} "
-            f"Q{x},{y + h} {x},{y + h - 16} Z")
-
-
 def time_slide(x: dict, n: int, total: int) -> Slide:
     p, c = x["period"], x["chart"]
-    s = Slide(SAGE, n, total, "Hours with AI")
+    s = Slide(BLUE, n, total, "Hours with AI")
     s.text(PAD, 170, "You spent about", 28, 500, fg=MUTED)
     big = _hours(x["hours"])
     size = fit_size(big, 180, W - 2 * PAD)
     with s.anim("count"):
-        s.text(PAD - 6, 170 + size * 0.86, big, size, 800, fg=SAGE, ls=-size * 0.04)
+        s.text(PAD - 6, 170 + size * 0.86, big, size, 800, fg=BLUE, ls=-size * 0.04)
     y = 190 + size * 0.86
     unit = "hour" if x["hours"] == 1 else "hours"
     with s.anim("reveal"):
@@ -368,7 +431,7 @@ def time_slide(x: dict, n: int, total: int) -> Slide:
         s.text(PAD, y + 90, f"{p['phrase']}.", 42, 800, ls=-1)
     s.text(PAD, y + 128, "Estimated from the gaps between your prompts.", 13, fg=MUTED, mono=True)
     cy = 560
-    _bars(s, PAD, cy, W - 2 * PAD, 200, [v for _, v in c["bars"]], "#5E7A59", hi=SAGE)
+    _bars(s, PAD, cy, W - 2 * PAD, 200, [v for _, v in c["bars"]], NAVY, hi=BLUE)
     _ticks(s, PAD, cy + 222, W - 2 * PAD, [lab for lab, _ in c["bars"]], MUTED)
     if c["best"]["hours"]:
         s.text(PAD, cy + 252, f"Biggest {c['unit']}: {c['best']['label']}, ≈{_hours(c['best']['hours'])} h.", 14,
@@ -386,36 +449,38 @@ def time_slide(x: dict, n: int, total: int) -> Slide:
         tx = PAD + i * (tw + 12)
         with s.anim("pop"):
             s.rect(tx, 846, tw, 72, s.tile, r=16)
-            s.text(tx + 20, 872, k, 12, fg=SAGE, mono=True, ls=0.5)
+            s.text(tx + 20, 872, k, 12, fg=BLUE, mono=True, ls=0.5)
             s.text(tx + 20, 904, v, 24, 800, fg=FOG)
     return s
 
 
 def tools_slide(x: dict, n: int, total: int) -> Slide:
     tools = x["tools"][:4]
-    s = Slide(MIST, n, total, "Your tools")
+    s = Slide(SKY, n, total, "Your tools")
     top = tools[0]
     s.text(PAD, 170, "Your ride-or-die", 28, 500, fg=MUTED)
     words = top["name"].split()
     size = fit_size(max(words, key=len), 84, W - 2 * PAD)
     for i, word in enumerate(words):
         with s.anim("reveal"):
-            s.text(PAD - 3, 180 + size * 0.85 + i * size * 0.95, word, size, 800, fg=MIST, ls=-size * 0.035)
+            s.text(PAD - 3, 180 + size * 0.85 + i * size * 0.95, word, size, 800, fg=SKY, ls=-size * 0.035)
     y = 190 + size * 0.85 + (len(words) - 1) * size * 0.95
     sentence = f"{_pct(top['share'])} of your hours ran here."
     if len(tools) > 1:
         sentence += f" {tools[1]['name']} came second."
-    if x["local_share"] >= 0.001:
+    trips = x["moments"]["round_trip_days"]
+    if len(tools) > 1 and trips >= 5:
+        sentence += f" On {trips} days you went to another tool and back within ten minutes."
+    elif x["local_share"] >= 0.001:
         sentence += f" {_pct(x['local_share'])} of your tokens stayed on local models."
-    y = s.para(PAD, y + 22, sentence, 21, W - 2 * PAD, lh=1.4)
+    y = s.para(PAD, y + 22, sentence, 21, W - 2 * PAD, lh=1.4, max_lines=4)
     by = max(y + 34, 470)
-    shades = [MIST, "#7F9BAE", "#647F92", "#4C6476"]
     for i, t in enumerate(tools):
         s.text(PAD, by + i * 58, t["source"], 16, mono=True)
         s.text(W - PAD, by + i * 58, _pct(t["share"]), 16, 700, mono=True, anchor="end")
         s.rect(PAD, by + i * 58 + 10, W - 2 * PAD, 20, FOG, r=10, opacity=0.08)
         with s.anim("grow-x"):
-            s.rect(PAD, by + i * 58 + 10, (W - 2 * PAD) * t["share"] / tools[0]["share"], 20, shades[i], r=10)
+            s.rect(PAD, by + i * 58 + 10, (W - 2 * PAD) * t["share"] / tools[0]["share"], 20, t["color"], r=10)
     my = by + len(tools) * 58 + 30
     if x["models"] and my < 690:
         s.text(PAD, my, "TOP MODELS · SHARE OF CALLS", 12, fg=MUTED, mono=True, ls=0.5)
@@ -429,61 +494,45 @@ def tools_slide(x: dict, n: int, total: int) -> Slide:
     fact = x["fun_fact"] or f"{num(x['prompts'])} prompts and {num(x['words_typed'])} words typed."
     with s.anim("pop"):
         s.rect(PAD, cy, W - 2 * PAD, 150, s.tile, r=20)
-        s.para(PAD + 24, cy + 14, label, 12, W - 2 * PAD - 48, fg=MIST, mono=True, max_lines=2)
+        s.para(PAD + 24, cy + 14, label, 12, W - 2 * PAD - 48, fg=SKY, mono=True, max_lines=2)
         s.para(PAD + 24, cy + 58, fact, 22, W - 2 * PAD - 48, 800, fg=FOG, lh=1.25, max_lines=3)
     return s
 
 
 def limits_slide(x: dict, n: int, total: int) -> Slide:
-    lim, p = x["limits"], x["period"]
-    s = Slide(APRICOT, n, total, "Usage limits")
+    lim = x["limits"]
+    s = Slide(ORANGE, n, total, "Usage limits")
     hits = lim["hits"]
-    s.text(PAD, 170, "You hit the wall" if hits else "Walls hit", 28, 500, fg=MUTED)
-    big = f"{hits}×"
+    s.text(PAD, 170, "You hit the wall", 28, 500, fg=MUTED)
     with s.anim("count"):
-        s.text(PAD - 6, 170 + 160, big, 180, 800, fg=APRICOT, ls=-7)
-    if hits:
-        back = lim["median_minutes_until_next_prompt"]  # the gap to the next prompt: it may hold a night's sleep, so it is not "waiting"
-        tail = f"Typically back after {dur(back)}." if back else "And kept going."
-        y = s.para(PAD, 350, tail, 40, W - 2 * PAD, 800, lh=1.05, ls=-1, max_lines=2)
-        per_window = Counter()
-        for h in lim["by_window"]:
-            per_window[h["window"]] += h["count"]
-        cells = [(f"{c}×", f"{w} limit") for w, c in per_window.most_common(3)]
-    else:
-        y = s.para(PAD, 350, f"No usage limits {p['phrase']}. Smooth sailing.", 36, W - 2 * PAD, 800, lh=1.1,
-                   ls=-1, max_lines=2)
-        cells = [(f"{w['peak']:.0f}%", f"{w['source']} {w['window']} peak") for w in lim["windows"][:2]]
-        ctx = lim["context"]
-        cells.append((f"{ctx['compacted']}", "out of context"))
-    cells = cells[:3]
+        s.text(PAD - 6, 170 + 160, f"{hits}×", 180, 800, fg=ORANGE, ls=-7)
+    back = lim["median_minutes_until_next_prompt"]  # the gap to the next prompt: it may hold a night's sleep, so it is not "waiting"
+    tail = f"Typically back after {dur(back)}." if back else "And kept going."
+    y = s.para(PAD, 350, tail, 40, W - 2 * PAD, 800, lh=1.05, ls=-1, max_lines=2)
+    per_window = Counter()
+    for h in lim["by_window"]:
+        per_window[h["window"]] += h["count"]
+    cells = [(f"{c}×", f"{w} limit") for w, c in per_window.most_common(3)]
     ty = max(y + 24, 470)
-    cw = (W - 2 * PAD - 10 * (len(cells) - 1)) / len(cells)
+    cw = (W - 2 * PAD - 10 * (len(cells) - 1)) / max(1, len(cells))
     for i, (v, k) in enumerate(cells):
         cx = PAD + i * (cw + 10)
         with s.anim("pop"):
             s.rect(cx, ty, cw, 84, s.tile, r=16)
             s.text(cx + 16, ty + 40, v, 30, 800, fg=FOG)
-            s.para(cx + 16, ty + 50, k, 12, cw - 24, fg=APRICOT, mono=True, max_lines=2, lh=1.2)
+            s.para(cx + 16, ty + 50, k, 12, cw - 24, fg=ORANGE, mono=True, max_lines=2, lh=1.2)
     cy = ty + 130
-    if hits:
-        s.text(PAD, cy, "WHEN THE LIMITS HIT YOU", 12, fg=MUTED, mono=True, ls=0.5)
-        _bars(s, PAD, cy + 16, W - 2 * PAD, 110, lim["by_hour"], "#9C7A5C", hi=APRICOT, gap=4, min_h=4, r=3)
-        for i, lab in enumerate(["00", "06", "12", "18", "23"]):
-            s.text(PAD + (W - 2 * PAD) * i / 4, cy + 150, lab, 12, fg=MUTED, mono=True,
-                   anchor="start" if i == 0 else "end" if i == 4 else "middle")
-        peak = max(range(24), key=lambda h: lim["by_hour"][h])
-        note = f"Most hits land around {peak:02d}:00."
-        if lim["switched_tools"]:
-            note += f" {lim['switched_tools']}× you jumped to another tool within 30 minutes."
-        y = s.para(PAD, cy + 172, note, 19, W - 2 * PAD, lh=1.35, max_lines=3)
-        _windows(s, lim["windows"], y + 26)
-    else:
-        ctx = lim["context"]
-        note = (f"{ctx['compacted']} of {ctx['sessions']} sessions ran out of context and were compacted."
-                if ctx["sessions"] else "")
-        y = s.para(PAD, cy, note, 20, W - 2 * PAD, lh=1.4, max_lines=3)
-        _windows(s, lim["windows"], y + 26)
+    s.text(PAD, cy, "WHEN THE LIMITS HIT YOU", 12, fg=MUTED, mono=True, ls=0.5)
+    _bars(s, PAD, cy + 16, W - 2 * PAD, 110, lim["by_hour"], ORANGE_DIM, hi=ORANGE, gap=4, min_h=4, r=3)
+    for i, lab in enumerate(["00", "06", "12", "18", "23"]):
+        s.text(PAD + (W - 2 * PAD) * i / 4, cy + 150, lab, 12, fg=MUTED, mono=True,
+               anchor="start" if i == 0 else "end" if i == 4 else "middle")
+    peak = max(range(24), key=lambda h: lim["by_hour"][h])
+    note = f"Most hits land around {peak:02d}:00."
+    if lim["switched_tools"]:
+        note += f" {lim['switched_tools']}× you jumped to another tool within 30 minutes."
+    y = s.para(PAD, cy + 172, note, 19, W - 2 * PAD, lh=1.35, max_lines=3)
+    _windows(s, lim["windows"], y + 26)
     return s
 
 
@@ -506,27 +555,50 @@ def _windows(s: Slide, windows: list[dict], y: float):
         s.text(W - PAD, ry + 17, f"{(w.get('typical_peak') or w['peak']):.0f}%", 15, 700, mono=True, anchor="end")
 
 
+def _month(key: str) -> str:
+    return date.fromisoformat(key + "-01").strftime("%B")
+
 
 def style_slide(x: dict, n: int, total: int) -> Slide:
-    st = x["style"]
-    s = Slide(LILAC, n, total, "How you prompt")
-    s.text(PAD, 160, "Your typical prompt is", 26, 500, fg=MUTED)
-    words = st["median_words"] or 0
-    big = f"{words:.0f} words." if words != 1 else "1 word."
-    size = fit_size(big, 112, W - 2 * PAD)
-    with s.anim("count"):
-        s.text(PAD - 4, 165 + size * 0.85, big, size, 800, fg=LILAC, ls=-size * 0.045)
-    y = 175 + size * 0.85
+    st, trend = x["style"], x["moments"]["words_trend"]
+    s = Slide(BLUE, n, total, "How you prompt")
+    if trend:
+        a, b = trend[0], trend[-1]
+        s.text(PAD, 170, f"In {_month(a['month'])} your prompts were", 24, 500, fg=MUTED)
+        for i, (row, y) in enumerate(((a, 296), (b, 470))):
+            big = f"{row['median']:.0f}"
+            with s.anim("count"):
+                s.text(PAD - 6, y, big, 140, 800, fg=BLUE, ls=-7)
+            tail, gap = ("words.", 16) if i == 0 else (".", 4)  # SVG drops a leading space, so the gap is drawn
+            s.text(PAD - 6 + len(big) * (140 * 0.6 - 7) + gap, y, tail, 48, 800, ls=-1.2)  # bold digits run ~0.6 em
+            if i == 0:
+                s.text(PAD, 360, f"By {_month(b['month'])},", 24, 500, fg=MUTED)
+        top = max(r["median"] for r in trend) or 1
+        bw = (W - 2 * PAD - 6 * (len(trend) - 1)) / len(trend)
+        with s.anim("grow-y", each=True):
+            for i, r in enumerate(trend):
+                h = max(4, r["median"] / top * 70)
+                s.rect(PAD + i * (bw + 6), 590 - h, bw, h, BLUE if i in (0, len(trend) - 1) else NAVY, r=4)
+        s.text(PAD, 612, "TYPICAL WORDS A PROMPT, MONTH BY MONTH", 12, fg=MUTED, mono=True, ls=0.5)
+        y = 640
+    else:
+        s.text(PAD, 160, "Your typical prompt is", 26, 500, fg=MUTED)
+        words = st["median_words"] or 0
+        big = f"{words:.0f} words." if words != 1 else "1 word."
+        size = fit_size(big, 112, W - 2 * PAD)
+        with s.anim("count"):
+            s.text(PAD - 4, 165 + size * 0.85, big, size, 800, fg=BLUE, ls=-size * 0.045)
+        y = 175 + size * 0.85
     short = st["short_share"] or 0
     # What was counted, and nothing about why: prompt length says little about how someone thinks.
     line = f"{_pct(short)} of your prompts are five words or fewer." if st["short_share"] is not None else ""
-    if words >= 25:
+    if not trend and (st["median_words"] or 0) >= 25:
         line = f"A typical prompt of yours runs to a few sentences. {line}"
     y = s.para(PAD, y + 12, line, 20, W - 2 * PAD, lh=1.35, max_lines=3)
     ty = y + 18
     tw = (W - 2 * PAD - 10) / 2
     cells = [(_pct(st["lowercase_share"]), "ALL LOWERCASE"), (_pct(st["question_share"]), "ARE QUESTIONS"),
-             (_pct(st["multi_ask_share"]), "SEVERAL ASKS IN ONE"), (num(x["words_typed"]), "WORDS TYPED")]
+             (_pct(st["multi_ask_share"]), "SEVERAL ASKS IN ONE"), (num(st["interrupts"]) + "×", "YOU HIT STOP")]
     for i, (v, k) in enumerate(cells):
         cx, cy = PAD + (i % 2) * (tw + 10), ty + (i // 2) * 84
         with s.anim("pop"):
@@ -534,119 +606,138 @@ def style_slide(x: dict, n: int, total: int) -> Slide:
             s.text(cx + 16, cy + 38, v, 30, 800)
             s.text(cx + 16, cy + 60, k, 12, fg=MUTED, mono=True, ls=0.5)
     ay = ty + 186
-    if st["asks"]:
+    if st["asks"] and not trend:
         s.text(PAD, ay, "WHAT YOU ASK FOR MOST", 12, fg=MUTED, mono=True, ls=0.5)
         top = st["asks"][0]["count"]
         for i, a in enumerate(st["asks"]):
             ry = ay + 20 + i * 38
+            if ry + 20 > H - 40:
+                break
             s.text(PAD, ry + 17, a["verb"], 20, 800)
             s.rect(PAD + 96, ry + 4, W - 2 * PAD - 150, 16, FOG, r=8, opacity=0.08)
             with s.anim("grow-x"):
-                s.rect(PAD + 96, ry + 4, (W - 2 * PAD - 150) * a["count"] / top, 16, LILAC, r=8)
+                s.rect(PAD + 96, ry + 4, (W - 2 * PAD - 150) * a["count"] / top, 16, BLUE, r=8)
             s.text(W - PAD, ry + 17, num(a["count"]), 14, fg=MUTED, mono=True, anchor="end")
-    cy = 790
-    half = (W - 2 * PAD - 40) / 2
-    per = st["interrupts"] / x["sessions"] if x["sessions"] else 0
-    with s.anim("pop"):
-        s.rect(PAD, cy, W - 2 * PAD, 130, LILAC, r=18)
-        s.text(PAD + 20, cy + 44, f"{num(st['interrupts'])}×", 30, 800, fg=INK)
-        s.text(PAD + 20, cy + 66, "YOU HIT STOP", 12, fg=INK, mono=True, ls=0.5)
-        s.text(PAD + 20 + half, cy + 44, num(x["prompts"]), 30, 800, fg=INK)
-        s.text(PAD + 20 + half, cy + 66, "PROMPTS", 12, fg=INK, mono=True, ls=0.5)
-        s.para(PAD + 20, cy + 80, f"About {per:.1f} stops a session." if per >= 0.05 else "", 16,
-               W - 2 * PAD - 40, fg=INK, max_lines=1)
+    return s
+
+
+def moment_slide(x: dict, n: int, total: int) -> Slide:
+    """The run a short prompt started: when, how many words, how many tool calls, for how long. Never the words."""
+    run = x["moments"]["short_prompt_run"]
+    s = Slide(ORANGE, n, total, "One small prompt", bg=ORANGE, fg=INK)
+    when = datetime.fromisoformat(run["timestamp"].replace("Z", "+00:00")).astimezone()
+    s.text(PAD, 190, f"{when:%b} {when.day}, {when:%H:%M} · you typed", 17, 600, fg=INK, mono=True)
+    lines = NUMBER_WORDS[run["words"]].split() if run["words"] in NUMBER_WORDS else [str(run["words"]), "words"]
+    for i, word in enumerate(lines):
+        with s.anim("reveal"):
+            s.text(PAD - 5, 330 + i * 118, word + ("." if i == len(lines) - 1 else ""), 130, 800, fg=INK, ls=-7)
+    with s.anim("count"):
+        s.text(PAD, 590, f"{num(run['tool_calls'])} tool calls", 46, 800, fg=INK, ls=-1.5)
+    y = s.para(PAD, 610, f"followed, and your agent kept going for ≈{dur(run['minutes'])} before it needed you "
+               "again.", 23, W - 2 * PAD, 600, fg=INK, lh=1.3, max_lines=3)
+    if run["biggest"]:
+        s.para(PAD, y + 20, f"No run was longer {x['period']['phrase']}.", 23, W - 2 * PAD, 800, fg=INK, max_lines=2)
+    s.para(PAD, 860, "Counted from your logs: tool calls until your next message, gaps over 15 minutes left out.",
+           13, W - 2 * PAD, fg=INK, mono=True, lh=1.4, max_lines=2)
     return s
 
 
 def archetype_slide(x: dict, n: int, total: int) -> Slide:
     a, p = x["archetype"], x["period"]
-    dim = MUTED
-    s = Slide(SAGE, n, total, "Your archetype")
-    s.text(PAD, 160, f"{p['lead']}, you were", 26, 500, fg=dim)
-    words = a["title"].split()
-    lines = [" ".join(words[:2]), " ".join(words[2:])] if len(words) > 2 else words
-    size = min(fit_size(line, 62, W - 2 * PAD) for line in lines)
-    for i, line in enumerate(lines):
-        with s.anim("reveal"):
-            s.text(PAD - 3, 168 + size * 0.88 + i * size * 0.95, line, size, 800, fg=SAGE, ls=-size * 0.04)
-    y = 178 + size * 0.88 + (len(lines) - 1) * size * 0.95
-    y = s.para(PAD, y + 8, " · ".join(a["facts"]).capitalize() + ".", 18, W - 2 * PAD, fg=dim, lh=1.4, max_lines=2)
-    by = y + 22
-    for i, (k, v, note) in enumerate(a["stats"]):
-        ry = by + i * 27
-        s.text(PAD, ry + 13, k, 14, fg=dim, mono=True)
-        s.rect(PAD + 100, ry + 2, 178, 12, SAGE, r=6, opacity=0.18)
-        with s.anim("grow-x"):
-            s.rect(PAD + 100, ry + 2, 178 * max(0.04, min(1.0, v)), 12, SAGE, r=6)
-        s.text(PAD + 292, ry + 13, note, 14, mono=True)
-    ty = by + 27 * len(a["stats"]) + 14
+    s = Slide(BLUE, n, total, "Your archetype")
+    mark = a["mark"]
+    with s.anim("pop"):
+        s.text(W / 2, 330, mark, 200 if len(mark) == 1 else 150, 800, fg=BLUE, mono=True, anchor="middle")
+    s.text(PAD, 430, f"{p['lead']}, you were", 22, 500, fg=MUTED)
+    rest = a["title"].removeprefix("The ") + "."
+    size = min(64, fit_size(rest, 64, W - 2 * PAD))
+    with s.anim("reveal"):
+        s.text(PAD - 3, 430 + 16 + size * 0.88, "The", size, 800, fg=BLUE, ls=-size * 0.04)
+    with s.anim("reveal"):
+        s.text(PAD - 3, 430 + 16 + size * 1.83, rest, size, 800, fg=BLUE, ls=-size * 0.04)
+    y = s.para(PAD, 430 + 30 + size * 1.9, a["line"], 21, W - 2 * PAD, 500, lh=1.4, max_lines=3)
+    ty = max(y + 30, 740)
     tw = (W - 2 * PAD - 10) / 2
     for i, (k, v) in enumerate([("SIGNATURE MOVE", a["signature_move"] or "—"), ("NEMESIS", a["nemesis"] or "none yet")]):
         cx = PAD + i * (tw + 10)
         with s.anim("pop"):
             s.rect(cx, ty, tw, 72, s.tile, r=14)
-            s.text(cx + 14, ty + 24, k, 12, fg=dim, mono=True, ls=0.5)
+            s.text(cx + 14, ty + 24, k, 12, fg=MUTED, mono=True, ls=0.5)
             s.text(cx + 14, ty + 54, v, min(24, fit_size(v, 24, tw - 28)), 800)
+    s.text(PAD, 890, "for fun · from when and how you work, never what you said", 12, fg=MUTED, mono=True)
     return s
 
 
 def share_slide(x: dict, n: int, total: int) -> Slide:
-    p, st = x["period"], x["style"]
-    grey = MUTED
-    s = Slide(SAGE, n, total, "Share card")
+    """The card that has to work alone in a feed: the archetype, its mark in the ring of your days, three
+    numbers, one thing that happened, and what you used. Nothing in it names a project or quotes a prompt."""
+    p, st, a = x["period"], x["style"], x["archetype"]
+    s = Slide(BLUE, n, total, "Share card", wordmark=False)
     with s.anim("base"):
-        s.rect(PAD, 108, W - 2 * PAD, H - 108 - 40, s.tile, r=26)
-    ix, iw = PAD + 26, W - 2 * PAD - 52
-    s.text(ix, 150, f"MY {p['big']} IN AI" if p.get("year") else f"MY {p['tag'].upper()} IN AI", 12, fg=grey,
-           mono=True, ls=0.5)
-    title = x["archetype"]["title"] if st["enough_data"] else f"≈{_hours(x['hours'])} hours with AI"
-    y = s.para(ix, 156, title, 44, iw, 800, lh=1.0, ls=-1.5, max_lines=2)
+        s.rect(PAD - 20, 52, W - 2 * PAD + 40, H - 92, s.tile, r=26)
+        _wordmark(s)
+        s.text(W - PAD, 84, f"MY {p['big']} IN AI" if p.get("year") else f"MY {p['tag'].upper()} IN AI", 12,
+               fg=MUTED, mono=True, anchor="end", ls=0.5)
+    title = a["title"] if st["enough_data"] else f"≈{_hours(x['hours'])} hours with AI"
+    size = min(46, fit_size(title, 46, W - 2 * PAD))
+    with s.anim("reveal"):
+        s.text(PAD - 2, 150, title, size, 800, fg=BLUE, ls=-size * 0.04)
+    cx, cy = PAD + 110, 300
+    if x["ring"]:
+        _ring(s, cx, cy, 66, 44, x["ring"], sw=1.2)
+    else:
+        s.rect(cx - 100, cy - 100, 200, 200, s.bg, r=24)
+    mark = a["mark"] if st["enough_data"] else "?"
+    s.text(cx, cy + (24 if len(mark) == 1 else 18), mark, 70 if len(mark) == 1 else 50, 800, fg=BLUE, mono=True,
+           anchor="middle")
+    trend = x["moments"]["words_trend"]
+    nums = [(num(x["active_days"]), "days with AI", BLUE),
+            (num(x["prompts"]), "prompts", SKY),
+            (f"{trend[0]['median']:.0f}→{trend[-1]['median']:.0f}", "words a prompt", STEEL) if trend
+            else (f"≈{_hours(x['hours'])}", "hours (estimated)", STEEL)]
+    for i, (v, k, c) in enumerate(nums):
+        ny = 218 + i * 72
+        with s.anim("count"):
+            s.text(PAD + 250, ny + 30, v, 38, 800, fg=c, ls=-1.2)
+        s.text(PAD + 250, ny + 50, k, 14, fg=FOG)
+    run = x["moments"]["short_prompt_run"]
+    seen = (f"{NUMBER_WORDS.get(run['words'], str(run['words']) + ' words')} once started "
+            f"{num(run['tool_calls'])} tool calls.") if run else a["line"]
+    with s.anim("pop"):
+        s.rect(PAD, 440, W - 2 * PAD, 86, ORANGE, r=16)
+        s.para(PAD + 20, 452, seen, 20, W - 2 * PAD - 40, 700, fg=INK, lh=1.3, max_lines=2)
     c = x["chart"]
-    _bars(s, ix, y + 22, iw, 96, [v for _, v in c["bars"]], SAGE, r=3, gap=None)
+    _bars(s, PAD, 560, W - 2 * PAD, 84, [v for _, v in c["bars"]], NAVY, hi=BLUE, r=3)
     labels = [lab for lab, _ in c["bars"]]
     if labels:
-        s.text(ix, y + 136, labels[0].upper(), 11, fg=grey, mono=True)
-        s.text(ix + iw, y + 136, labels[-1].upper(), 11, fg=grey, mono=True, anchor="end")
-    gy = y + 176
-    cells = [("HOURS", "≈" + _hours(x["hours"])), ("SESSIONS", num(x["sessions"])), ("PROMPTS", num(x["prompts"])),
-             ("TOKENS", num(x["tokens"])),
-             ("STREAK", f"{x['longest_streak']} days") if p["days"] != 1 else ("LONGEST", dur(x["longest_session_minutes"])),
-             ("ACTIVE DAYS", num(x["active_days"])), ("LIMITS HIT", f"{x['limits']['hits']}×"),
-             ("TOOLS", str(len(x["tools"]))),
-             ("TYPICAL PROMPT", f"{st['median_words']:.0f} words" if st["median_words"] else "—")]
-    cw = iw / 3
-    for i, (k, v) in enumerate(cells):
-        cx, cy = ix + (i % 3) * cw, gy + (i // 3) * 62
-        with s.anim("count"):
-            s.text(cx, cy, v, 30, 800, ls=-0.5)
-        s.text(cx, cy + 20, k, 11, fg=grey, mono=True, ls=0.5)
-    ly = gy + 3 * 62 + 8
-    s.rect(ix, ly, iw, 1.5, LINE)
-    lists = [("TOP TOOLS", [(t["source"], _pct(t["share"])) for t in x["tools"][:3]]),
-             ("TOP ASKS", [(a["verb"], num(a["count"])) for a in st["asks"][:3]])]
-    half = (iw - 22) / 2
+        s.text(PAD, 666, labels[0].upper(), 11, fg=MUTED, mono=True)
+        s.text(W - PAD, 666, labels[-1].upper(), 11, fg=MUTED, mono=True, anchor="end")
+    lists = [("TOOLS", [(t["source"], _pct(t["share"])) for t in x["tools"][:3]]),
+             ("TOP ASKS", [(q["verb"], num(q["count"])) for q in st["asks"][:3]])]
+    half = (W - 2 * PAD - 28) / 2
     for j, (head, rows) in enumerate(lists):
-        lx = ix + j * (half + 22)
-        s.text(lx, ly + 32, head, 11, fg=grey, mono=True, ls=0.5)
+        lx = PAD + j * (half + 28)
+        s.text(lx, 712, head, 11, fg=MUTED, mono=True, ls=0.5)
         for i, (k, v) in enumerate(rows):
-            s.text(lx, ly + 60 + i * 28, f"{i + 1}. {k}", 19, 800)
-            s.text(lx + half, ly + 60 + i * 28, v, 13, fg=grey, mono=True, anchor="end")
-    fact = x["fun_fact"] or ""
-    if x["top_model"]:
-        fact += f" Top model: {x['top_model']}."
-    s.para(ix, ly + 150, fact.strip(), 17, iw, lh=1.35, max_lines=3)
-    s.text(ix, H - 62, "uvx vibewrapped", 11, fg=grey, mono=True)
-    s.text(ix + iw, H - 62, SITE, 11, fg=grey, mono=True, anchor="end")
+            s.text(lx, 742 + i * 30, k, 19, 800)
+            s.text(lx + half, 742 + i * 30, v, 13, fg=MUTED, mono=True, anchor="end")
+    s.text(PAD, H - 58, "each tick is a day · uvx vibewrapped", 11, fg=MUTED, mono=True)
+    s.text(W - PAD, H - 58, SITE, 11, fg=MUTED, mono=True, anchor="end")
     return s
 
 
 def slides(x: dict) -> list[Slide]:
+    """Only the slides there is something to say on: no limits slide without a limit, no moment without one."""
     plan = [intro, time_slide]
     if x["tools"]:
         plan.append(tools_slide)
-    plan.append(limits_slide)
+    if x["limits"]["hits"]:
+        plan.append(limits_slide)
     if x["style"]["enough_data"]:
-        plan += [style_slide, archetype_slide]
+        plan.append(style_slide)
+        if x["moments"]["short_prompt_run"]:
+            plan.append(moment_slide)
+        plan.append(archetype_slide)
     plan.append(share_slide)
     return [make(x, i + 1, len(plan)) for i, make in enumerate(plan)]
 
@@ -671,13 +762,13 @@ grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px}
 figure{margin:0;display:flex;flex-direction:column;gap:10px}
 figure img{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 0 0 1px #2E2E2E}
 .row{display:flex;flex-wrap:wrap;gap:8px}
-:focus-visible{outline:3px solid #C9B4EC;outline-offset:2px}
+:focus-visible{outline:3px solid #41A6F6;outline-offset:2px}
 button{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #2E2E2E;
 background:#141414;color:#F2F2F2;cursor:pointer} button:hover{border-color:#A3A3A3}
 button:disabled{opacity:.5;cursor:wait}
-button.primary{background:#A8C3A0;color:#000000;border-color:#A8C3A0;font-weight:600}
-button.primary:hover{background:#BDD3B5;border-color:#BDD3B5}
-#status{min-height:20px;color:#A8C3A0;margin:0 20px 24px;text-align:center}
+button.primary{background:#41A6F6;color:#000000;border-color:#41A6F6;font-weight:600}
+button.primary:hover{background:#73EFF7;border-color:#73EFF7}
+#status{min-height:20px;color:#41A6F6;margin:0 20px 24px;text-align:center}
 dialog{background:#141414;color:#F2F2F2;border:1px solid #2E2E2E;border-radius:18px;padding:0}
 dialog::backdrop{background:rgba(0,0,0,.86)}
 #player{max-width:none;max-height:none;width:100vw;height:100vh;border:0;border-radius:0;background:transparent;
@@ -694,9 +785,9 @@ background:#141414;color:#F2F2F2}
 #share textarea{width:100%;box-sizing:border-box;margin:14px 0 10px;min-height:92px;font:inherit;font-size:14px;
 color:#F2F2F2;background:#000000;border:1px solid #2E2E2E;border-radius:10px;padding:10px}
 .note{background:#141414;border-bottom:1px solid #2E2E2E;padding:12px 20px;text-align:center;color:#F2F2F2;margin:0}
-.note b{color:#F0B27E} a{color:#C9B4EC}
+.note b{color:#FF5C38} a{color:#41A6F6}
 footer{max-width:1180px;margin:0 auto;padding:0 20px 56px;color:#A3A3A3;line-height:1.6}
-footer strong{color:#F2F2F2} code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;color:#A8C3A0;
+footer strong{color:#F2F2F2} code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;color:#41A6F6;
 background:#141414;border:1px solid #2E2E2E;border-radius:6px;padding:2px 6px;white-space:nowrap}
 .demo #shareBtn{display:none}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
@@ -963,7 +1054,7 @@ function frameCarousel(ctx, scenes, tl, t) {
   }
   const fs = Math.round(ch * 0.03);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.font = `600 ${fs}px ${MONO}`; ctx.fillStyle = '#A8C3A0';
+  ctx.font = `600 ${fs}px ${MONO}`; ctx.fillStyle = '#41A6F6';
   ctx.fillText('$ uvx vibewrapped wrapped', cw / 2, top + cardH + ch * 0.075);
   ctx.font = `400 ${Math.round(fs * 0.72)}px ${MONO}`; ctx.fillStyle = 'rgba(242,242,242,0.7)';
   ctx.fillText(SHARE.repo, cw / 2, top + cardH + ch * 0.12);

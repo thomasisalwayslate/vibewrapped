@@ -522,7 +522,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
     elif cmd == "card":
         sc = _scope(args, con, "card")
         d, lim, fr = insights.overview(sc), insights.limits(sc), insights.friction(sc)
-        sig = profile.signals(sc)
+        sig = {**profile.signals(sc), "moments": insights.moments(sc)}  # the cards read both
         if args.json:
             _print_json({"hours": d["hours"], "active_days": d["active_days"], "sessions": d["sessions"],
                          "prompts": d["prompts"], "tokens": d["tokens"]["total"],
@@ -537,7 +537,7 @@ def _report(cmd: str, args, con: sqlite3.Connection, st: render.Style):
         if not insights.overview(sc)["sessions"]:  # never a story of zeros
             raise SystemExit("Nothing to wrap: no AI sessions in this period. Try a longer one (--year, --all), "
                              "or run `vibewrapped doctor` to see which tools were found.")
-        sig = profile.signals(sc)
+        sig = {**profile.signals(sc), "moments": insights.moments(sc)}  # the cards read both
         x = story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig)
         tag = re.sub(r"[^a-z0-9]+", "-", x["period"]["tag"].lower()).strip("-")
         out = args.out or data_dir() / "wrapped" / f"{'demo-' if args.demo else ''}{tag}-{x['period']['end']}"

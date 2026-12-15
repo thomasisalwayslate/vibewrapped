@@ -1,7 +1,8 @@
 """vibewrapped's mark: the name in half-block letters.
 
-They make the website's logo and the app's start screen (white on blue), and the slides' corner mark, the
-favicon and the plugin icon (one soft colour a letter: Wrapped's colours, until its palette is redrawn).
+They make the app's start screen (white on blue). `svg` and `icon` draw them in the blues, a colour a letter.
+The website, the favicon, the plugin icon and Wrapped's slides use the wordmark instead: the name with a blue ›
+(`scripts/brand.py`).
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ ACCENT = "#FF5C38"  # where you are and what needs you, in everything that is no
 # near-white that goes on navy. Each with the nearest of a terminal's 256 colours.
 NAVY, DEEP, BLUE, SKY, STEEL, PAPER = "#29366F", "#3B5DC9", "#41A6F6", "#73EFF7", "#94B0C2", "#F4F4F4"
 NEAREST = {ACCENT: 202, NAVY: 60, DEEP: 62, BLUE: 75, SKY: 123, STEEL: 110, PAPER: 255}
-HEX = ["#A8C3A0", "#9DB8C9", "#C9B4EC", "#F0B27E"]  # sage, mist, lilac, apricot: the slides and the icon
+HEX = [SKY, BLUE, DEEP, STEEL]  # a colour a letter, for `svg` and `icon`
 BLACK, WHITE = "#000000", "#FFFFFF"
 
 

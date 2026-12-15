@@ -223,6 +223,92 @@ def overview(sc: Scope) -> dict:
     }
 
 
+# ---------------------------------------------------------------- moments
+
+SHORT_PROMPT = 5  # words: a prompt this short that starts a long run is worth a slide
+BIG_RUN = 50  # tool calls
+ROUND_TRIP_S = 600  # to another tool and back, each step within 10 minutes
+
+
+def moments(sc: Scope) -> dict:
+    """Patterns over the period that a story can tell, each counted from timestamps, tools and lengths, never
+    from what a message meant: which tool led each day, how long prompts were month by month, the longest run of
+    tool calls a short prompt started, days with a round trip to another tool and back, and how often more than
+    one conversation was going at once. Nothing here names a project or quotes a prompt."""
+    msgs = _human_messages(sc)
+    per_day: dict[str, Counter] = defaultdict(Counter)
+    month_words: dict[str, list[int]] = defaultdict(list)
+    quarters: dict[tuple, set] = defaultdict(set)
+    stamped = []
+    for r in msgs:
+        lt = _local(r["timestamp"])
+        if lt is None:
+            continue
+        per_day[lt.date().isoformat()][r["source"]] += 1
+        text = request_part(r["text"] or "")
+        if text and not text.startswith("/"):
+            month_words[f"{lt:%Y-%m}"].append(len(text.split()))
+        quarters[(lt.date(), lt.hour, lt.minute // 15)].add(r["session_id"])
+        stamped.append((lt, r["source"]))
+
+    trip_days = set()
+    for (t1, a), (t2, b), (t3, c) in zip(stamped, stamped[1:], stamped[2:], strict=False):
+        if a == c != b and (t2 - t1).total_seconds() <= ROUND_TRIP_S and (t3 - t2).total_seconds() <= ROUND_TRIP_S:
+            trip_days.add(t3.date())
+
+    w, a = sc.where("m.timestamp")
+    runs = sc.q(f"""
+        WITH p AS (
+          SELECT m.session_id, m.seq, m.timestamp, m.text, m.kind, m.copied,
+                 LEAD(m.seq) OVER (PARTITION BY m.session_id ORDER BY m.seq) AS nxt
+          FROM messages m JOIN sessions s ON s.id = m.session_id
+          WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL AND {w})
+        SELECT p.session_id, p.seq, p.timestamp, p.text, count(c.id) AS calls
+        FROM p JOIN tool_calls c ON c.session_id = p.session_id AND c.after_seq >= p.seq
+             AND (p.nxt IS NULL OR c.after_seq < p.nxt)
+        WHERE coalesce(p.kind, '') NOT IN ('answer', 'command') AND p.copied IS NULL
+        GROUP BY p.session_id, p.seq ORDER BY calls DESC LIMIT 200""", *a)
+    biggest = runs[0]["calls"] if runs else 0
+    run = None
+    for r in runs:
+        words = len(request_part(r["text"] or "").split())
+        if 0 < words <= SHORT_PROMPT and r["calls"] >= BIG_RUN:
+            run = {"words": words, "tool_calls": r["calls"], "timestamp": r["timestamp"],
+                   "minutes": _run_minutes(sc, r), "biggest": r["calls"] == biggest}
+            break
+
+    counts = [len(v) for v in quarters.values()]
+    sw, sa = sc.where()
+    comp = sc.q(f"SELECT count(*) n, sum(compacted) c FROM sessions s WHERE kind = 'main' AND {sw}", *sa)[0]
+    cw, ca = sc.where("c.timestamp")
+    return {
+        "days": {d: c.most_common(1)[0][0] for d, c in sorted(per_day.items())},
+        "words_by_month": [{"month": m, "median": statistics.median(v), "prompts": len(v)}
+                           for m, v in sorted(month_words.items()) if len(v) >= 20],
+        "short_prompt_run": run,
+        "round_trip_days": len(trip_days),
+        "parallel_share": sum(1 for n in counts if n > 1) / len(counts) if counts else 0.0,
+        "queued": sum(1 for r in sc.q(f"""SELECT 1 FROM messages m JOIN sessions s ON s.id = m.session_id
+                                         WHERE m.kind = 'queued' AND m.copied IS NULL AND s.kind = 'main'
+                                         AND {w}""", *a)),
+        "interrupts": sc.q(f"""SELECT count(*) FROM corrections c JOIN sessions s ON s.id = c.session_id
+                              WHERE c.kind = 'interrupt' AND s.kind = 'main' AND {cw}""", *ca)[0][0],
+        "compacted_share": (comp["c"] or 0) / comp["n"] if comp["n"] else 0.0,
+    }
+
+
+def _run_minutes(sc: Scope, r: sqlite3.Row) -> int:
+    """How long a run of tool calls went on, counting each gap up to 15 minutes (as time with you is counted)."""
+    stamps = [parse_ts(c["timestamp"]) for c in sc.q(
+        """SELECT timestamp FROM tool_calls WHERE session_id = ? AND after_seq >= ? AND after_seq < coalesce(
+             (SELECT min(seq) FROM messages WHERE session_id = ? AND author = 'human' AND seq > ?), 1e12)
+           ORDER BY timestamp""", r["session_id"], r["seq"], r["session_id"], r["seq"])]
+    times = [parse_ts(r["timestamp"]), *(e for e in stamps if e is not None)]
+    if None in times[:1]:
+        return 0
+    return round(sum(min(b - a, 900) for a, b in zip(times, times[1:], strict=False) if b >= a) / 60)
+
+
 # ---------------------------------------------------------------- limits
 
 

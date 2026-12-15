@@ -5,18 +5,17 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from . import NAME, SITE
-from .render import BAR, Style, bar, fit, heatmap, num, pad, period_label, spark, vlen, width
+from .render import ACCENT, BAR, BLUE, Style, bar, fit, heatmap, num, pad, period_label, spark, vlen, width
 
-WARN = 216
+WARN = ACCENT  # a limit that was hit
 
 
-class Pastel(Style):
-    """Wrapped has colours of its own. The cards keep the lilac they were drawn in until Wrapped's palette
-    is redrawn; the rest of the terminal is orange and blue."""
-    ramp, empty, bar = [60, 103, 146, 183], 238, 146
+class Card(Style):
+    """Cards are read, not acted on: their headings are blue, like the rest of what you read in the terminal.
+    Orange stays for a limit that was hit."""
 
     def accent(self, s: str) -> str:
-        return self.fg(183, s)
+        return self.fg(BLUE, s)
 
 STYLES = ("wrapped", "character", "receipt", "tiles", "heatmap", "compact")
 
@@ -76,33 +75,60 @@ def _back(lim: dict) -> str:
 FOR_FUN = "The archetype is for fun: a name made from when you work and how you prompt."
 
 
-def archetype(d: dict, sig: dict | None) -> tuple[str, list[str]]:
-    """A playful name for how someone works, from behaviour only, plus the facts behind it. It belongs to the
-    Wrapped and its share cards and nowhere else: nothing that advises, measures or writes HUMAN.md reads it."""
+# Each archetype is a mark, typed in plain ASCII so it is the same in the terminal, the slides and the share card,
+# and one measured rule. The one whose number is furthest past its line wins.
+MARKS = {"The Boomerang": "<", "The Conductor": "|||", "The Night Shift": ")", "The Early Bird": "^",
+         "The One-Worder": ">_", "The Novelist": "==", "The Marathoner": "~", "The Back-seat Driver": "!",
+         "The All-Rounder": "+", "The Newcomer": "?"}
+
+
+def persona(d: dict, sig: dict | None) -> dict:
+    """The archetype in full: its title, its mark, the sentence that earned it, and the facts behind it. From
+    behaviour only (timestamps, tools, lengths, stops), never from what a message meant. `sig` may carry the
+    period's `moments`; without them the rules that need them sit out."""
     if not sig or not sig.get("enough_data"):
-        return "The Newcomer", ["not enough history yet"]
-    r, w, j, s = sig["rhythm"], sig["writing"], sig["juggling"], sig["steering"]
-    if r["night_share"] >= 0.3:
-        when, why_when = "Night-Shift", f"{r['night_share']:.0%} after dark"
-    elif r["early_share"] >= 0.2:
-        when, why_when = "Early-Bird", f"{r['early_share']:.0%} before 8am"
-    elif r["weekend_share"] >= 0.3:
-        when, why_when = "Weekend", f"{r['weekend_share']:.0%} on weekends"
-    else:
-        when, why_when = "Daylight", f"peak {r['peak_hours']}"
-    if j["max_projects_per_day"] >= 4 or j["switch_rate"] >= 0.2:
-        who, why = "Orchestrator", f"{j['max_projects_per_day']} projects a day"
-    elif (r.get("median_focus_block_min") or 0) >= 120:
-        who, why = "Deep Diver", f"{r['median_focus_block_min'] // 60}h focus blocks"
-    elif s["explain_share"] >= 0.2:
-        who, why = "Explorer", f"{s['explain_share']:.0%} of prompts ask why"
-    elif s["interrupts_per_session"] >= 1:  # stopped turns are logged events, not guesses about what a message meant
-        who, why = "Director", f"stops {s['interrupts_per_session']:.1f} turns a session"
-    else:
-        who, why = "Builder", f"{d['sessions']} sessions"
+        return {"title": "The Newcomer", "mark": MARKS["The Newcomer"], "facts": ["not enough history yet"],
+                "line": "Not enough history yet for an archetype. Come back in a few weeks."}
+    r, w, s = sig["rhythm"], sig["writing"], sig["steering"]
+    m = sig.get("moments") or {}
+    days = max(1, d["active_days"])
+    prompts = max(1, d["prompts"])
+    trips, par = m.get("round_trip_days", 0), m.get("parallel_share", 0.0)
+    stops = m.get("interrupts", round(s["interrupts_per_session"] * d["sessions"])) + m.get("queued", 0)
+    compacted = m.get("compacted_share", 0.0)
+    # (title, how far past its line, short fact, the sentence)
+    rules = [
+        ("The Boomerang", trips / days / 0.15 if trips >= 5 else 0, f"{trips} round-trip days",
+         f"On {trips} days you left for another tool and came back within ten minutes."),
+        ("The Conductor", par / 0.25, f"{par:.0%} of quarter-hours in parallel",
+         f"In {par:.0%} of the quarter-hours you were at it, two or more conversations were going."),
+        ("The Night Shift", r["night_share"] / 0.3, f"{r['night_share']:.0%} after 10pm",
+         f"{r['night_share']:.0%} of your time with AI came after 10pm."),
+        ("The Early Bird", r["early_share"] / 0.2, f"{r['early_share']:.0%} before 9am",
+         f"{r['early_share']:.0%} of your time with AI came between 5 and 9am."),
+        ("The One-Worder", w["short_share"] / 0.45, f"{w['short_share']:.0%} five words or fewer",
+         f"{w['short_share']:.0%} of your prompts were five words or fewer."),
+        ("The Novelist", w["median_words"] / 40, f"{w['median_words']:.0f}-word prompts",
+         f"Your typical prompt ran to {w['median_words']:.0f} words."),
+        ("The Marathoner", compacted / 0.2, f"{compacted:.0%} of conversations compacted",
+         f"{compacted:.0%} of your conversations ran long enough to be compacted."),
+        ("The Back-seat Driver", stops / prompts / 0.08, f"{stops} stops and interjections",
+         f"{stops} times you stopped the AI or typed while it was still working."),
+    ]
+    title, score, fact, line = max(rules, key=lambda x: x[1])
+    if score < 1:
+        title, fact, line = ("The All-Rounder", f"{days} days with AI",
+                             "No one habit stood out: a little of everything, on " f"{days} days.")
     words = w["median_words"]
-    facts = [why, why_when, f"{words:.0f}-word prompts" if words < 12 else f"{words:.0f}-word briefs"]
-    return f"The {when} {who}", facts
+    facts = [fact, f"peak {r['peak_hours']}", f"{words:.0f}-word prompts" if words < 12 else f"{words:.0f}-word briefs"]
+    return {"title": title, "mark": MARKS[title], "facts": facts, "line": line}
+
+
+def archetype(d: dict, sig: dict | None) -> tuple[str, list[str]]:
+    """A playful name for how someone works, plus the facts behind it. It belongs to the Wrapped and its share
+    cards and nowhere else: nothing that advises, measures or writes HUMAN.md reads it."""
+    p = persona(d, sig)
+    return p["title"], p["facts"]
 
 
 def signature_move(sig: dict | None) -> tuple[str, str] | None:
@@ -131,6 +157,13 @@ def signature_move(sig: dict | None) -> tuple[str, str] | None:
 
 # --- styles ----------------------------------------------------------------------------------------------------
 
+def _fit_facts(facts: list[str], width: int) -> str:
+    """As many of the facts as fit on one line, the one that earned the name first."""
+    while len(facts) > 1 and len(" · ".join(facts)) > width:
+        facts = facts[:-1]
+    return " · ".join(facts)
+
+
 def wrapped(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
     inner = 52
     months, span = _months(d)
@@ -150,8 +183,8 @@ def wrapped(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
         label("peak hours") + peak,
         label("limits hit") + f"{lim['hits_total']}×" + (st.dim(f"  back after {_back(lim)}") if _back(lim) else ""),
         "",
-        st.dim("you are ") + st.accent(st.bold(title.upper())),
-        st.dim(" · ".join(facts)),
+        st.dim("you are ") + st.accent(st.bold(f"{MARKS.get(title, '')}  {title.upper()}")),
+        st.dim(_fit_facts(facts, inner)),
         "",
         st.dim(SITE),
     ]
@@ -288,4 +321,4 @@ RENDER = {"wrapped": wrapped, "character": character, "receipt": receipt, "tiles
 
 
 def render(style: str, st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
-    return RENDER[style](Pastel(st.color), d, lim, fr, sig)
+    return RENDER[style](Card(st.color), d, lim, fr, sig)

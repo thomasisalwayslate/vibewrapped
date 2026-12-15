@@ -356,8 +356,9 @@ uvx vibewrapped wrapped              # this year (in January, the year that just
 uvx vibewrapped wrapped --year 2025  # or --month, --week, --today, --days 90, --all
 ```
 
-Seven slides: your hours, tools, usage limits and prompting style, your archetype and its signature
-move, and a share card. It writes one SVG per slide and a page that opens in your browser, where
+Up to eight slides, only those you have something on: the ring of days you showed up, your hours,
+tools, usage limits, how your prompts changed, the smallest prompt that started your longest run, your
+archetype and its mark, and a share card. It writes one SVG per slide and a page that opens in your browser, where
 **Play** runs the story, **Save video** records it (9:16, 1:1 or 16:9) and **Share** prefills a caption.
 Nothing on a slide names a project or quotes a prompt, so it's safe to post. If your tools' logs start
 after 1 January, the story says where your history begins. The archetype is a bit of fun, built from

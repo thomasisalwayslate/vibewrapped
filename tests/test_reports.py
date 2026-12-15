@@ -1,6 +1,7 @@
 """Reports, profile and CLI on the generated demo history."""
 
 import contextlib
+import html
 import io
 import json
 import os
@@ -218,8 +219,43 @@ class Reports(unittest.TestCase):
 
     def _story(self, days):
         sc = insights.Scope(self.con, days=days, today=DEMO_END)
-        sig = profile.signals(sc)
+        sig = {**profile.signals(sc), "moments": insights.moments(sc)}
         return story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig)
+
+    def test_moments_are_counted_not_read(self):
+        m = insights.moments(insights.Scope(self.con, days=365, today=DEMO_END))
+        run = m["short_prompt_run"]  # the made-up year has one: "continue", then 312 tool calls
+        self.assertEqual((run["words"], run["tool_calls"], run["biggest"]), (1, 312, True))
+        self.assertGreater(run["minutes"], 60)
+        self.assertNotIn("text", run)  # never the words themselves
+        self.assertGreater(m["round_trip_days"], 0)
+        self.assertTrue(0 < m["parallel_share"] < 1)
+        months = m["words_by_month"]
+        self.assertGreater(months[-1]["median"], months[0]["median"] * 1.5)  # the made-up prompts grow longer
+
+    def test_the_story_tells_only_what_happened(self):
+        x = self._story(365)
+        titles = [s.title for s in story.slides(x)]
+        self.assertEqual(titles, ["Your last 365 days in AI", "Hours with AI", "Your tools", "Usage limits",
+                                  "How you prompt", "One small prompt", "Your archetype", "Share card"])
+        self.assertEqual(len(x["ring"]), 365)
+        self.assertTrue(x["moments"]["words_trend"])
+        quiet = {**x, "limits": {**x["limits"], "hits": 0}, "moments": {**x["moments"], "short_prompt_run": None}}
+        self.assertNotIn("Usage limits", [s.title for s in story.slides(quiet)])  # no slide of zeros
+        self.assertNotIn("One small prompt", [s.title for s in story.slides(quiet)])
+        self.assertEqual(self._story(30)["ring"], [])  # a month is too short for a ring of days
+        share = story.slides(x)[-1].svg()
+        self.assertIn(html.escape(x["archetype"]["mark"]), share)
+        self.assertIn(x["archetype"]["title"], share)
+
+    def test_archetype_marks_are_plain_ascii(self):
+        for title, mark in cards.MARKS.items():
+            self.assertTrue(mark.isascii() and 1 <= len(mark) <= 3, title)
+        self.assertEqual(cards.persona({"active_days": 0}, {"enough_data": False})["title"], "The Newcomer")
+        x = self._story(365)
+        self.assertIn(x["archetype"]["title"], cards.MARKS)
+        self.assertEqual(x["archetype"]["mark"], cards.MARKS[x["archetype"]["title"]])
+        self.assertRegex(x["archetype"]["line"], r"\d")  # a number stands behind it
 
     def test_wrapped_periods(self):
         units = {1: "hour", 7: "day", 30: "day", 90: "week", 365: "month"}
@@ -266,11 +302,11 @@ class Reports(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out:
             self.run_cli("wrapped", "--all", "--no-open", "--out", out)
             svgs = sorted(Path(out).glob("slide-*.svg"))
-            self.assertEqual(len(svgs), 7)
+            self.assertEqual(len(svgs), 8)  # the made-up year has every slide, its one-word moment included
             for f in svgs:
                 ET.fromstring(f.read_text())  # well-formed
             page = (Path(out) / "index.html").read_text()
-            self.assertEqual(page.count("data:image/svg+xml;base64,"), 7)
+            self.assertEqual(page.count("data:image/svg+xml;base64,"), 8)
             for part in ("Save video", "MediaRecorder", "id=\"play\"", "data-to=\"instagram\"", "#record",
                          'value="square"', 'value="wide"', "frameCarousel"):
                 self.assertIn(part, page)
@@ -794,7 +830,7 @@ class Reports(unittest.TestCase):
             self.assertEqual(path.read_text(), before + "\n- mine\n")
 
     def test_orange_and_blue(self):
-        """Orange is where you are and what needs you; blue is what you read; Wrapped's cards keep their own colours."""
+        """Orange is where you are and what needs you; blue is what you read. Cards and Wrapped too."""
         import re
 
         with mock.patch.dict(os.environ, {"COLORTERM": ""}):
@@ -844,9 +880,10 @@ class Reports(unittest.TestCase):
         dark, light = render.blues("15;0")[0], render.blues("0;15")[0]
         self.assertEqual((dark, light), ([render.NAVY, render.DEEP, render.BLUE, render.SKY], dark[::-1]))  # more is stronger
         card = cards.render("character", st, insights.overview(self.sc), lim, fr, profile.signals(self.sc))
-        self.assertIn("\x1b[38;5;183m", card)  # Wrapped keeps its colours
-        self.assertNotIn("38;5;202", card)
-        self.assertNotIn("38;5;75m", card)
+        self.assertIn("\x1b[38;5;75m", card)  # headings are blue, like everything you read
+        self.assertIn("\x1b[38;5;202m", card)  # and the limit you hit most is orange
+        codes = {int(n) for sgr in re.findall(r"\x1b\[([0-9;]*)m", card) for n in re.findall(r"[34]8;5;(\d+)", sgr)}
+        self.assertLessEqual(codes, used)
 
     def test_brand_marks(self):
         from vibewrapped import brand

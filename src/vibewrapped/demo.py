@@ -6,7 +6,7 @@ import random
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from .core import Projects, Session
+from .core import Projects, Session, iso
 
 DEMO_END = date(2026, 12, 11)
 HOME = Path("/home/demo")
@@ -46,6 +46,12 @@ EDITS = [("too formal, write it like i talk", 5), ("shorter, nobody reads all th
          ("no bullet points, it's an email", 2), ("drop the emoji", 2), ("too many exclamation marks", 2),
          ("plain words please, no jargon", 1)]
 DONE = ["perfect, thanks", "good, send me the final version", "ok that works", "nice"]
+# From the second half of the made-up year, asks come with a line of context, so prompts grow longer the way
+# real ones do. Picked by position, not drawn, so the random sequence (and every other number) stays the same.
+BRIEFS = ["keep the change small and run the tests when you're done",
+          "follow the existing patterns in the codebase and don't add new dependencies",
+          "check the edge cases first, then explain what you changed and why",
+          "match the style of the other screens and keep it accessible on small phones"]
 COMMANDS = [("npm test", 0.15), ("npm run build", 0.08), ("pytest -q", 0.12), ("git status", 0.0), ("git push", 0.04),
             ("cargo build", 0.2), ("rg TODO src", 0.0), ("ls -la", 0.0), ("docker compose up -d", 0.1)]
 
@@ -93,6 +99,8 @@ def demo_results(seed: int = 7, days: int = 330) -> list[dict]:
                     text = _fill(rng, rng.choice(FOLLOWUPS))
                 else:
                     text = _fill(rng, rng.choice(ASKS))
+                if i > days * 0.45 and not text.startswith(tuple(f.split("{")[0] for f in FOLLOWUPS + PUSHBACKS)):
+                    text = f"{text}. {BRIEFS[(n + k) % len(BRIEFS)]}"
                 if rng.random() < 0.6:
                     text = text.lower()
                 s.tick(t.timestamp())
@@ -127,7 +135,29 @@ def demo_results(seed: int = 7, days: int = 330) -> list[dict]:
             results.append(s.finish())
     results += _writing_sessions(random.Random(seed + 101), projects, days)
     results += _decision_sessions(projects)
+    results.append(_long_run(projects))
     return results
+
+
+def _long_run(projects: Projects) -> dict:
+    """One word that set off a long run of tool calls, for the story's moment slide."""
+    t = datetime(2026, 10, 14, 21, 12, tzinfo=UTC)
+    s = Session("demo-run", "claude-code", "demo://claude-code/run", projects)
+    s.row.update(cwd=str(HOME / "code" / "pixel-quest"), client="claude-code", provider="anthropic")
+    s.add_model("claude-opus-5-5", "anthropic")
+    s.tick(t.timestamp())
+    s.add_message("user", "human", t.timestamp(), "continue")
+    for c in range(312):
+        at = t + timedelta(seconds=30 + c * 31)
+        s.tick(at.timestamp())
+        s.add_tool_call(tool="Bash", command=f"cd {HOME}/code/pixel-quest && {COMMANDS[c % len(COMMANDS)][0]}",
+                        target=None, timestamp=iso(at.timestamp()), status="ok", denial_kind=None, exit_code=0,
+                        duration_s=4.0)
+    end = t + timedelta(seconds=30 + 312 * 31)
+    s.add_message("assistant", "model", end.timestamp(), "Done: the level editor saves, loads and undoes.",
+                  model="claude-opus-5-5")
+    s.add_message("user", "human", (end + timedelta(minutes=4)).timestamp(), "nice")
+    return s.finish()
 
 
 # A decision and the design it overruled, written out so the website's example (`search sqlite postgres`) works here.
