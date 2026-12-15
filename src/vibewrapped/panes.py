@@ -10,7 +10,7 @@ from __future__ import annotations
 import difflib
 from datetime import date
 
-from . import __version__, brand, human, render
+from . import __version__, brand, human, render, typed
 from .render import ACCENT, BLUE, DEEP, FAINT, LINE, MUTED, NAVY, PAPER, SKY, STEEL, Style, cut, pad, vlen
 
 MIN_COLS, MIN_ROWS, MAX_COLS = 80, 24, 120  # smaller than the first two, the app asks for a larger window
@@ -123,7 +123,7 @@ def too_small(st: Style, cols: int, rows: int) -> str:
     """In a window too small for the panes, say so, and say what does fit."""
     msg = [st.bold("vibewrapped"), "", f"This window is {cols} × {rows}.",
            f"The app needs {MIN_COLS} × {MIN_ROWS}. Make the window larger.", "",
-           st.dim("q quits. Every screen is also a command:"), st.dim("vibewrapped help")]
+           st.dim("q quits. Every screen is also a command:"), st.dim(typed("vibewrapped help"))]
     top = max(0, (rows - len(msg)) // 2)
     return "\n".join(([""] * top + [clip(" " + x, cols).rstrip() for x in msg])[:rows])
 
@@ -380,7 +380,7 @@ def conversation(st: Style, talk: dict, w: int) -> tuple[list[str], int]:
         for para in body.split("\n"):
             out += ["        " + x for x in (wrap(para, tw) if para.strip() else [""])]
         if len(text) > cap:
-            out.append("        " + st.dim(f"… {len(text) - cap:,} more characters: vibewrapped show {ses['id']} {m['ref']} --full"))
+            out.append("        " + st.dim(typed(f"… {len(text) - cap:,} more characters: vibewrapped show {ses['id']} {m['ref']} --full")))
         did = [c for c in talk.get("tool_calls") or [] if c["after_seq"] == m["seq"]]
         if did:
             out.append("        " + st.dim(render.tools_line(did, tw)))

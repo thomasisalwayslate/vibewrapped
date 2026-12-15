@@ -30,9 +30,22 @@ def command() -> str:
 
 
 _TYPED = re.compile(rf"(?<![\w./@-])(?<!my ){NAME}(?= (?:{'|'.join(COMMANDS)})\b)")
+_demo = False
+
+
+def demo_mode(on: bool) -> None:
+    """Set for a run on made-up data: every command it suggests then keeps `--demo`, so following one never reads,
+    or indexes, the person's real history."""
+    global _demo
+    _demo = on
+
+
+def prefix() -> str:
+    """How a suggested command starts: the program as this person runs it, and `--demo` in a demo."""
+    return command() + (" --demo" if _demo else "")
 
 
 def typed(text: str) -> str:
     """`text` with each command it tells the person to run written the way they run this program."""
-    how = command()
+    how = prefix()
     return text if how == NAME else _TYPED.sub(how, text)

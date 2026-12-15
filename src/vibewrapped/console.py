@@ -17,7 +17,7 @@ from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import CREDIT, NAME, REPO, __version__, command, panes, render
+from . import CREDIT, NAME, REPO, __version__, command, demo_mode, panes, prefix, render, typed
 from .render import ACCENT, Style, vlen
 
 if TYPE_CHECKING:
@@ -69,11 +69,12 @@ HELP = [
 
 def help_text(st: Style) -> str:
     out = render.header(st, "help", f"{__version__} · find what you said to AI")
-    how = command()  # `uvx vibewrapped` for someone who has not installed it
+    how = prefix()  # `uvx vibewrapped` for someone who has not installed it; `--demo` kept in a demo
     w = max(len(cmd) for _, rows in HELP for cmd, _ in rows) + len(how) - len(NAME) + 3
     for group, rows in HELP:
         out += render.section(st, group)
-        out += [f"    {(how + cmd[len(NAME):]).ljust(w)}{st.dim(what)}" for cmd, what in rows]
+        out += [f"    {(how + cmd[len(NAME):]).ljust(w)}{st.dim(what)}" for cmd, what in rows if cmd != f"{NAME} --demo"
+                or how == command()]
     out += render.section(st, "Options")
     out += render.rows(st, [("Period", "--today, --week, --month, --year [YYYY], --days N or --all"),
                             ("One tool or project", "--source NAME, --project NAME"),
@@ -605,8 +606,8 @@ class App:
         if self.copy(again["command"]):
             return f"Copied {what}. Paste it in a terminal: vibewrapped runs nothing itself.{where}"
         self.osc = again["command"]
-        return (f"Sent to your terminal's clipboard: {what}. If it did not arrive, `vibewrapped show {session_id}` "
-                f"prints it.{where}")
+        return typed(f"Sent to your terminal's clipboard: {what}. If it did not arrive, `vibewrapped show {session_id}` "
+                     f"prints it.{where}")
 
     def reference(self) -> str:
         """One line that leads back to the row you are on, or to the message of the conversation you opened."""
@@ -645,7 +646,7 @@ class App:
         who = {"you": "You", "ai": "AI", "···": "Not typed by you"}.get(who, who.replace("you (", "You (", 1))
         text = m["text"].strip()
         if len(text) > MAX_COPY:
-            text = text[:MAX_COPY].rstrip() + f"\n… (cut here; `vibewrapped show {sid} {m['ref']} --full` prints all of it)"
+            text = text[:MAX_COPY].rstrip() + typed(f"\n… (cut here; `vibewrapped show {sid} {m['ref']} --full` prints all of it)")
         return f"{who}:\n{text}"
 
     def keys(self, cols: int) -> list[tuple[str, str]]:
@@ -754,6 +755,7 @@ class App:
             from .config import data_dir
 
             self.flags.append("--demo")
+            demo_mode(True)
             self.db, self.found, to = data_dir() / "demo.db", None, "Search"
         if to == "doctor":
             self.over = KEYS["d"]

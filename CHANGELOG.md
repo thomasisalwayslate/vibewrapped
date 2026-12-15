@@ -161,7 +161,8 @@ make of your history is for you, or for the agent you ask.
   range on the first slide starts there and the command says so.
 - `--demo` is listed again: `uvx vibewrapped --demo` shows everything on made-up data before it reads your
   history. Its history now holds the made-up database decision the website shows, so
-  `vibewrapped --demo search sqlite postgres` finds it.
+  `vibewrapped --demo search sqlite postgres` finds it. Every command the demo suggests next keeps `--demo`, also
+  through uvx, so following one never reads or indexes your real history.
 
 ### Removed
 

@@ -882,5 +882,70 @@ class Reports(unittest.TestCase):
         self.assertEqual(render.hint(render.Style(False), "x"), [])  # not a terminal: no hint
 
 
+class DemoStaysDemo(unittest.TestCase):
+    """Someone trying the demo through uvx and following what it tells them to run never gets their real history read."""
+
+    def test_following_the_demo_never_builds_the_real_index(self):
+        import re
+        import shlex
+
+        import vibewrapped
+        from vibewrapped.config import data_dir, default_db
+
+        real_builds = []
+
+        def guarded(db, *a, results=None, **kw):
+            if results is None:
+                real_builds.append(db)  # a build from the real sources: what the demo promises never to do
+            return build(db, *a, results=results, **kw)
+
+        def run(argv: list[str]) -> str:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                try:
+                    cli.main(argv)
+                except SystemExit as stop:
+                    print(stop.code if isinstance(stop.code, str) else "")
+            return out.getvalue()
+
+        with tempfile.TemporaryDirectory() as home:
+            env = {"HOME": home, "XDG_DATA_HOME": f"{home}/data", "XDG_CONFIG_HOME": f"{home}/config", "NO_COLOR": "1",
+                   "UV": "/bin/uv", "PATH": "/nowhere"}  # started with uvx, nothing installed
+            try:
+                with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(cli, "build", guarded):
+                    vibewrapped.command.cache_clear()
+                    said = run(["--demo", "search", "sqlite", "postgres"])
+                    self.assertIn("pick a database for offline sync", said)
+                    todo, done = re.findall(r"uvx vibewrapped [^`\n]*", said), set()
+                    self.assertTrue(todo)
+                    while todo and len(done) < 12:
+                        line = todo.pop(0).rstrip(".: ")
+                        if line in done:
+                            continue
+                        done.add(line)
+                        self.assertTrue(line.startswith("uvx vibewrapped --demo "), line)
+                        said = run(shlex.split(line)[2:])
+                        self.assertNotIn("No session", said)
+                        todo += re.findall(r"uvx vibewrapped [^`\n]*", said)
+                    self.assertGreaterEqual(len(done), 2)  # both search results, and what each one suggested next
+                    self.assertEqual(real_builds, [])
+                    self.assertFalse(default_db().exists())
+                    self.assertEqual(sorted(p.name for p in data_dir().iterdir()), ["demo.db"])
+            finally:
+                vibewrapped.demo_mode(False)
+                vibewrapped.command.cache_clear()
+
+    def test_a_real_run_after_a_demo_suggests_real_commands(self):
+        import vibewrapped
+
+        try:
+            vibewrapped.demo_mode(True)
+            self.assertEqual(vibewrapped.typed("run vibewrapped show X"), "run vibewrapped --demo show X")
+            vibewrapped.demo_mode(False)
+            self.assertEqual(vibewrapped.typed("run vibewrapped show X"), "run vibewrapped show X")
+        finally:
+            vibewrapped.demo_mode(False)
+
+
 if __name__ == "__main__":
     unittest.main()

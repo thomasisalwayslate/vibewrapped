@@ -50,6 +50,7 @@ from . import (
     command,
     commits,
     console,
+    demo_mode,
     doctor,
     human,
     human_ui,
@@ -340,6 +341,7 @@ def main(argv: list[str] | None = None):
 
 def _main(argv: list[str] | None = None):
     args = _parser().parse_args(_years(sys.argv[1:] if argv is None else list(argv)))
+    demo_mode(args.demo)  # every command this run suggests keeps --demo
     cmd = args.cmd or "stats"
     st = render.Style(False if args.no_color or args.json else None)
     cfg = Config.load()
