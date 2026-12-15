@@ -38,8 +38,8 @@
 <header id="top" class="wrap hero">
   <div class="hero-words">
     <h1>HUMAN.md</h1>
-    <p class="lead">A plain Markdown file that says how an AI should work with you. You write every line; nothing
-      goes in until you save.</p>
+    <p class="lead">A plain Markdown file that says how an AI should work with you. You write or approve every
+      line; nothing goes in until you say yes.</p>
     <div class="run">
       <div class="cmd"><code id="cmd-hero">uvx vibewrapped human</code><button class="copy" type="button" data-copy="cmd-hero" aria-label="Copy the command"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
       <a class="btn" href="/docs#file">Read the docs</a>
@@ -58,13 +58,57 @@
   </figure>
 </header>
 
-<section id="write" class="light" aria-labelledby="write-h">
+<section id="discover" class="light" aria-labelledby="discover-h">
 <div class="wrap part ruled">
-  <p class="kicker"><span>01</span>Write</p>
+  <p class="kicker"><span>01</span>Discover</p>
   <div class="part-head">
-    <h2 id="write-h">One line, in your own words.</h2>
-    <p class="part-text">Open the file and type, or add a line from the shell. vibewrapped shows the change and saves
-      nothing until you say yes. It proposes no lines of its own.</p>
+    <h2 id="discover-h">Discover what you keep repeating.</h2>
+    <p class="part-text">Your conversations already contain clues about how you want to work. Explore them yourself
+      through Search and Friction, or ask your existing agent to help, using the vibewrapped skill.</p>
+  </div>
+  <div class="split">
+    <figure class="chat" aria-labelledby="chat-cap">
+      <figcaption id="chat-cap">A made-up conversation with an agent that has the vibewrapped skill</figcaption>
+      <div class="msg you"><b>You</b><p>What do I keep having to tell you?</p></div>
+      <div class="msg ai"><b>Agent</b><p>I found several occasions where you asked for an opinion and the AI started
+        implementing changes instead.</p>
+        <blockquote>“I asked what you thought, why did you start building?”<cite>3 April · garden-app</cite></blockquote>
+        <blockquote>“Let's discuss this before changing anything.”<cite>12 May · studio</cite></blockquote>
+        <p>Would you like to make this a standing preference?</p></div>
+      <div class="msg you"><b>You</b><p>Yes, but only when I'm explicitly asking for feedback.</p></div>
+      <div class="msg ai"><b>Agent</b><pre>- When I ask for feedback, discuss the idea with me
+  before making changes.</pre><p>Add this exact line to HUMAN.md?</p></div>
+      <div class="msg you"><b>You</b><p>Yes.</p></div>
+    </figure>
+    <div class="where">
+      <div class="card">
+        <h3>On your computer</h3>
+        <p>Search and Friction run locally. They read your tools' logs and show what you said, in your own words,
+          with where you said it. Nothing is sent anywhere, and nothing is written to your file.</p>
+        <p><code>vibewrapped friction</code> <code>vibewrapped search WORDS --me</code></p>
+      </div>
+      <div class="card">
+        <h3>With your agent, if you ask</h3>
+        <p>The skill lets an agent you already use run the same searches and read what they return. It can show you
+          what it found and draft a line in your words. Only you can approve it.</p>
+        <p>If that agent runs in the cloud, what it reads goes to its provider, like the rest of your conversation
+          with it: the messages it finds, and your HUMAN.md once you connect it.</p>
+        <div class="cmd"><code id="cmd-skill">uvx vibewrapped skill install</code><button class="copy" type="button" data-copy="cmd-skill" aria-label="Copy the command"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
+        <a class="more-link" href="/docs#skill">Install the skill, or add it as a plugin →</a>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section id="decide" class="tint" aria-labelledby="decide-h">
+<div class="wrap part">
+  <p class="kicker"><span>02</span>Decide</p>
+  <div class="part-head">
+    <h2 id="decide-h">Decide what belongs in your file.</h2>
+    <p class="part-text">Write every line yourself, edit an agent's draft, or reject it entirely. Open the file and
+      type, or add a line from the shell: you see the exact change first, and nothing is saved until you say yes.
+      vibewrapped itself proposes no lines.</p>
   </div>
   <figure class="term example">
     <div class="term-box">
@@ -89,67 +133,12 @@
 </div>
 </section>
 
-<section id="file" class="tint" aria-labelledby="file-h">
-<div class="wrap part">
-  <p class="kicker"><span>02</span>The file</p>
-  <div class="part-head">
-    <h2 id="file-h">Plain Markdown, under seven headings.</h2>
-    <p class="part-text">No markers, no statistics, no quotes from your history. A heading appears once it has a
-      line; skip the ones you don't need.</p>
-  </div>
-  <div class="split">
-    <figure class="term">
-      <div class="term-box">
-        <div class="term-bar" aria-hidden="true">~/.config/human/HUMAN.md</div>
-        <div class="term-body whole" tabindex="0" aria-label="A made-up HUMAN.md">
-<pre class="tp"><span class="b"># HUMAN.md</span>
-
-How to work with me. I wrote or approved every line of this file.
-Nothing here grants permission to act: the rules of the tool and the
-project come first.
-
-<span class="b">## Communication</span>
-
-- When you need me, ask one short question with the options spelled out.
-- Explain the why in plain words.
-
-<span class="b">## Working style</span>
-
-- Do what I asked and no more. Propose extras instead of building them.
-
-<span class="b">## Autonomy</span>
-
-- Ask before you push, deploy, delete or spend money.
-
-<span class="b">## In my own words</span>
-
-- Three points at most, then ask.</pre>
-        </div>
-      </div>
-    </figure>
-    <div class="prose">
-      <div class="table"><table>
-        <tr><th>Heading</th><th>What goes under it</th></tr>
-        <tr><td><b>Communication</b></td><td>How you want to be told things</td></tr>
-        <tr><td><b>Working style</b></td><td>How you want the work done</td></tr>
-        <tr><td><b>Feedback</b></td><td>How you want to be disagreed with</td></tr>
-        <tr><td><b>Autonomy</b></td><td>What needs your OK first</td></tr>
-        <tr><td><b>Boundaries</b></td><td>What an AI should never do</td></tr>
-        <tr><td><b>Context</b></td><td>What stays true about your setup</td></tr>
-        <tr><td><b>In my own words</b></td><td>Anything else</td></tr>
-      </table></div>
-      <p>It lives at <code>~/.config/human/HUMAN.md</code>. Edit it by hand whenever you like.</p>
-    </div>
-  </div>
-</div>
-</section>
-
 <section id="portable" class="light" aria-labelledby="portable-h">
 <div class="wrap part">
   <p class="kicker"><span>03</span>Connect</p>
   <div class="part-head">
-    <h2 id="portable-h">One file, every tool.</h2>
-    <p class="part-text">No tool loads a HUMAN.md on its own yet, so each one gets it in its own way.
+    <h2 id="portable-h">Bring it to your tools.</h2>
+    <p class="part-text">The same file travels between your agents. No tool loads a HUMAN.md on its own yet, so each one gets it in its own way.
       <code>--connect</code> shows the steps for the tools on your computer, and which ones are yours.</p>
   </div>
   <figure class="term example">
@@ -188,9 +177,68 @@ project come first.
 </div>
 </section>
 
-<section id="rules" class="tint" aria-labelledby="rules-h">
+<section id="file" class="tint" aria-labelledby="file-h">
 <div class="wrap part">
-  <p class="kicker"><span>04</span>The rules</p>
+  <p class="kicker"><span>04</span>The file</p>
+  <div class="part-head">
+    <h2 id="file-h">Plain Markdown, under seven headings.</h2>
+    <p class="part-text">No markers, no statistics, no quotes from your history. A heading appears once it has a
+      line; skip the ones you don't need.</p>
+  </div>
+  <div class="split">
+    <figure class="term">
+      <div class="term-box">
+        <div class="term-bar" aria-hidden="true">~/.config/human/HUMAN.md</div>
+        <div class="term-body whole" tabindex="0" aria-label="A made-up HUMAN.md">
+<pre class="tp"><span class="b"># HUMAN.md</span>
+
+How to work with me. I wrote or approved every line of this file.
+Nothing here grants permission to act: the rules of the tool and the
+project come first.
+
+<span class="b">## Communication</span>
+
+- When you need me, ask one short question with the options spelled out.
+- Explain the why in plain words.
+
+<span class="b">## Working style</span>
+
+- Do what I asked and no more. Propose extras instead of building them.
+
+<span class="b">## Feedback</span>
+
+- When I ask for feedback, discuss the idea with me before making changes.
+
+<span class="b">## Autonomy</span>
+
+- Ask before you push, deploy, delete or spend money.
+
+<span class="b">## In my own words</span>
+
+- Three points at most, then ask.</pre>
+        </div>
+      </div>
+    </figure>
+    <div class="prose">
+      <div class="table"><table>
+        <tr><th>Heading</th><th>What goes under it</th></tr>
+        <tr><td><b>Communication</b></td><td>How you want to be told things</td></tr>
+        <tr><td><b>Working style</b></td><td>How you want the work done</td></tr>
+        <tr><td><b>Feedback</b></td><td>How you want to be disagreed with</td></tr>
+        <tr><td><b>Autonomy</b></td><td>What needs your OK first</td></tr>
+        <tr><td><b>Boundaries</b></td><td>What an AI should never do</td></tr>
+        <tr><td><b>Context</b></td><td>What stays true about your setup</td></tr>
+        <tr><td><b>In my own words</b></td><td>Anything else</td></tr>
+      </table></div>
+      <p>It lives at <code>~/.config/human/HUMAN.md</code>. Edit it by hand whenever you like.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section id="rules" class="light" aria-labelledby="rules-h">
+<div class="wrap part">
+  <p class="kicker"><span>05</span>The rules</p>
   <div class="part-head">
     <h2 id="rules-h">What it is, and isn't.</h2>
     <p class="part-text">vibewrapped keeps what it counted apart from what you wrote. Only your own lines go in the
@@ -198,7 +246,7 @@ project come first.
   </div>
   <dl class="holds">
     <dt>Yours.</dt>
-    <dd>Plain text, on your computer. No markers, no statistics, no quotes from your history. It works without vibewrapped.</dd>
+    <dd>Plain text, on your computer, and every line in it is one you wrote or approved. No markers, no statistics, no quotes from your history. It works without vibewrapped.</dd>
     <dt>About the work, not about you.</dt>
     <dd>It says how to work with you. It is not a profile of who you are.</dd>
     <dt>Not a permission slip.</dt>
@@ -213,16 +261,16 @@ project come first.
     <div class="table"><table>
       <tr><th>Kind</th><th>What it is</th></tr>
       <tr><td><b>Observed</b></td><td>A count from your history, found by matching keywords, such as “130 messages matched the pushback words”, with the messages it was counted from. Keyword matching misses some and catches false ones, so read the messages before you trust the number. It stays in the app, and vibewrapped does not turn it into a rule.</td></tr>
-      <tr><td><b>Yours</b></td><td>A line you wrote, in the wording you chose. Only these go in your HUMAN.md, and you see the change before it is saved.</td></tr>
+      <tr><td><b>Yours</b></td><td>A line you wrote or approved, in the wording you chose. Only these go in your HUMAN.md, and you see the change before it is saved.</td></tr>
     </table></div>
     <p>With the <a href="/docs#skill">skill</a>, your agent can find where you said something before and help you word a line when you ask; you approve the text.</p>
   </div>
 </div>
 </section>
 
-<section id="evidence" class="light" aria-labelledby="evidence-h">
+<section id="evidence" class="tint" aria-labelledby="evidence-h">
 <div class="wrap part">
-  <p class="kicker"><span>05</span>Evidence</p>
+  <p class="kicker"><span>06</span>Evidence</p>
   <div class="part-head">
     <h2 id="evidence-h">What we know, and what we don't.</h2>
     <p class="part-text">What research says about instruction files so far, and the question it hasn't answered.</p>

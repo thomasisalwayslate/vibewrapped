@@ -183,9 +183,9 @@ Nothing here grants permission to act: the rules of the tool and the project com
     <pre id="own-lines"><code>vibewrapped human                       <i># your file, and how to add to it</i>
 vibewrapped human --add "Three points at most, then ask." --section "In my own words"</code></pre>
     <ul>
-      <li>You write every line. vibewrapped proposes none, and adds one only after you have seen the change and said yes (<code>--dry-run</code> shows it without saving).</li>
+      <li>You write or approve every line. vibewrapped itself proposes none, and adds one only after you have seen the change and said yes (<code>--dry-run</code> shows it without saving).</li>
       <li>No markers, statistics or quotes from your history. It works without vibewrapped, and you can edit it by hand whenever you like.</li>
-      <li>With the <a href="#skill">skill</a>, an agent can find where you said something before and help you word a line. You approve the text.</li>
+      <li>With the <a href="#skill">skill</a>, an agent can find where you said something before and draft a line. You edit it, approve it or reject it.</li>
       <li><code>--show</code> prints the file, <code>--path</code> says where it is, <code>--export PATH</code> copies it.</li>
     </ul>
 
@@ -274,6 +274,7 @@ claude plugin install vibewrapped@vibewrapped
 <i># Codex</i>
 codex plugin marketplace add thomasisalwayslate/vibewrapped
 codex plugin add vibewrapped@vibewrapped</code></pre>
+    <p>The searches run on your computer. What the agent reads from them goes to its provider if the agent runs in the cloud, like the rest of your conversation with it.</p>
     <p>Every report takes <code>--json</code> for agents and scripts. vibewrapped itself uses no AI, account or API key.</p>
 
     <h2 id="commands">Every command</h2>

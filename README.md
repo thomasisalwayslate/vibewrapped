@@ -190,7 +190,7 @@ Your history stays on your computer, and you decide what stays at all.
 
 ### Your HUMAN.md
 
-A plain Markdown file in which you tell any AI how to work with you. You write every line.
+A plain Markdown file in which you tell any AI how to work with you. You write or approve every line.
 
 ```bash
 uvx vibewrapped human                                              # your file, and how to add to it
