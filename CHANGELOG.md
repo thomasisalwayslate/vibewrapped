@@ -6,7 +6,7 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-12-14
+## [0.5.0] - 2026-12-15
 
 vibewrapped now does one thing first: it finds what you and your AI tools said and shows it where it was
 said. It measures and counts; it no longer suggests rules or says what a number means about you. What to
