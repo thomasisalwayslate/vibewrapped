@@ -29,12 +29,23 @@ def main() -> None:
     for d in (SITE / "demo", SITE / "example", example, media, shots, brand):
         shutil.rmtree(d, ignore_errors=True)
     media.mkdir(parents=True)
+    ff = ["ffmpeg", "-v", "error", "-y"]
     with tempfile.TemporaryDirectory() as tmp:
         run(sys.executable, "-m", "vibewrapped", "--demo", "wrapped", "--year", "--no-open", "--out", tmp)
         example.mkdir(parents=True)
         for f in ["index.html", *(p.name for p in Path(tmp).glob("slide-*.svg"))]:  # the slides: also on /wrapped
             shutil.copy(Path(tmp) / f, example / f)
-    ff = ["ffmpeg", "-v", "error", "-y"]
+    # The story as the page plays it: 9:16 on /wrapped, the wide carousel on the front page. Smaller than the
+    # 12 Mbps the page records, and a poster on the ring of days while it loads.
+    for fmt, name, width in (("story", "wrapped-story", 720), ("wide", "wrapped-wide", 1440)):
+        with tempfile.TemporaryDirectory() as tmp:
+            run(sys.executable, "-m", "vibewrapped", "--demo", "wrapped", "--year", "--no-open", "--video", fmt,
+                "--out", tmp)
+            recorded = next(Path(tmp).glob("*.mp4"))
+            run(*ff, "-i", str(recorded), "-vf", f"scale={width}:-2", "-c:v", "libx264", "-crf", "26", "-preset",
+                "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", str(media / f"{name}.mp4"))
+        run(*ff, "-ss", "2", "-i", str(media / f"{name}.mp4"), "-frames:v", "1", "-q:v", "3",
+            str(media / f"{name}.jpg"))
     # The link preview and the GitHub social preview (uploaded by hand in the repo settings), drawn at 2x
     chrome = find_chrome()
     if not chrome:
