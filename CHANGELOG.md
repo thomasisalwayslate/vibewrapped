@@ -6,6 +6,8 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
 ### Changed
 
 - Wrapped is redrawn in vibewrapped's own colours, the same as the app and the website: black, blue for what
@@ -354,7 +356,8 @@ What can break a script, an agent or a habit when you move from 0.4.0:
   `search`, `show`, `sources`, `sql` and `skill install`, reading Claude Code, Codex, OpenCode, Ollama,
   LM Studio and JSONL.
 
-[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.3.0...v0.4.0

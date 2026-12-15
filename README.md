@@ -22,7 +22,7 @@ That opens the app. The first run offers to search what you and your AI said, to
 numbers, or to look around on made-up data first (`uvx vibewrapped --demo`). Needs
 [uv](https://docs.astral.sh/uv/), nothing else.
 
-<p align="center"><img src="https://vibewrapped.alt8.app/media/terminal.gif?v=0.5.0-3" alt="The app on made-up data: the start screen, a search that finds a decision made in Codex, the conversation open at that message, then the overview" width="820"></p>
+<p align="center"><img src="https://vibewrapped.alt8.app/media/terminal.gif?v=0.6.0" alt="The app on made-up data: the start screen, a search that finds a decision made in Codex, the conversation open at that message, then the overview" width="820"></p>
 
 ```text
   vibewrapped  ›  search  sqlite postgres
@@ -120,7 +120,7 @@ which it is.
 
 ### How you work
 
-<img src="https://vibewrapped.alt8.app/shots/friction.svg" alt="vibewrapped friction, from made-up data: themes with your own words as examples, stopped turns, failing commands" width="820">
+<img src="https://vibewrapped.alt8.app/shots/friction.svg?v=0.6.0" alt="vibewrapped friction, from made-up data: themes with your own words as examples, stopped turns, failing commands" width="820">
 
 ```bash
 uvx vibewrapped profile              # how you write, when you work, how you steer, and what changed
@@ -133,13 +133,13 @@ counts; it does not conclude. If you want rules out of it, ask your agent: it re
 and adds nothing to a file until you say yes. Finding corrections is keyword matching, so read it as a
 signal ([how it scores](#how-the-numbers-work)).
 
-<img src="https://vibewrapped.alt8.app/shots/profile.svg" alt="vibewrapped profile: writing style, rhythm and steering" width="820">
+<img src="https://vibewrapped.alt8.app/shots/profile.svg?v=0.6.0" alt="vibewrapped profile: writing style, rhythm and steering" width="820">
 
 What was observed: how you write, when you work, how many things you juggle, how you steer, and what
 changed (the last 30 days against the 30 before). These are counts, not instructions.
 `profile --write PATH` saves the report as Markdown.
 
-<img src="https://vibewrapped.alt8.app/shots/limits.svg" alt="vibewrapped limits: hits, the typical time until your next prompt, window readings, context compactions and advice" width="820">
+<img src="https://vibewrapped.alt8.app/shots/limits.svg?v=0.6.0" alt="vibewrapped limits: hits, the typical time until your next prompt, window readings, context compactions and advice" width="820">
 
 Limit hits per tool and window, how long until your next prompt (typically; it is not time spent
 waiting), whether you switched to another tool, the hours they usually land in, how full each window got on a typical day, how
@@ -147,7 +147,7 @@ often sessions ran out of context, and API errors. Ends with what the numbers sa
 
 ### Voice
 
-<img src="https://vibewrapped.alt8.app/shots/voice.svg" alt="vibewrapped voice: how you write with AI and to people" width="820">
+<img src="https://vibewrapped.alt8.app/shots/voice.svg?v=0.6.0" alt="vibewrapped voice: how you write with AI and to people" width="820">
 
 `vibewrapped voice --write` saves `voice.md`, a second file for agents that draft an email, a post or
 a README in your name. It has:
@@ -349,7 +349,7 @@ built. A scheduled run and a command you type at the same moment wait for each o
 
 ## Wrapped
 
-<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-card.gif?v=0.5.0-3" alt="vibewrapped wrapped in a terminal, on made-up data: the card it prints, the Night-Shift Orchestrator, with six bars, a signature move and a nemesis" width="620"></p>
+<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-card.gif?v=0.6.0" alt="vibewrapped wrapped in a terminal, on made-up data: the card it prints, The Boomerang, with six bars, a signature move and a nemesis" width="620"></p>
 
 ```bash
 uvx vibewrapped wrapped              # this year (in January, the year that just ended)
@@ -370,12 +370,12 @@ None of them shows project names or message text; `--style wrapped` is the defau
 
 | `character` | `receipt` |
 |---|---|
-| <img src="https://vibewrapped.alt8.app/shots/card-character.svg" alt="character card: archetype, six stat bars, signature move, nemesis and how to work with me" width="400"> | <img src="https://vibewrapped.alt8.app/shots/card-receipt.svg" alt="receipt card: itemised totals and a barcode of your year" width="400"> |
+| <img src="https://vibewrapped.alt8.app/shots/card-character.svg?v=0.6.0" alt="character card: archetype, six stat bars, signature move, nemesis and how to work with me" width="400"> | <img src="https://vibewrapped.alt8.app/shots/card-receipt.svg?v=0.6.0" alt="receipt card: itemised totals and a barcode of your year" width="400"> |
 | **`tiles`** | **`heatmap`** |
-| <img src="https://vibewrapped.alt8.app/shots/card-tiles.svg" alt="tiles card: time, tools, limits and you" width="400"> | <img src="https://vibewrapped.alt8.app/shots/card-heatmap.svg" alt="heatmap card: a year of activity" width="400"> |
+| <img src="https://vibewrapped.alt8.app/shots/card-tiles.svg?v=0.6.0" alt="tiles card: time, tools, limits and you" width="400"> | <img src="https://vibewrapped.alt8.app/shots/card-heatmap.svg?v=0.6.0" alt="heatmap card: a year of activity" width="400"> |
 
-Your archetype ("The Night-Shift Orchestrator", "The Daylight Deep Diver"…) comes from when you work,
-how many projects you juggle and how you prompt. It's a bit of fun, built from behaviour only.
+Your archetype (The Boomerang `<`, The Night Shift `)`, The One-Worder `>_`…) is earned by one measured
+habit, such as going to another tool and back. It's a bit of fun, built from behaviour only.
 
 ## Privacy
 

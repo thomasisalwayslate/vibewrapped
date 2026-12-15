@@ -6,7 +6,7 @@ import shutil
 import sys
 from functools import cache
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 NAME = "vibewrapped"
 REPO = "github.com/thomasisalwayslate/vibewrapped"
 SITE = "vibewrapped.alt8.app"  # what a shared card points to

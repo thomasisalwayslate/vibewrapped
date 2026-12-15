@@ -1,7 +1,7 @@
 {
   "name": "vibewrapped",
   "displayName": "vibewrapped",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Find what you said to AI: search your own past conversations across Claude Code, Codex, Cursor and other tools, open the exact message, and pick up where you left off. Also how you work, a HUMAN.md in your own words, and your Wrapped. Runs the local vibewrapped CLI, which makes no network calls.",
   "author": { "name": "thomasisalwayslate", "url": "https://github.com/thomasisalwayslate" },
   "homepage": "https://vibewrapped.alt8.app",
