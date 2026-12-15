@@ -1,3 +1,18 @@
+// A block that holds one command gets the same copy button as the commands on the front page. It copies the
+// command without its grey note. Blocks of several commands get none: pasted at once, they would all run.
+document.querySelectorAll(':is(.doc,.prose) pre').forEach((pre, n) => {
+  const bare = pre.cloneNode(true);
+  bare.querySelectorAll('i').forEach(i => i.remove());
+  const lines = bare.textContent.split('\n').map(l => l.trimEnd()).filter(Boolean);
+  if (lines.length !== 1 || !/^(vibewrapped|uvx?|claude|codex|pipx) /.test(lines[0] + ' ')) return;
+  const box = document.createElement('div'), b = document.createElement('button');
+  box.className = 'sh';
+  b.className = 'copy'; b.type = 'button'; b.dataset.copy = ''; b.dataset.text = lines[0];
+  b.setAttribute('aria-label', 'Copy the command');
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span>';
+  pre.replaceWith(box); box.append(pre, b);
+});
+
 // Copy buttons: copy the command text, without the # comment lines, then say "Copied" for a moment.
 const said = document.getElementById('copied');
 document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
@@ -54,33 +69,6 @@ document.querySelectorAll('.tp[data-play]').forEach(tp => {
     }
   })();
 });
-
-// On a page whose nav has story bars: they fill up to the section you're reading, and the nav takes the colour
-// of what's under it.
-const segs = [...document.querySelectorAll('.segs a')];
-if (segs.length) {
-  const nav = document.querySelector('nav.top');
-  const theme = document.querySelector('meta[name="theme-color"]');
-  const marks = segs.map(a => document.querySelector(a.getAttribute('href')));
-  const areas = [...document.querySelectorAll('#top, section[id], footer')];
-  let under = null;
-  const fill = () => {
-    const y = innerHeight * 0.4;
-    let at = -1;
-    marks.forEach((s, i) => { if (s.getBoundingClientRect().top < y) at = i; });
-    segs.forEach((a, i) => a.classList.toggle('on', i <= at));
-    const mid = nav.offsetHeight / 2;
-    const now = areas.find(s => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; }) || areas[0];
-    if (now === under) return;
-    under = now;
-    const bg = getComputedStyle(now).backgroundColor;
-    const colour = bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent' ? '#000000' : bg;
-    nav.style.setProperty('--top-bg', colour);
-    nav.classList.toggle('on-light', now.classList.contains('light'));
-    theme.content = colour;
-  };
-  addEventListener('scroll', fill, {passive: true}); fill();
-}
 
 // Docs: the list on the left marks the section you're reading. On a narrow screen it starts closed, and closes
 // again once you pick a section.

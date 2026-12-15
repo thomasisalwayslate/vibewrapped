@@ -9,17 +9,18 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta property="og:title" content="About · vibewrapped">
 <meta property="og:description" content="Why vibewrapped exists: so you can find what you already told an AI, in any tool, instead of explaining yourself again. Open source, local, and yours.">
-<meta property="og:image" content="https://vibewrapped.alt8.app/media/og.png?v=0.5.0">
+<meta property="og:image" content="https://vibewrapped.alt8.app/media/og.png?v=0.5.0-4">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
 <meta property="og:url" content="https://vibewrapped.alt8.app/about">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0A0A'/%3E%3Cpath d='M25 19l13 13-13 13' fill='none' stroke='%2341A6F6' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/site.css?v=0.5.0-3">
-<script src="/site.js?v=0.5.0-3" defer></script>
+<link rel="stylesheet" href="/site.css?v=0.5.0-4">
+<script src="/site.js?v=0.5.0-4" defer></script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ic-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5V5a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 4 5v8.5A1.5 1.5 0 0 0 5.5 15H6"/></symbol><symbol id="ic-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol></defs></svg>
 
 <nav class="top" aria-label="Main">
   <div class="wrap">
@@ -36,17 +37,15 @@
 
 <main class="light">
 <div class="wrap">
-  <article class="doc essay">
+  <article class="letter prose">
+    <p class="kicker"><span>›</span>About</p>
     <h1>Stop explaining yourself again.</h1>
-    <p class="lead">What you have told AI is already written down, spread across tools that each keep it their own way. vibewrapped finds it again, on your computer, and leads you back to where it was said.</p>
 
-    <h2 id="why">Why I built this</h2>
-    <p>Working with AI kept costing me the same thing: explaining myself again. The step we'd already decided. Doing more than I asked. Touching files I never mentioned. Every new session started from zero, and every new tool too.</p>
+    <p class="opening">Working with AI kept costing me the same thing: explaining myself again. The step we'd already decided. Doing more than I asked. Touching files I never mentioned. Every new session started from zero, and every new tool too.</p>
     <p>I'm neurodivergent, and it wore me out. You don't need to be to feel it, though: anyone who works with AI all day gets tired of repeating themselves.</p>
-    <p>So I built vibewrapped to find what I had already said, in whichever tool I said it, and to help me write down how I work, once, for every AI I use. If you know the feeling, it's for you too.</p>
-    <p class="by"><a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a></p>
+    <p>What I had told AI was already written down, spread across tools that each keep it their own way. So I built vibewrapped to find it again, in whichever tool I said it, on my own computer, and to lead me back to where it was said. And to help me write down how I work, once, for every AI I use. If you know the feeling, it's for you too.</p>
 
-    <h2 id="belief">What it holds to</h2>
+    <p>I hold it to a few things:</p>
     <dl class="holds">
       <dt>The file is yours.</dt>
       <dd>Plain text, on your computer, readable by any tool. Nothing goes into it without your yes, and it works without vibewrapped.</dd>
@@ -62,9 +61,14 @@
       <dd>It never writes a line that lets an AI do more without asking. Only you can.</dd>
     </dl>
 
-    <h2 id="open">Open source</h2>
-    <p>MIT licensed and free. It's a personal project, so it doesn't take pull requests: fork it, copy it, make it yours. Bugs and ideas go in <a href="https://github.com/thomasisalwayslate/vibewrapped/issues/new/choose">issues</a>.</p>
-    <p><a class="more-link" href="/docs">Read the docs →</a></p>
+    <p>It's MIT licensed and free. It's a personal project, so it doesn't take pull requests: fork it, copy it, make it yours. Bugs and ideas go in <a href="https://github.com/thomasisalwayslate/vibewrapped/issues/new/choose">issues</a>.</p>
+
+    <p class="sign">Thanks for reading,<b><a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a></b></p>
+
+    <div class="after">
+      <div class="cmd"><code id="cmd-try">uvx vibewrapped --demo</code><button class="copy" type="button" data-copy="cmd-try" aria-label="Copy the command"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
+      <a class="btn" href="/docs">Read the docs</a>
+    </div>
   </article>
 </div>
 </main>
@@ -72,7 +76,7 @@
 <footer>
   <div class="wrap">
     <span>© 2026 <a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a>. MIT licence. Everything shown is made-up data.</span>
-    <nav aria-label="Links"><a href="/human">HUMAN.md</a> <a href="/wrapped">Wrapped</a> <a href="/docs">Docs</a> <a href="/about">About</a> <a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a></nav>
+    <nav aria-label="Links"><a href="/human">HUMAN.md</a> <a href="/wrapped">Wrapped</a> <a href="/docs">Docs</a> <a href="/about">About</a> <a href="https://github.com/thomasisalwayslate/vibewrapped/blob/main/CHANGELOG.md">Changelog</a> <a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a></nav>
   </div>
 </footer>
 <p class="sr" id="copied" aria-live="polite"></p>

@@ -32,7 +32,8 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         run(sys.executable, "-m", "vibewrapped", "--demo", "wrapped", "--year", "--no-open", "--out", tmp)
         example.mkdir(parents=True)
-        shutil.copy(Path(tmp) / "index.html", example / "index.html")
+        for f in ["index.html", *(p.name for p in Path(tmp).glob("slide-*.svg"))]:  # the slides: also on /wrapped
+            shutil.copy(Path(tmp) / f, example / f)
     ff = ["ffmpeg", "-v", "error", "-y"]
     # The link preview and the GitHub social preview (uploaded by hand in the repo settings), drawn at 2x
     chrome = find_chrome()

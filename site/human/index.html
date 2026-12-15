@@ -9,17 +9,18 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta property="og:title" content="HUMAN.md · vibewrapped">
 <meta property="og:description" content="HUMAN.md is a plain Markdown file that says how an AI should work with you: what is in it, how a line gets in, how each tool reads it, and what is and isn't known about whether it helps.">
-<meta property="og:image" content="https://vibewrapped.alt8.app/media/og.png?v=0.5.0">
+<meta property="og:image" content="https://vibewrapped.alt8.app/media/og.png?v=0.5.0-4">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
 <meta property="og:url" content="https://vibewrapped.alt8.app/human">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0A0A'/%3E%3Cpath d='M25 19l13 13-13 13' fill='none' stroke='%2341A6F6' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/site.css?v=0.5.0-3">
-<script src="/site.js?v=0.5.0-3" defer></script>
+<link rel="stylesheet" href="/site.css?v=0.5.0-4">
+<script src="/site.js?v=0.5.0-4" defer></script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ic-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5V5a1.5 1.5 0 0 0-1.5-1.5h-8A1.5 1.5 0 0 0 4 5v8.5A1.5 1.5 0 0 0 5.5 15H6"/></symbol><symbol id="ic-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol></defs></svg>
 
 <nav class="top" aria-label="Main">
   <div class="wrap">
@@ -34,113 +35,228 @@
   </div>
 </nav>
 
-<main class="light">
-<div class="wrap">
-  <article class="doc essay">
+<header id="top" class="wrap hero">
+  <div class="hero-words">
     <h1>HUMAN.md</h1>
-    <p class="lead">A plain Markdown file that says how an AI should work with you.</p>
-
+    <p class="lead">A plain Markdown file that says how an AI should work with you. You write every line; nothing
+      goes in until you save.</p>
+    <div class="run">
+      <div class="cmd"><code id="cmd-hero">uvx vibewrapped human</code><button class="copy" type="button" data-copy="cmd-hero" aria-label="Copy the command"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
+      <a class="btn" href="/docs#file">Read the docs</a>
+    </div>
+    <p class="priv">Plain text on your computer. It works without vibewrapped.</p>
     <div class="files3">
       <p><code>README.md</code><span>What is this project?</span></p>
       <p><code>AGENTS.md</code><span>How should an agent work on it?</span></p>
       <p><code>HUMAN.md</code><span>How should an agent work with you?</span></p>
     </div>
+  </div>
+  <figure class="term app">
+    <video src="/media/keep.mp4?v=0.5.0-4" poster="/media/keep.jpg?v=0.5.0-4" muted loop playsinline preload="metadata" width="1902" height="1224"
+      aria-label="HUMAN.md in the app, on made-up data: a line written in your own words, put under Communication, and saved to the file beside it"></video>
+    <figcaption>The app on made-up data: one line, written in your own words and saved.</figcaption>
+  </figure>
+</header>
 
-    <h2 id="file">The file</h2>
-    <pre><code># HUMAN.md
+<section id="write" class="light" aria-labelledby="write-h">
+<div class="wrap part ruled">
+  <p class="kicker"><span>01</span>Write</p>
+  <div class="part-head">
+    <h2 id="write-h">One line, in your own words.</h2>
+    <p class="part-text">Open the file and type, or add a line from the shell. vibewrapped shows the change and saves
+      nothing until you say yes. It proposes no lines of its own.</p>
+  </div>
+  <figure class="term example">
+    <div class="term-box">
+      <div class="term-bar" aria-hidden="true">~</div>
+      <div class="term-body" style="--rows:15" tabindex="0" aria-label="A terminal: vibewrapped shows the line it would add to HUMAN.md, asks, then saves it">
+<pre class="tp" data-play><span class="d">$ </span><span class="b">vibewrapped human --add "Three points at most, then ask." --section "In my own words"</span>
+
+  This adds to <span class="b">~/.config/human/HUMAN.md</span>:
+
+    <span class="a">+ </span>
+    <span class="a">+ </span>## In my own words
+    <span class="a">+ </span>
+    <span class="a">+ </span>- Three points at most, then ask.
+
+  Save? [Y/n] y
+  Saved. <span class="d">It is yours: edit it in any editor.</span>
+<span class="d">  vibewrapped only ever adds lines you agree to.</span></pre>
+      </div>
+    </div>
+    <figcaption>Made-up example. <code>--dry-run</code> shows the change and saves nothing.</figcaption>
+  </figure>
+</div>
+</section>
+
+<section id="file" class="tint" aria-labelledby="file-h">
+<div class="wrap part">
+  <p class="kicker"><span>02</span>The file</p>
+  <div class="part-head">
+    <h2 id="file-h">Plain Markdown, under seven headings.</h2>
+    <p class="part-text">No markers, no statistics, no quotes from your history. A heading appears once it has a
+      line; skip the ones you don't need.</p>
+  </div>
+  <div class="split">
+    <figure class="term">
+      <div class="term-box">
+        <div class="term-bar" aria-hidden="true">~/.config/human/HUMAN.md</div>
+        <div class="term-body whole" tabindex="0" aria-label="A made-up HUMAN.md">
+<pre class="tp"><span class="b"># HUMAN.md</span>
 
 How to work with me. I wrote or approved every line of this file.
-Nothing here grants permission to act: the rules of the tool and the project come first.
+Nothing here grants permission to act: the rules of the tool and the
+project come first.
 
-## Communication
+<span class="b">## Communication</span>
 
 - When you need me, ask one short question with the options spelled out.
 - Explain the why in plain words.
 
-## Working style
+<span class="b">## Working style</span>
 
 - Do what I asked and no more. Propose extras instead of building them.
 
-## Autonomy
+<span class="b">## Autonomy</span>
 
 - Ask before you push, deploy, delete or spend money.
 
-## In my own words
+<span class="b">## In my own words</span>
 
-- Long lists lose me. Three points at most, then ask.</code></pre>
-    <div class="table"><table>
-      <tr><th>Heading</th><th>What goes under it</th></tr>
-      <tr><td><b>Communication</b></td><td>How you want to be told things</td></tr>
-      <tr><td><b>Working style</b></td><td>How you want the work done</td></tr>
-      <tr><td><b>Feedback</b></td><td>How you want to be disagreed with</td></tr>
-      <tr><td><b>Autonomy</b></td><td>What needs your OK first</td></tr>
-      <tr><td><b>Boundaries</b></td><td>What an AI should never do</td></tr>
-      <tr><td><b>Context</b></td><td>What stays true about your setup</td></tr>
-      <tr><td><b>In my own words</b></td><td>Anything else</td></tr>
-    </table></div>
-    <p>A heading appears once it has a line. Skip the ones you don't need.</p>
+- Three points at most, then ask.</pre>
+        </div>
+      </div>
+    </figure>
+    <div class="prose">
+      <div class="table"><table>
+        <tr><th>Heading</th><th>What goes under it</th></tr>
+        <tr><td><b>Communication</b></td><td>How you want to be told things</td></tr>
+        <tr><td><b>Working style</b></td><td>How you want the work done</td></tr>
+        <tr><td><b>Feedback</b></td><td>How you want to be disagreed with</td></tr>
+        <tr><td><b>Autonomy</b></td><td>What needs your OK first</td></tr>
+        <tr><td><b>Boundaries</b></td><td>What an AI should never do</td></tr>
+        <tr><td><b>Context</b></td><td>What stays true about your setup</td></tr>
+        <tr><td><b>In my own words</b></td><td>Anything else</td></tr>
+      </table></div>
+      <p>It lives at <code>~/.config/human/HUMAN.md</code>. Edit it by hand whenever you like.</p>
+    </div>
+  </div>
+</div>
+</section>
 
-    <h2 id="lines">How a line gets in</h2>
-    <p>vibewrapped keeps two kinds of statement apart:</p>
-    <div class="table"><table>
-      <tr><th>Kind</th><th>What it is</th></tr>
-      <tr><td><b>Observed</b></td><td>A count from your history, found by matching keywords, such as “130 messages matched the pushback words”, with the messages it was counted from. Keyword matching misses some and catches false ones, so read the messages before you trust the number. It stays in the app, and vibewrapped does not turn it into a rule.</td></tr>
-      <tr><td><b>Yours</b></td><td>A line you wrote, in the wording you chose. Only these go in your HUMAN.md, and you see the change before it is saved.</td></tr>
-    </table></div>
-    <p>Open the file and type, or add a line with <code>vibewrapped human --add</code>. With the <a href="/docs#skill">skill</a>, your agent can find where you said something before and help you word a line when you ask; you approve the text.</p>
+<section id="portable" class="light" aria-labelledby="portable-h">
+<div class="wrap part">
+  <p class="kicker"><span>03</span>Connect</p>
+  <div class="part-head">
+    <h2 id="portable-h">One file, every tool.</h2>
+    <p class="part-text">No tool loads a HUMAN.md on its own yet, so each one gets it in its own way.
+      <code>--connect</code> shows the steps for the tools on your computer, and which ones are yours.</p>
+  </div>
+  <figure class="term example">
+    <div class="term-box">
+      <div class="term-bar" aria-hidden="true">~</div>
+      <div class="term-body" tabindex="0" aria-label="A terminal: vibewrapped lists each AI tool, whether it reads HUMAN.md, and the one line each still needs">
+<pre class="tp" data-play><span class="d">$ </span><span class="b">vibewrapped human --connect</span>
 
-    <h2 id="rules">What it is, and isn't</h2>
-    <dl class="holds">
-      <dt>Yours.</dt>
-      <dd>Plain text at <code>~/.config/human/HUMAN.md</code>. No markers, no statistics, no quotes from your history. It works without vibewrapped.</dd>
-      <dt>About the work, not about you.</dt>
-      <dd>It says how to work with you. It is not a profile of who you are.</dd>
-      <dt>Not a permission slip.</dt>
-      <dd>Nothing in it lets an AI do more without asking. What an AI may do is only ever written by you.</dd>
-      <dt>Short.</dt>
-      <dd>Every line costs attention. Keep the ones an AI can actually check itself against.</dd>
-      <dt>Alive.</dt>
-      <dd>An AI follows an old line even when it is no longer true. Delete what you've outgrown.</dd>
-    </dl>
+  Handing <span class="b">~/.config/human/HUMAN.md</span> to your agents
 
-    <h2 id="portable">One file, every tool</h2>
-    <p>The file isn't tied to a tool. No tool loads a HUMAN.md on its own yet, so each one gets it in its own way:</p>
+  ● Claude Code  <span class="d">one line, loaded every session</span>  <span class="d">· connected</span>
+  <span class="d">○</span> Codex        <span class="d">one line; works when the agent opens the file</span>
+      <span class="d">add to ~/.codex/AGENTS.md:</span> Before you start, read ~/.config/human/HUMAN.md:
+      it says how to work with me.
+  <span class="d">○</span> OpenCode     <span class="d">one line; works when the agent opens the file</span>  <span class="d">· not found on this computer</span>
+  <span class="d">○</span> Gemini CLI   <span class="d">one line; works when the agent opens the file</span>  <span class="d">· not found on this computer</span>
+  <span class="d">○</span> Cursor       <span class="d">copy the content in by hand; it will not update on its own</span>
+      <span class="d">paste into:</span> Cursor Settings → Rules → User Rules
+
+<span class="d">  With `vibewrapped skill install`, an agent can also read it with `vibewrapped human --show`.</span>
+<span class="d">  A tool that runs in the cloud sends this file to its provider with your conversation, like any</span>
+<span class="d">  other instruction you give it. Write nothing in it you would not type into that tool.</span></pre>
+      </div>
+    </div>
+    <figcaption>Made-up example: Claude Code already reads the file; Codex needs one line.</figcaption>
+  </figure>
+  <div class="prose">
     <div class="table"><table>
       <tr><th>Tool</th><th>How it gets the file</th></tr>
       <tr><td><b>Claude Code</b></td><td>One import line. Loaded every session</td></tr>
       <tr><td><b>Codex, OpenCode, Gemini CLI</b></td><td>One line asking the agent to read it. It works when the agent opens the file</td></tr>
       <tr><td><b>Cursor</b></td><td>Pasted into User Rules by hand</td></tr>
     </table></div>
-    <p><code>vibewrapped human --connect</code> shows the steps for the tools on your computer. <a href="/docs#connect">More in the docs</a>.</p>
-    <p>Many tools now keep their own memory of your preferences, each inside itself. If you use one tool and its memory is enough, use that. HUMAN.md is the part you can read, edit and carry.</p>
-
-    <h2 id="evidence">What we know, and what we don't</h2>
-    <dl class="holds">
-      <dt>Agents mostly follow the files they load.</dt>
-      <dd>A 2026 study found coding agents follow such instructions <a href="https://arxiv.org/abs/2611.13709">more often than not</a>, though some are never respected.</dd>
-      <dt>Following is not the same as doing better.</dt>
-      <dd>For project files, researchers found <a href="https://arxiv.org/abs/2602.11988">no general gain in task success</a>, and a higher cost.</dd>
-      <dt>Preferences fade in long conversations.</dt>
-      <dd>In a 2025 benchmark, most models kept to a stated preference <a href="https://arxiv.org/abs/2502.09597">less than one time in ten after ten turns</a>, unless reminded.</dd>
-      <dt>Old lines get followed too.</dt>
-      <dd>Agents followed an outdated instruction file over the code in front of them <a href="https://arxiv.org/abs/2610.30571">nine times in ten</a>.</dd>
-      <dt>Profiles can make an AI agree with you more.</dt>
-      <dd>Memory of who a user is <a href="https://arxiv.org/abs/2509.12517">raised agreement</a> in tests. That is why this file holds work rules, not beliefs.</dd>
-      <dt>We haven’t yet measured whether HUMAN.md improves outcomes.</dt>
-      <dd>The studies above look at project instruction files. Whether a file about how you work makes an AI work better with you is still an open question.</dd>
-    </dl>
-
-    <h2 id="start">Write yours</h2>
-    <pre><code>uvx vibewrapped human --add "Three points at most, then ask." --section "In my own words"</code></pre>
-    <p><a class="more-link" href="/docs#file">Every option, in the docs →</a></p>
-  </article>
+    <p>Many tools now keep their own memory of your preferences, each inside itself. If you use one tool and its memory is enough, use that. HUMAN.md is the part you can read, edit and carry. <a href="/docs#connect">More in the docs</a>.</p>
+  </div>
 </div>
-</main>
+</section>
+
+<section id="rules" class="tint" aria-labelledby="rules-h">
+<div class="wrap part">
+  <p class="kicker"><span>04</span>The rules</p>
+  <div class="part-head">
+    <h2 id="rules-h">What it is, and isn't.</h2>
+    <p class="part-text">vibewrapped keeps what it counted apart from what you wrote. Only your own lines go in the
+      file.</p>
+  </div>
+  <dl class="holds">
+    <dt>Yours.</dt>
+    <dd>Plain text, on your computer. No markers, no statistics, no quotes from your history. It works without vibewrapped.</dd>
+    <dt>About the work, not about you.</dt>
+    <dd>It says how to work with you. It is not a profile of who you are.</dd>
+    <dt>Not a permission slip.</dt>
+    <dd>Nothing in it lets an AI do more without asking. What an AI may do is only ever written by you.</dd>
+    <dt>Short.</dt>
+    <dd>Every line costs attention. Keep the ones an AI can actually check itself against.</dd>
+    <dt>Alive.</dt>
+    <dd>An AI follows an old line even when it is no longer true. Delete what you've outgrown.</dd>
+  </dl>
+  <div class="prose">
+    <h3 id="lines">How a line gets in</h3>
+    <div class="table"><table>
+      <tr><th>Kind</th><th>What it is</th></tr>
+      <tr><td><b>Observed</b></td><td>A count from your history, found by matching keywords, such as “130 messages matched the pushback words”, with the messages it was counted from. Keyword matching misses some and catches false ones, so read the messages before you trust the number. It stays in the app, and vibewrapped does not turn it into a rule.</td></tr>
+      <tr><td><b>Yours</b></td><td>A line you wrote, in the wording you chose. Only these go in your HUMAN.md, and you see the change before it is saved.</td></tr>
+    </table></div>
+    <p>With the <a href="/docs#skill">skill</a>, your agent can find where you said something before and help you word a line when you ask; you approve the text.</p>
+  </div>
+</div>
+</section>
+
+<section id="evidence" class="light" aria-labelledby="evidence-h">
+<div class="wrap part">
+  <p class="kicker"><span>05</span>Evidence</p>
+  <div class="part-head">
+    <h2 id="evidence-h">What we know, and what we don't.</h2>
+    <p class="part-text">What research says about instruction files so far, and the question it hasn't answered.</p>
+  </div>
+  <dl class="holds">
+    <dt>Agents mostly follow the files they load.</dt>
+    <dd>A 2026 study found coding agents follow such instructions <a href="https://arxiv.org/abs/2611.13709">more often than not</a>, though some are never respected.</dd>
+    <dt>Following is not the same as doing better.</dt>
+    <dd>For project files, researchers found <a href="https://arxiv.org/abs/2602.11988">no general gain in task success</a>, and a higher cost.</dd>
+    <dt>Preferences fade in long conversations.</dt>
+    <dd>In a 2025 benchmark, most models kept to a stated preference <a href="https://arxiv.org/abs/2502.09597">less than one time in ten after ten turns</a>, unless reminded.</dd>
+    <dt>Old lines get followed too.</dt>
+    <dd>Agents followed an outdated instruction file over the code in front of them <a href="https://arxiv.org/abs/2610.30571">nine times in ten</a>.</dd>
+    <dt>Profiles can make an AI agree with you more.</dt>
+    <dd>Memory of who a user is <a href="https://arxiv.org/abs/2509.12517">raised agreement</a> in tests. That is why this file holds work rules, not beliefs.</dd>
+    <dt>We haven’t yet measured whether HUMAN.md improves outcomes.</dt>
+    <dd>The studies above look at project instruction files. Whether a file about how you work makes an AI work better with you is still an open question.</dd>
+  </dl>
+</div>
+</section>
+
+<section class="dark" aria-labelledby="end-h">
+<div class="wrap closing">
+  <h2 id="end-h">Write yours.</h2>
+  <p>One line is enough to start. It shows you the change, and saves it only when you say yes.</p>
+  <div class="cmd"><code id="cmd-end">uvx vibewrapped human</code><button class="copy" type="button" data-copy="cmd-end" aria-label="Copy the command"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copied</span></button></div>
+  <a class="more-link" href="/docs#file">Every option, in the docs →</a>
+</div>
+</section>
 
 <footer>
   <div class="wrap">
     <span>© 2026 <a href="https://github.com/thomasisalwayslate">thomasisalwayslate</a>. MIT licence. Everything shown is made-up data.</span>
-    <nav aria-label="Links"><a href="/human">HUMAN.md</a> <a href="/wrapped">Wrapped</a> <a href="/docs">Docs</a> <a href="/about">About</a> <a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a></nav>
+    <nav aria-label="Links"><a href="/human">HUMAN.md</a> <a href="/wrapped">Wrapped</a> <a href="/docs">Docs</a> <a href="/about">About</a> <a href="https://github.com/thomasisalwayslate/vibewrapped/blob/main/CHANGELOG.md">Changelog</a> <a href="https://github.com/thomasisalwayslate/vibewrapped">GitHub</a></nav>
   </div>
 </footer>
 <p class="sr" id="copied" aria-live="polite"></p>
