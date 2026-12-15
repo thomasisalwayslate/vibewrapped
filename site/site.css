@@ -199,9 +199,9 @@ p.part-text{display:block}
 /* About: a letter, in one narrow column */
 .letter{max-width:36em;padding:clamp(56px,7vw,104px) 0 clamp(72px,9vw,128px)}
 .letter .kicker + h1{margin-top:20px}
+.letter h1 + p{margin-top:36px}
 .letter h1{font:700 clamp(40px,5vw,64px)/1.02 var(--display);letter-spacing:-.04em}
 .letter p,.letter dl{margin-top:22px;font-size:19px;line-height:1.65;color:var(--text)}
-.letter .opening{margin-top:36px;font-size:23px;line-height:1.5;color:var(--black)}
 .letter .holds dt{font-size:19px}
 .letter .holds dd{font-size:17px}
 .letter .sign{margin-top:48px;color:var(--black)}
@@ -255,7 +255,6 @@ footer a:hover{color:var(--blue)}
   .lead,.part-text{font-size:17px}
   .slides{margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px;scroll-padding:0 20px}
   .letter p,.letter dl{font-size:18px}
-  .letter .opening{font-size:20px}
 }
 @media (max-width:600px){
   .links{gap:8px 14px;font-size:14px}
