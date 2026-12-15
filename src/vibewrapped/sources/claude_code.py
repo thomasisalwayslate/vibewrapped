@@ -25,7 +25,7 @@ NAME = "claude-code"
 LABEL = "Claude Code"
 WHERE = "~/.claude/projects"  # where it looks, for `vibewrapped doctor`
 
-SLASH_RX = re.compile(r"<command-name>(.*?)</command-name>.*?(?:<command-args>(.*?)</command-args>)?", re.S)
+SLASH_RX = re.compile(r"<command-name>(.*?)</command-name>(?:.*?<command-args>(.*?)</command-args>)?", re.S)
 AGENT_PREFIXES = (
     "<task-notification>", "<system-reminder>", "Another Claude session sent", "<cross-session-message",
     "Background (from the session that started", "<artifact-content-authored-by-others",
@@ -173,7 +173,7 @@ def parse_file(ctx: Ctx, path_str: str) -> dict:
             m = SLASH_RX.search(text) if text.startswith("<command-") else None
             if m:
                 s.add_message("user", "human", ts, f"{m.group(1).strip()} {(m.group(2) or '').strip()}".strip(),
-                              source_id=d.get("uuid"))
+                              kind="command", source_id=d.get("uuid"))
                 continue
             origin = as_dict(d.get("origin")).get("kind")
             said = (origin in ("task-notification", "peer")  # the log itself says an agent or the app wrote it

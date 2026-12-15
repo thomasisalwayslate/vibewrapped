@@ -60,6 +60,8 @@ This is the main use. Follow it for every question about the past.
    - `kind: "queued"`: typed while the AI was working. The user's words, often a correction.
    - `kind: "answer"`: an answer picked on a question card, stored as `Q: … A: …`. A choice, with
      the question it answered.
+   - `kind: "command"`: a slash command the user ran (such as `/model opus`). It talks to the tool, not
+     to the AI, and is not counted as a prompt.
    - `author` other than `human`: an AI said it. Never report it as the user's view.
    - `author_from: "inferred"`: the log does not say who wrote the message; a rule on its wording
      decided. Say so when the answer rests on that message alone.
@@ -166,12 +168,14 @@ when they ask you to write.
   `kept` is NULL when the conversation was read from its tool's log, else `only-copy` or `not-found`.
   `kind = 'main'` are sessions the user drove; others were run by agents.
 - `messages(session_id, seq, ref, ref_from, source_id, role, author, author_from, timestamp, model, text,
-  kind, pasted)`. `ref` names the message for good; `ref_from` says what it is built on: `source` (the
+  kind, pasted, copied)`. `ref` names the message for good; `ref_from` says what it is built on: `source` (the
   tool's own id for the message), `time` (when it was said and by whom) or `text` (its words; the
   weakest). `author_from` is `source` or `inferred`. `author` is
   `human` (the user sent it), `model` or `agent`. `kind` is NULL, `queued` (typed while the AI
-  worked) or `answer` (a question-card answer). `pasted` is how many characters of the text are
-  pasted material. Full-text search: `messages_fts` (FTS5, porter stemming).
+  worked), `answer` (a question-card answer) or `command` (a slash command). `pasted` is how many
+  characters of the text are pasted material. `copied` is NULL, or says the message is a copy left out
+  of prompts and time: `replay` (a tool wrote it out again in one go) or `fork` (the same words at the
+  same time are in a conversation that started earlier). Full-text search: `messages_fts` (FTS5, porter stemming).
 - `tool_calls(session_id, timestamp, tool, command, command_head, target, status, denial_kind, exit_code,
   after_seq)`. `after_seq` is the `messages.seq` the call follows: what the AI said when it made the call,
   or what was said just before. One line per call; what a tool printed is not stored.

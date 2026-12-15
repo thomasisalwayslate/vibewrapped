@@ -86,7 +86,8 @@ def _human_messages(sc: Scope) -> list[sqlite3.Row]:
     return sc.q(f"""SELECT m.timestamp, m.text, s.source, s.project, s.id AS session_id
                     FROM messages m JOIN sessions s ON s.id = m.session_id
                     WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL AND {w}
-                    AND coalesce(m.kind, '') != 'answer'  -- a choice on a question card is not typed words
+                    -- a choice on a question card or a slash command is not a prompt; a copy was counted where it was said
+                    AND coalesce(m.kind, '') NOT IN ('answer', 'command') AND m.copied IS NULL
                     ORDER BY m.timestamp""", *a)
 
 
@@ -382,7 +383,7 @@ def replies_to_ai(sc: Scope) -> list[sqlite3.Row]:
     return sc.q(f"""SELECT m.id, m.text, m.session_id, m.seq, m.ref, m.timestamp, s.source, s.project
                     FROM messages m JOIN sessions s ON s.id = m.session_id
                     WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL AND {w}
-                    AND coalesce(m.kind, '') != 'answer'
+                    AND coalesce(m.kind, '') NOT IN ('answer', 'command') AND m.copied IS NULL
                     AND EXISTS (SELECT 1 FROM messages p WHERE p.session_id = m.session_id AND p.seq < m.seq
                                 AND p.role = 'assistant')""", *a)
 

@@ -69,6 +69,8 @@ def claude_fixture(home: Path):
         {"type": "user", "timestamp": t.format(12), "cwd": cwd, "toolUseResult": card, "message": {"role": "user", "content": [
             {"type": "tool_result", "tool_use_id": "tu2",
              "content": 'Your questions have been answered: "Which palette?"="Calm". You can now continue.'}]}},
+        {"type": "user", "timestamp": t.format(15), "cwd": cwd, "message": {"role": "user", "content": (
+            "<command-name>/model</command-name>\n<command-args>opus</command-args>")}},
         {"type": "user", "timestamp": t.format(20), "cwd": cwd, "message": {"role": "user", "content": (
             "use this as the brief <pasted_content name=\"gpt.txt\">" + "The pitch is teach every AI. " * 40 + "</pasted_content>")}},
         {"type": "user", "timestamp": t.format(30), "cwd": cwd, "message": {"role": "user", "content": "x" * 30_000 + " needle-at-the-end"}},
@@ -334,7 +336,9 @@ class Sources(unittest.TestCase):
         # a question-card answer is the person's choice: searchable, but not typed words and not pushback
         answer = [t for k, t in mine if k == "answer"]
         self.assertEqual(answer, ["Q: Which palette?\nA: Calm\n\nQ: Which logo?\nA: the ring, but more organic"])
-        self.assertEqual(self.one("SELECT n_human FROM sessions WHERE id = 'c2'")[0], len(mine) - 1)
+        # a slash command talks to the tool: kept and searchable, but not a prompt
+        self.assertEqual([t for k, t in mine if k == "command"], ["/model opus"])
+        self.assertEqual(self.one("SELECT n_human FROM sessions WHERE id = 'c2'")[0], len(mine) - 2)
         pasted = [r for r in rows if "pasted_content" in r["text"]][0]
         self.assertGreater(pasted["pasted"], 1000)
         self.assertEqual(sum(r["pasted"] for r in rows if r["kind"] == "queued"), 0)

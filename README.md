@@ -164,7 +164,7 @@ never stored. It never quotes your prompts; `--examples` adds a few short senten
 
 ### How the numbers work
 
-- **Hours at the keys**: every message you typed is credited with the time since your previous
+- **Hours with AI** are an estimate: every message you typed is credited with the time since your previous
   one (in any tool), capped at 15 minutes. Parallel sessions don't double count, and an hour
   of letting an agent run counts only up to when you last typed.
 - **Pushback** is English keyword matching ("no,", "that's wrong", "I said", "undo that", "you

@@ -141,7 +141,7 @@ def wrapped(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
     rows = [
         st.accent(st.bold(f"✦ YOUR {_year(d)} IN AI")),
         "",
-        st.bold(f"{d['hours']:,.0f} hours") + st.dim(" with AI, over ") + st.bold(str(d["active_days"])) + st.dim(" days"),
+        st.bold(f"≈{d['hours']:,.0f} hours") + st.dim(" with AI, over ") + st.bold(str(d["active_days"])) + st.dim(" days"),
         spark(st, _stretch(months, 3)) + "  " + st.dim(span),
         "",
         label("top tool") + (f"{top['source']}  " + st.dim(f"{top['share']:.0%}") if top else "—"),
@@ -173,7 +173,7 @@ def character(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
         ("Brevity", 1 - min(1.0, w["median_words"] / 40), f"{w['median_words']:.0f}-word prompts"),
         ("Weekends", r["weekend_share"] / 0.4, f"{r['weekend_share']:.0%} on weekends"),
     ]
-    rows = [st.dim(f"{NAME} · {_year(d)} · {d['hours']:,.0f}h with AI"), ""]
+    rows = [st.dim(f"{NAME} · {_year(d)} · ≈{d['hours']:,.0f}h with AI"), ""]
     for k, v, note in stats:
         rows.append(st.dim(k.ljust(11)) + bar(st, v, 12) + "  " + note)
     move = signature_move(sig)
@@ -212,7 +212,7 @@ def receipt(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
         st.bold(NAME.upper().center(inner)),
         st.dim(f"receipt · {_year(d)} · {d['active_days']} days".center(inner)),
         tear,
-        line("hours at the keys", f"{d['hours']:,.0f}"),
+        line("hours with AI (est.)", f"≈{d['hours']:,.0f}"),
         line("sessions", num(d["sessions"])),
         line("prompts typed", num(d["prompts"])),
         line("words typed", num(d["words_typed"])),
@@ -234,7 +234,7 @@ def receipt(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
 def tiles(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
     inner = 24
     months, span = _months(d)
-    time_ = [st.bold(f"{d['hours']:,.0f}h") + st.dim(f" · {d['active_days']} days"),
+    time_ = [st.bold(f"≈{d['hours']:,.0f}h") + st.dim(f" · {d['active_days']} days"),
              spark(st, _stretch(months, 2)), st.dim(f"streak {d['longest_streak']} days")]
     tools_ = [s["source"][:11].ljust(12) + bar(st, s["share"], 6) + f" {s['share']:.0%}" for s in d["sources"][:3]]
     limits_ = [st.bold(f"hit {lim['hits_total']}×") + (st.dim(f" · back {_back(lim)}") if _back(lim) else ""),  # 24 columns: keep it short
@@ -255,7 +255,7 @@ def tiles(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
 def heatmap_card(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
     end = date.fromisoformat(d["period"]["end"])
     grid = heatmap(st, d["daily_hours"], end, max(13, min(52, width() - 16)))
-    stats = [st.bold(f"{d['hours']:,.0f}h") + st.dim(" with AI · ") + st.bold(str(d["active_days"]))
+    stats = [st.bold(f"≈{d['hours']:,.0f}h") + st.dim(" with AI · ") + st.bold(str(d["active_days"]))
              + st.dim(" active days"),
              st.bold(f"{d['longest_streak']}") + st.dim("-day streak · ") + st.bold(f"{lim['hits_total']}")
              + st.dim(" limit hits")]
@@ -271,7 +271,7 @@ def compact(st: Style, d: dict, lim: dict, fr: dict, sig: dict | None) -> str:
     rows = [
         st.accent(st.bold(f"my {NAME}")) + st.dim(f" · {_year(d)}"),
         "",
-        st.bold(f"{d['hours']:,.0f}h") + " with AI over " + st.bold(f"{d['active_days']}") + " days",
+        st.bold(f"≈{d['hours']:,.0f}h") + " with AI over " + st.bold(f"{d['active_days']}") + " days",
         f"{num(d['sessions'])} sessions · {num(d['prompts'])} prompts · {num(d['tokens']['total'])} tokens",
         spark(st, months) + st.dim(f"  ← hours, {span}"),
         srcs,

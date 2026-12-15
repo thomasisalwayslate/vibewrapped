@@ -436,7 +436,8 @@ class Session:
     def add_message(self, role: str, author: str, ts, text: str | None, model: str | None = None,
                     kind: str | None = None, source_id: str | None = None, author_from: str = "source") -> int | None:
         """`kind` says how a message of yours got there when it wasn't typed as a normal turn: "queued" (typed
-        while the AI was still working) or "answer" (your choice on a question card, not typed words).
+        while the AI was still working), "answer" (your choice on a question card, not typed words) or
+        "command" (a slash command you ran, such as /model: it talks to the tool, not to the AI).
         `source_id` is the tool's own id for the message, when its log has one. `author_from` says how the
         author is known: "source" (the log says who wrote it) or "inferred" (decided by a rule on the text)."""
         if text and role == "user":
@@ -455,7 +456,7 @@ class Session:
                               "source_id": str(source_id) if source_id else None, "author_from": author_from})
         if role == "assistant":
             self.last_assistant_seq = seq
-        if mine and kind != "answer" and self.pending_interrupt is not None:
+        if mine and kind not in NOT_PROMPTS and self.pending_interrupt is not None:
             self.pending_interrupt["message_seq"] = seq  # what you typed after stopping the AI usually says why
             self.pending_interrupt = None
         return seq
@@ -535,8 +536,31 @@ class Session:
                        "corrections": self.corrections, "usage": self.usage, "limits": self.limits, "stats": self.stats})
 
 
+# Messages of yours that are not prompts: a choice on a question card, a slash command run for the tool.
+NOT_PROMPTS = ("answer", "command")
+DERIVED_MESSAGE = ("pasted", "copied")  # concluded by `derive`, so a kept copy never stores them
+# A run of your messages this close together was written out by a tool in one go (a migration, an import):
+# nobody types three prompts in a second, so their times say when they were copied, not when you typed them.
+REPLAY_GAP_S, REPLAY_RUN = 1.0, 3
+
 DERIVED_ROW = ("n_human", "n_assistant", "n_messages", "n_tool_calls", "tokens_input", "tokens_output",
                "tokens_cache_read", "tokens_cache_write", "tokens_reasoning", "cost_usd")
+
+
+def _replayed(msgs: list[dict]) -> set[int]:
+    """Your messages in a run of REPLAY_RUN or more, each under REPLAY_GAP_S after the one before: copies a tool
+    wrote out in one go, not prompts typed then. Pairs are left alone (a message and its quick follow-up)."""
+    mine = [(m["seq"], t) for m in msgs if m["role"] == "user" and m["author"] == "human"
+            and m.get("kind") != "answer" and (t := parse_ts(m["timestamp"])) is not None]
+    out: set[int] = set()
+    run: list[tuple[int, float]] = []
+    for seq, t in mine + [(-1, float("inf"))]:  # the last item only closes the last run
+        if run and abs(t - run[-1][1]) >= REPLAY_GAP_S:
+            if len(run) >= REPLAY_RUN:
+                out.update(s for s, _ in run)
+            run = []
+        run.append((seq, t))
+    return out
 
 
 def derive(res: dict) -> dict:
@@ -549,13 +573,15 @@ def derive(res: dict) -> dict:
     for c in recorded:
         c["theme"] = theme_of(c["text"]) if c.get("text") and c.get("message_seq") is None else None
     explained = {c["message_seq"]: c for c in recorded if c.get("message_seq") is not None}
+    replayed = _replayed(msgs)
     pushed, last_ai = [], None
     for m in msgs:
         mine = m["role"] == "user" and m["author"] == "human"
         m["pasted"] = pasted_chars(m["text"]) if mine else 0
+        m["copied"] = "replay" if m["seq"] in replayed else None
         if m["role"] == "assistant":
             last_ai = m["seq"]
-        if not mine or m.get("kind") == "answer":
+        if not mine or m.get("kind") in NOT_PROMPTS or m["copied"]:
             continue
         why = explained.get(m["seq"])
         if why is not None:  # typed right after an interrupt: it explains the interrupt, and is not counted twice
@@ -567,7 +593,8 @@ def derive(res: dict) -> dict:
                                "kind": "pushback", "trigger": trig, "theme": theme_of(request_part(m["text"])),
                                "text": m["text"][:2000]})
     res["corrections"] = sorted(recorded + pushed, key=lambda c: c["timestamp"] or "")  # in the order they happened
-    r["n_human"] = sum(1 for m in msgs if m["author"] == "human" and m.get("kind") != "answer")
+    r["n_human"] = sum(1 for m in msgs if m["author"] == "human" and m.get("kind") not in NOT_PROMPTS
+                       and not m["copied"])
     r["n_assistant"] = sum(1 for m in msgs if m["role"] == "assistant")
     r["n_messages"] = len(msgs)
     r["n_tool_calls"] = len(res["tool_calls"])

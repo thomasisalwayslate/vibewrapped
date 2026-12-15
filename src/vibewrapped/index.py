@@ -24,7 +24,7 @@ from .core import iso, unread
 from .history import History, lock
 from .sources import Ctx, all_sources
 
-SCHEMA_VERSION = "7"  # 7: a conversation says when it is here from a kept copy, not from its tool's log.
+SCHEMA_VERSION = "8"  # 8: messages say when they are a copy (copied), and slash commands are kind 'command'.
 # An index with another number is rebuilt.
 
 SCHEMA = """
@@ -43,7 +43,7 @@ CREATE TABLE sessions (
   started_at TEXT,                 -- ISO-8601 UTC
   ended_at TEXT,
   active_minutes REAL,             -- time the session was busy (gaps over 10 min not counted)
-  n_human INTEGER,                 -- messages you typed
+  n_human INTEGER,                 -- prompts you typed here (not answers, slash commands or copies)
   n_assistant INTEGER,
   n_messages INTEGER,
   n_tool_calls INTEGER,
@@ -68,7 +68,12 @@ CREATE TABLE messages (
   text TEXT NOT NULL,
   kind TEXT,                       -- yours only: NULL (a normal turn) | queued (typed while the AI was working)
                                    -- | answer (your choice on a question card: not typed words)
+                                   -- | command (a slash command you ran, such as /model: not a prompt)
   pasted INTEGER NOT NULL DEFAULT 0, -- characters of pasted material in a message of yours (0 = all typed)
+  copied TEXT,                     -- NULL: this is where and when it was said. Otherwise a copy, left out of
+                                   -- prompts and time: replay (a tool wrote it out again in one go, so its time is
+                                   -- when it was copied) | fork (the same words at the same time are already in a
+                                   -- conversation that started earlier: this one was forked from it)
   ref TEXT NOT NULL,               -- which message this is, the same after a rebuild (seq is only where it sits)
   ref_from TEXT NOT NULL,          -- what the ref is made from: source (the tool's own id) | time | text
   source_id TEXT,                  -- the tool's own id for the message, when its log has one
@@ -155,12 +160,13 @@ INSERT INTO messages_fts(rowid, text) SELECT id, text FROM messages;
 CREATE VIEW human_sessions AS SELECT * FROM sessions WHERE kind = 'main';
 -- Your own time: every message you typed, on one timeline across all tools (parallel sessions don't
 -- double count). Each message is credited with the gap since your previous one, capped at 15 minutes.
+-- It is an estimate, and a copy (copied) is left out: its time is not a moment you were there.
 CREATE VIEW human_time AS
 WITH h AS (
   SELECT m.id AS message_id, m.timestamp, s.id AS session_id, s.source, s.project,
          (julianday(m.timestamp) - julianday(LAG(m.timestamp) OVER (ORDER BY m.timestamp))) * 86400 AS gap
   FROM messages m JOIN sessions s ON s.id = m.session_id
-  WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL
+  WHERE m.author = 'human' AND s.kind = 'main' AND m.timestamp IS NOT NULL AND m.copied IS NULL
 )
 SELECT message_id, timestamp, session_id, source, project, MIN(COALESCE(gap, 0), 900) AS seconds FROM h;
 """
@@ -208,9 +214,9 @@ def insert(con: sqlite3.Connection, result: dict, totals: Counter) -> bool:
     ids = {}
     for m in result["messages"]:
         cur = con.execute("INSERT INTO messages (session_id, seq, role, author, timestamp, model, text, kind, pasted,"
-                          " ref, ref_from, source_id, author_from) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                          " copied, ref, ref_from, source_id, author_from) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                           (r["id"], m["seq"], m["role"], m["author"], m["timestamp"], m.get("model"), m["text"],
-                           m.get("kind") if m["author"] == "human" else None, m.get("pasted") or 0,
+                           m.get("kind") if m["author"] == "human" else None, m.get("pasted") or 0, m.get("copied"),
                            m["ref"], m["ref_from"], m.get("source_id"), m.get("author_from") or "source"))
         ids[m["seq"]] = cur.lastrowid
     con.executemany(
@@ -333,6 +339,31 @@ def build(db: Path, cfg: Config | None = None, home: Path | None = None, workers
     return info
 
 
+def _forks(con: sqlite3.Connection, totals: Counter):
+    """A conversation forked from another starts with a copy of it: the same words at the same times. The copy is
+    marked (copied = 'fork') and left out of the counts, and what was logged twice (a stop, pushback) is kept once,
+    in the conversation that started first. Runs once everything is in, as it compares conversations."""
+    first = "(coalesce(so.started_at, ''), so.id) < (coalesce(s.started_at, ''), s.id)"
+    totals["copied_fork"] += con.execute(f"""
+        UPDATE messages SET copied = 'fork' WHERE id IN (
+          SELECT m.id FROM messages m JOIN sessions s ON s.id = m.session_id
+          WHERE m.author = 'human' AND m.timestamp IS NOT NULL AND m.copied IS NULL AND EXISTS (
+            SELECT 1 FROM messages o JOIN sessions so ON so.id = o.session_id
+            WHERE o.author = 'human' AND o.timestamp = m.timestamp AND o.text = m.text AND {first}))""").rowcount
+    totals["copied_fork_corrections"] += con.execute(f"""
+        DELETE FROM corrections WHERE id IN (
+          SELECT c.id FROM corrections c JOIN sessions s ON s.id = c.session_id
+          WHERE c.timestamp IS NOT NULL AND EXISTS (
+            SELECT 1 FROM corrections o JOIN sessions so ON so.id = o.session_id
+            WHERE o.kind = c.kind AND o.timestamp = c.timestamp AND {first}))""").rowcount
+    con.execute("""
+        UPDATE sessions SET n_human = n_human - (
+          SELECT count(*) FROM messages m WHERE m.session_id = sessions.id AND m.copied = 'fork'
+          AND coalesce(m.kind, '') NOT IN ('answer', 'command'))
+        WHERE id IN (SELECT session_id FROM messages WHERE copied = 'fork')""")
+    totals["copied_replay"] += con.execute("SELECT count(*) FROM messages WHERE copied = 'replay'").fetchone()[0]
+
+
 def _running(pid: str) -> bool:
     """Whether the build that owns a half-built index is still going. When that cannot be told, yes."""
     if not pid.isdigit() or sys.platform.startswith("win"):
@@ -374,6 +405,7 @@ def _fill(tmp: Path, cfg: Config, home: Path | None, workers: int, quiet: bool, 
         sift.rest(con, totals, states, {r[0] for r in con.execute("SELECT path FROM unread")})
 
     con.executescript(INDEXES)
+    _forks(con, totals)
     info = {"built_at": iso(time.time()), "seconds": f"{time.time() - t0:.1f}", "schema": SCHEMA_VERSION,
             "history": stamp, **{k: str(v) for k, v in sorted(totals.items())}}
     con.executemany("INSERT INTO build_info VALUES (?, ?)", list(info.items()))

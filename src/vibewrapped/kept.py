@@ -29,7 +29,7 @@ from pathlib import Path
 
 from . import __version__
 from .config import data_dir
-from .core import DERIVED_ROW, derive, iso
+from .core import DERIVED_MESSAGE, DERIVED_ROW, derive, iso
 
 FORMAT = 1
 PARTS = ("tool_calls", "usage", "limits")
@@ -55,7 +55,7 @@ def path_of(where: Path, source: str, sid: str) -> Path:
 def record(res: dict) -> dict:
     """What a parsed conversation says, without anything concluded from it: the part that is kept."""
     row = {k: v for k, v in res["session"].items() if k not in DERIVED_ROW}
-    msgs = [{k: v for k, v in m.items() if k != "pasted"} for m in res["messages"]]
+    msgs = [{k: v for k, v in m.items() if k not in DERIVED_MESSAGE} for m in res["messages"]]
     told = []
     for c in res["corrections"]:
         if c["kind"] == "pushback":  # concluded from your words by a rule, so worked out again on reading

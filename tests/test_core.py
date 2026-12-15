@@ -3,6 +3,7 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
+from vibewrapped.config import Config
 from vibewrapped.core import (
     MAX_TEXT,
     Projects,
@@ -133,6 +134,57 @@ class Helpers(unittest.TestCase):
         s.add_usage(0, input=1, output=2, key="a")
         s.add_usage(0, input=0, output=0)  # empty records are skipped
         self.assertEqual(len(s.usage), 1)
+
+
+def conversation(sid: str, start: int, prompts: list[tuple[int, str]], source: str = "codex") -> dict:
+    """A finished conversation: each prompt at `start` + its offset in seconds, answered one second later."""
+    s = Session(sid, source, f"/logs/{sid}", Projects(Path("/home/x")))
+    for sec, text in prompts:
+        s.add_message("user", "human", start + sec, text)
+        s.add_message("assistant", "model", start + sec + 1, "done")
+    return s.finish()
+
+
+class Copies(unittest.TestCase):
+    """Messages a tool copied are not prompts typed again: a migration that rewrites a log in one go, and a fork
+    that starts with its parent's messages. They stay in the index (and in search) and are left out of counts."""
+
+    def test_a_burst_no_one_could_type_is_a_replay(self):
+        burst = [(i * 0.02, f"old prompt {i}") for i in range(5)]  # five prompts in a tenth of a second
+        res = conversation("r", 1_790_000_000, burst + [(600, "a new prompt, typed")])
+        copied = [m["copied"] for m in res["messages"] if m["author"] == "human"]
+        self.assertEqual(copied, ["replay"] * 5 + [None])
+        self.assertEqual(res["session"]["n_human"], 1)
+
+    def test_a_quick_follow_up_is_not_a_replay(self):
+        res = conversation("q", 1_790_000_000, [(0, "fix the header"), (0.5, "and the footer"), (90, "thanks")])
+        self.assertEqual({m["copied"] for m in res["messages"]}, {None})
+        self.assertEqual(res["session"]["n_human"], 3)
+
+    def test_a_fork_counts_once(self):
+        from vibewrapped import insights
+        from vibewrapped.index import build
+
+        start = 1_790_000_000
+        first = [(0, "plan the release"), (120, "now write the changelog")]
+        parent = conversation("a", start, first, "claude-code")
+        fork = conversation("b", start, first + [(900, "and tag it")], "claude-code")
+        for res in (parent, fork):  # both logged the same stop: one event
+            res["corrections"].append({"message_seq": None, "prev_seq": 1, "timestamp": parent["messages"][1]["timestamp"],
+                                       "kind": "interrupt", "trigger": "interrupted", "theme": None, "text": None})
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "x.db"
+            build(db, Config(), results=[fork, parent], quiet=True)
+            con = insights.open_db(db)
+            rows = con.execute("SELECT session_id, text, copied FROM messages WHERE author = 'human' ORDER BY session_id, seq")
+            self.assertEqual([tuple(r) for r in rows], [
+                ("a", "plan the release", None), ("a", "now write the changelog", None),
+                ("b", "plan the release", "fork"), ("b", "now write the changelog", "fork"), ("b", "and tag it", None)])
+            self.assertEqual(dict(con.execute("SELECT id, n_human FROM sessions").fetchall()), {"a": 2, "b": 1})
+            self.assertEqual(con.execute("SELECT count(*) FROM corrections").fetchone()[0], 1)
+            self.assertEqual(con.execute("SELECT count(*) FROM human_time").fetchone()[0], 3)
+            self.assertEqual(con.execute("SELECT count(*) FROM messages_fts WHERE messages_fts MATCH 'changelog'")
+                             .fetchone()[0], 2)  # copies are still found
 
 
 if __name__ == "__main__":

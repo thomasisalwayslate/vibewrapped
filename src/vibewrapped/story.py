@@ -328,7 +328,7 @@ def intro(x: dict, n: int, total: int) -> Slide:
         s.rect(PAD, by, bw, 120, SAGE, r=16)
         s.path(_pill_top(PAD + bw + 10, by, bw, 120), APRICOT)
         s.path(_round_tr(PAD + 2 * (bw + 10), by, bw, 120), MIST)
-    s.text(PAD, 850, f"{_hours(x['hours'])} hours. {num(x['sessions'])} sessions.", 21)
+    s.text(PAD, 850, f"≈{_hours(x['hours'])} hours. {num(x['sessions'])} sessions.", 21)
     s.text(PAD, 880, p["range"], 15, fg=LILAC, mono=True)
     return s
 
@@ -355,7 +355,7 @@ def _round_tr(x, y, w, h) -> str:
 def time_slide(x: dict, n: int, total: int) -> Slide:
     p, c = x["period"], x["chart"]
     s = Slide(SAGE, n, total, "Hours with AI")
-    s.text(PAD, 170, "You spent", 28, 500, fg=MUTED)
+    s.text(PAD, 170, "You spent about", 28, 500, fg=MUTED)
     big = _hours(x["hours"])
     size = fit_size(big, 180, W - 2 * PAD)
     with s.anim("count"):
@@ -363,21 +363,22 @@ def time_slide(x: dict, n: int, total: int) -> Slide:
     y = 190 + size * 0.86
     unit = "hour" if x["hours"] == 1 else "hours"
     with s.anim("reveal"):
-        s.text(PAD, y + 44, f"{unit} at the keys", 42, 800, ls=-1)
+        s.text(PAD, y + 44, f"{unit} with AI", 42, 800, ls=-1)
     with s.anim("reveal"):
-        s.text(PAD, y + 90, f"with AI {p['phrase']}.", 42, 800, ls=-1)
+        s.text(PAD, y + 90, f"{p['phrase']}.", 42, 800, ls=-1)
+    s.text(PAD, y + 128, "Estimated from the gaps between your prompts.", 13, fg=MUTED, mono=True)
     cy = 560
     _bars(s, PAD, cy, W - 2 * PAD, 200, [v for _, v in c["bars"]], "#5E7A59", hi=SAGE)
     _ticks(s, PAD, cy + 222, W - 2 * PAD, [lab for lab, _ in c["bars"]], MUTED)
     if c["best"]["hours"]:
-        s.text(PAD, cy + 252, f"Biggest {c['unit']}: {c['best']['label']}, {_hours(c['best']['hours'])} h.", 14,
+        s.text(PAD, cy + 252, f"Biggest {c['unit']}: {c['best']['label']}, ≈{_hours(c['best']['hours'])} h.", 14,
                mono=True)
     if p["days"] == 1:
         tiles = [("SESSIONS", num(x["sessions"])), ("LONGEST SESSION", dur(x["longest_session_minutes"]))]
     else:
         bd = x["busiest_day"]
         when = date.fromisoformat(bd["date"]) if bd and bd.get("date") else None
-        tiles = [("BUSIEST DAY", f"{when:%b} {when.day} · {bd['hours']:.1f}h" if when else "—"),
+        tiles = [("BUSIEST DAY", f"{when:%b} {when.day} · ≈{bd['hours']:.1f}h" if when else "—"),
                  ("LONGEST STREAK", f"{x['longest_streak']} days") if (p["days"] or 99) > 7
                  else ("ACTIVE DAYS", f"{x['active_days']} of {p['days']}")]
     tw = (W - 2 * PAD - 12) / 2
@@ -598,7 +599,7 @@ def share_slide(x: dict, n: int, total: int) -> Slide:
     ix, iw = PAD + 26, W - 2 * PAD - 52
     s.text(ix, 150, f"MY {p['big']} IN AI" if p.get("year") else f"MY {p['tag'].upper()} IN AI", 12, fg=grey,
            mono=True, ls=0.5)
-    title = x["archetype"]["title"] if st["enough_data"] else f"{_hours(x['hours'])} hours with AI"
+    title = x["archetype"]["title"] if st["enough_data"] else f"≈{_hours(x['hours'])} hours with AI"
     y = s.para(ix, 156, title, 44, iw, 800, lh=1.0, ls=-1.5, max_lines=2)
     c = x["chart"]
     _bars(s, ix, y + 22, iw, 96, [v for _, v in c["bars"]], SAGE, r=3, gap=None)
@@ -607,7 +608,7 @@ def share_slide(x: dict, n: int, total: int) -> Slide:
         s.text(ix, y + 136, labels[0].upper(), 11, fg=grey, mono=True)
         s.text(ix + iw, y + 136, labels[-1].upper(), 11, fg=grey, mono=True, anchor="end")
     gy = y + 176
-    cells = [("HOURS", _hours(x["hours"])), ("SESSIONS", num(x["sessions"])), ("PROMPTS", num(x["prompts"])),
+    cells = [("HOURS", "≈" + _hours(x["hours"])), ("SESSIONS", num(x["sessions"])), ("PROMPTS", num(x["prompts"])),
              ("TOKENS", num(x["tokens"])),
              ("STREAK", f"{x['longest_streak']} days") if p["days"] != 1 else ("LONGEST", dur(x["longest_session_minutes"])),
              ("ACTIVE DAYS", num(x["active_days"])), ("LIMITS HIT", f"{x['limits']['hits']}×"),
@@ -1090,7 +1091,7 @@ def share_text(x: dict) -> str:
     """The caption the page prefills for posts: numbers only, never a project or a prompt."""
     p = x["period"]
     what = p["big"] if p.get("year") else p["tag"]
-    line = f"My {what} in AI: {_hours(x['hours'])} hours, {num(x['prompts'])} prompts"
+    line = f"My {what} in AI: about {_hours(x['hours'])} hours, {num(x['prompts'])} prompts"
     hits = x["limits"]["hits"]
     line += f", and I hit the usage limit {hits}×." if hits else "."
     if x["style"]["enough_data"]:

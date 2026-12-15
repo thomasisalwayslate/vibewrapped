@@ -6,6 +6,16 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+### Fixed
+
+- Prompts are counted once. A Codex history migration that wrote old messages out again in one go, and
+  Claude Code conversations forked from another (they start with a copy of it), were counted as new
+  prompts; they are now marked (`messages.copied` is `replay` or `fork`) and left out of prompts, time
+  and pushback. Slash commands such as `/model` are no longer counted as prompts (`messages.kind` is
+  `command`), and their arguments are kept. Your index is rebuilt once to apply this.
+- Wrapped, the cards and the overview show hours as an estimate (≈), as they come from the gaps between
+  your prompts.
+
 ## [0.5.0] - 2026-12-15
 
 vibewrapped now does one thing first: it finds what you and your AI tools said and shows it where it was

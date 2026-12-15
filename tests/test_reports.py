@@ -59,7 +59,7 @@ class Reports(unittest.TestCase):
         self.assertAlmostEqual(sum(s["share"] for s in d["sources"]), 1.0, places=3)
         self.assertGreater(d["tokens"]["local"], 0)
         text = render.overview(render.Style(False), d)
-        self.assertIn("hours at the keys", text)
+        self.assertIn("hours with AI (est.)", text)
         self.assertIn("Mon", text)
 
     def test_period_filter(self):
@@ -299,6 +299,18 @@ class Reports(unittest.TestCase):
         self.assertIn("of your prompts are five words", slide)  # the line wraps after "or"
         for reading in ("think out loud", "fill the gaps", "let the ai run", "redirect it", "real briefs"):
             self.assertNotIn(reading, slide)
+
+    def test_hours_are_shown_as_an_estimate(self):
+        # Hours come from the gaps between prompts, so nothing shared states them as tracked time.
+        x = self._story(365)
+        h = f"{x['hours']:,.0f}"
+        slides = [s.svg() for s in story.slides(x)]
+        self.assertIn("estimated from the gaps", slides[1].lower())
+        self.assertIn(f"about {h} hours", story.share_text(x))
+        for style in ("all",):
+            card = self.run_cli("card", "--style", style, "--year", "2026")
+            self.assertNotRegex(card, rf"(?<!≈){h}h? ")
+        self.assertNotIn("at the keys", "\n".join(slides) + self.run_cli("card", "--style", "all", "--year", "2026"))
 
     def test_wrapped_never_shows_projects_or_prompts(self):
         x = self._story(365)

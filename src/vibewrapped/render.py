@@ -385,7 +385,7 @@ def overview(st: Style, d: dict) -> str:
     srcs = ", ".join(s["source"] for s in d["sources"]) or "no tools found"
     out = header(st, "overview", f"{period_label(d['period'])} · {srcs}")
     days = d["period"]["days"]
-    out += numbers(st, [("hours at the keys", f"{d['hours']:,.0f}h"), ("sessions", f"{d['sessions']:,}"),
+    out += numbers(st, [("hours with AI (est.)", f"≈{d['hours']:,.0f}h"), ("sessions", f"{d['sessions']:,}"),
                         ("prompts", f"{d['prompts']:,}"),
                         ("active days", f"{d['active_days']}" + (f" of {days}" if days else ""))])
     end = date.fromisoformat(d["period"]["end"])
