@@ -15,7 +15,7 @@ from vibewrapped.index import build
 
 def write_jsonl(path: Path, rows: list[dict]):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
 
 
 def claude_fixture(home: Path):
@@ -185,14 +185,14 @@ def lmstudio_fixture(home: Path):
                                      {"type": "contentBlock", "content": [{"type": "text", "text": "Soft rain on the roof"}],
                                       "genInfo": {"indexedModelIdentifier": "gemma-4-12b",
                                                   "stats": {"promptTokensCount": 12, "predictedTokensCount": 9}}}]}],
-                                  "currentlySelected": 0}]}))
+                                  "currentlySelected": 0}]}), encoding="utf-8")
 
 
 def cursor_fixture(home: Path):
     user = home / "Library" / "Application Support" / "Cursor" / "User"
     ws = user / "workspaceStorage" / "w1" / "workspace.json"
     ws.parent.mkdir(parents=True)
-    ws.write_text(json.dumps({"folder": (home / "projects" / "orbit").as_uri()}))
+    ws.write_text(json.dumps({"folder": (home / "projects" / "orbit").as_uri()}), encoding="utf-8")
     db = user / "globalStorage" / "state.vscdb"
     db.parent.mkdir(parents=True)
     con = sqlite3.connect(db)
@@ -225,7 +225,7 @@ def gemini_fixture(home: Path):
     t = "2026-12-06T08:00:{:02d}.000Z"
     proj = home / ".gemini" / "tmp" / "atlas"
     (proj / "chats").mkdir(parents=True)
-    (proj / ".project_root").write_text(str(home / "projects" / "atlas"))
+    (proj / ".project_root").write_text(str(home / "projects" / "atlas"), encoding="utf-8")
     write_jsonl(proj / "chats" / "session-2026-12-06T08-00-gem00001.jsonl", [
         {"sessionId": "gem-1", "projectHash": "x", "startTime": t.format(0), "kind": "main"},
         {"id": "m1", "timestamp": t.format(1), "type": "user", "content": [{"text": "why does the test fail?"}]},
@@ -247,7 +247,7 @@ def gemini_fixture(home: Path):
     old.parent.mkdir(parents=True)
     old.write_text(json.dumps({"sessionId": "gem-old", "projectHash": "y", "messages": [
         {"id": "a", "timestamp": "2026-11-20T10:00:00Z", "type": "user", "content": "hello"},
-        {"id": "b", "timestamp": "2026-11-20T10:00:04Z", "type": "gemini", "content": "Hi.", "model": "gemini-2.5-pro"}]}))
+        {"id": "b", "timestamp": "2026-11-20T10:00:04Z", "type": "gemini", "content": "Hi.", "model": "gemini-2.5-pro"}]}), encoding="utf-8")
 
 
 class Sources(unittest.TestCase):
@@ -300,7 +300,7 @@ class Sources(unittest.TestCase):
         ctx = make_ctx(Config(), home=self.home)
         settings = self.home / ".claude" / "settings.json"
         self.assertIn("30 days", claude_code.retention_note(ctx) or "")
-        settings.write_text('{"cleanupPeriodDays": 3650}')
+        settings.write_text('{"cleanupPeriodDays": 3650}', encoding="utf-8")
         try:
             self.assertIsNone(claude_code.retention_note(ctx))
         finally:
@@ -438,7 +438,7 @@ class Unreadable(unittest.TestCase):
         (logs / "broken.jsonl").mkdir()  # named like a log, and cannot be opened as one
         lmstudio_fixture(home)
         chat = next((home / ".lmstudio").rglob("*.conversation.json"))
-        chat.write_text("{ not json")
+        chat.write_text("{ not json", encoding="utf-8")
         db = Path(tmp.name) / "index.db"
         info = build(db, Config(disabled=["ollama"]), home=home, workers=1, quiet=True)
         con = sqlite3.connect(db)

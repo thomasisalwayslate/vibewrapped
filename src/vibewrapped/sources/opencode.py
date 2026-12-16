@@ -44,10 +44,16 @@ def parse(job) -> list[dict]:
     ctx, db = job
     # mode=ro without immutable: OpenCode may be running and writing to its WAL
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        return _parse(ctx, db, con)
+    finally:
+        con.close()
+
+
+def _parse(ctx: Ctx, db: str, con: sqlite3.Connection) -> list[dict]:
     projects = ctx.projects()
     tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     if not {"session", "message", "part"} <= tables:
-        con.close()
         return []
     sessions: dict[str, Session] = {}
     for sid, parent, directory, title, created in con.execute(
@@ -77,7 +83,6 @@ def parse(job) -> list[dict]:
             _user(s, m, mid, parts.get(mid, []), ts)
         elif role == "assistant":
             _assistant(s, m, mid, parts.get(mid, []), ts)
-    con.close()
     return [s.finish() for s in sessions.values()]
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import re
@@ -116,7 +117,18 @@ def _print_json(obj):
     print(json.dumps(obj, indent=2, ensure_ascii=False, default=str))
 
 
+def _utf8_out() -> None:
+    """On Windows, output sent to a file or a pipe is written in the locale's code page, which has no room for the
+    lines and dots of a report; write it in UTF-8, as on macOS and Linux. A console window is left as it is."""
+    if os.name != "nt":
+        return
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper) and not stream.isatty() and stream.encoding.lower() not in ("utf-8", "utf8"):
+            stream.reconfigure(encoding="utf-8")
+
+
 def main(argv: list[str] | None = None):
+    _utf8_out()
     try:
         _main(argv)
     except SystemExit as stop:  # a message that names a command names it the way this person runs it

@@ -274,10 +274,23 @@ def build(db: Path, cfg: Config | None = None, home: Path | None = None, workers
         tmp.unlink(missing_ok=True)
         try:
             info = _fill(tmp, cfg, home, workers, quiet, results)
-            os.replace(tmp, db)
+            _swap(tmp, db)
         finally:
             tmp.unlink(missing_ok=True)
     return info
+
+
+def _swap(tmp: Path, db: Path) -> None:
+    """Put the new index in place. Windows refuses to replace a file another program has open, and vibewrapped
+    holds the index open only for as long as it reads one screen or one report: wait that long for it."""
+    for wait in (0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 0):
+        try:
+            os.replace(tmp, db)
+            return
+        except PermissionError:
+            if os.name != "nt" or not wait:
+                raise
+            time.sleep(wait)
 
 
 def _forks(con: sqlite3.Connection, totals: Counter):
@@ -307,8 +320,10 @@ def _forks(con: sqlite3.Connection, totals: Counter):
 
 def _running(pid: str) -> bool:
     """Whether the build that owns a half-built index is still going. When that cannot be told, yes."""
-    if not pid.isdigit() or sys.platform.startswith("win"):
+    if not pid.isdigit():
         return True
+    if sys.platform.startswith("win"):
+        return _running_on_windows(int(pid))
     try:
         os.kill(int(pid), 0)  # signal 0 sends nothing: it only asks whether the process is there
     except ProcessLookupError:
@@ -316,6 +331,28 @@ def _running(pid: str) -> bool:
     except OSError:
         return True
     return True
+
+
+def _running_on_windows(pid: int) -> bool:
+    """Asks Windows whether the process is there and has not exited, without touching it."""
+    if sys.platform != "win32":
+        return True
+    import ctypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    kernel32.GetExitCodeProcess.argtypes = (ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong))
+    kernel32.CloseHandle.argtypes = (ctypes.c_void_p,)
+    handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return ctypes.get_last_error() != 87  # ERROR_INVALID_PARAMETER is no such process; access denied means it is
+    try:
+        code = ctypes.c_ulong()
+        if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+            return True
+        return code.value == 259  # STILL_ACTIVE
+    finally:
+        kernel32.CloseHandle(handle)
 
 
 def _fill(tmp: Path, cfg: Config, home: Path | None, workers: int, quiet: bool, results: Iterable[dict] | None) -> dict:

@@ -301,7 +301,7 @@ def retention_note(ctx: Ctx) -> str | None:
     if not (root / "projects").exists():
         return None
     try:
-        days = json.loads((root / "settings.json").read_text()).get("cleanupPeriodDays")
+        days = json.loads((root / "settings.json").read_text(encoding="utf-8")).get("cleanupPeriodDays")
     except (OSError, ValueError, AttributeError):
         days = None
     days = days if isinstance(days, int) else 30

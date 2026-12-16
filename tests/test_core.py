@@ -1,7 +1,10 @@
+import contextlib
+import os
 import tempfile
 import unittest
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from unittest import mock
 
 from vibewrapped.config import Config
 from vibewrapped.core import (
@@ -60,6 +63,8 @@ class Helpers(unittest.TestCase):
                 self.assertEqual(p.from_path(f"~/projects/{name}/x", whole=True), name)
                 self.assertEqual(p.from_cwd(str(home / "Documents" / "Codex" / "2026-12-01" / "s" / "work" / name)), name)
                 self.assertEqual(p.from_cwd(str(home / name)), name)  # a folder in home
+                if os.name == "nt" and set(name) & set('<>:"|?*'):
+                    continue  # Windows has no folder by that name to find a repository in
                 git = home / "code" / f"{name} repo"
                 (git / ".git").mkdir(parents=True)
                 self.assertEqual(p.from_cwd(str(git / "lib")), f"{name} repo")  # git root
@@ -74,6 +79,27 @@ class Helpers(unittest.TestCase):
             self.assertIsNone(p.from_path(f"{home}/projects/README.md", whole=True))
             self.assertIsNone(p.from_path("/usr/local/src/linux/Makefile", whole=True))
             self.assertIsNone(p.from_path(f"{home}/elsewhere/projects/x/y", whole=True))
+
+    def test_windows_paths(self):
+        """On Windows a backslash separates folders, a path's case does not matter, and Cursor names a folder as a
+        file:///C:/... address. Checked on every system, with the rules Windows gets."""
+        with mock.patch("vibewrapped.core.WINDOWS", True), mock.patch("vibewrapped.core._git_top", return_value=None):
+            p = Projects(PureWindowsPath(r"C:\Users\Me"), roots=[r"~\clients"])
+            self.assertEqual(p.from_cwd(r"C:\Users\Me\projects\atlas\src"), "atlas")
+            self.assertEqual(p.from_cwd(r"c:\users\me\projects\atlas"), "atlas")  # however the log spells it
+            self.assertEqual(p.from_cwd("C:/Users/Me/projects/atlas"), "atlas")
+            self.assertEqual(p.from_cwd("file:///C:/Users/Me/projects/orbit"), "orbit")
+            self.assertEqual(p.from_cwd(r"C:\Users\Me\Documents\GitHub\My Project\lib"), "My Project")
+            self.assertEqual(p.from_cwd(r"C:\Users\Me\clients\acme"), "acme")  # configured root
+            self.assertEqual(p.from_cwd(r"C:\Users\Me\scratch"), "scratch")  # a folder in home
+            self.assertEqual(p.from_cwd(r"D:\atlas"), "atlas")  # a folder at the top of a drive
+            for nothing in (r"C:\Users\Me", "C:\\", r"C:\Users\Me\projects", r"C:\Users\Me\Downloads"):
+                self.assertIsNone(p.from_cwd(nothing), nothing)
+            self.assertEqual(p.from_path(r"C:\Users\Me\projects\atlas\README.md", whole=True), "atlas")
+            self.assertEqual(p.from_path(r"cd C:\Users\Me\projects\webshop\src && npm test"), "webshop")
+            self.assertEqual(p.from_path(r'cd "C:\Users\Me\projects\My Project" && npm test'), "My Project")
+            self.assertEqual(p.from_path("cd C:/Users/Me/projects/My\\ Project && ls"), "My Project")
+            self.assertIsNone(p.from_path(r"type C:\Windows\projects\x\y.txt"))  # roots only count under home
 
     def test_pushback(self):
         yes = ["no that's not it", "why did you change the readme", "stop asking me", "dont add a gif",
@@ -175,15 +201,15 @@ class Copies(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "x.db"
             build(db, Config(), results=[fork, parent], quiet=True)
-            con = insights.open_db(db)
-            rows = con.execute("SELECT session_id, text, copied FROM messages WHERE author = 'human' ORDER BY session_id, seq")
-            self.assertEqual([tuple(r) for r in rows], [
-                ("a", "plan the release", None), ("a", "now write the changelog", None),
-                ("b", "plan the release", "fork"), ("b", "now write the changelog", "fork"), ("b", "and tag it", None)])
-            self.assertEqual(dict(con.execute("SELECT id, n_human FROM sessions").fetchall()), {"a": 2, "b": 1})
-            self.assertEqual(con.execute("SELECT count(*) FROM corrections").fetchone()[0], 1)
-            self.assertEqual(con.execute("SELECT count(*) FROM human_time").fetchone()[0], 3)
-            self.assertFalse(con.execute("SELECT 1 FROM sqlite_master WHERE name = 'messages_fts'").fetchone())
+            with contextlib.closing(insights.open_db(db)) as con:
+                rows = con.execute("SELECT session_id, text, copied FROM messages WHERE author = 'human' ORDER BY session_id, seq")
+                self.assertEqual([tuple(r) for r in rows], [
+                    ("a", "plan the release", None), ("a", "now write the changelog", None),
+                    ("b", "plan the release", "fork"), ("b", "now write the changelog", "fork"), ("b", "and tag it", None)])
+                self.assertEqual(dict(con.execute("SELECT id, n_human FROM sessions").fetchall()), {"a": 2, "b": 1})
+                self.assertEqual(con.execute("SELECT count(*) FROM corrections").fetchone()[0], 1)
+                self.assertEqual(con.execute("SELECT count(*) FROM human_time").fetchone()[0], 3)
+                self.assertFalse(con.execute("SELECT 1 FROM sqlite_master WHERE name = 'messages_fts'").fetchone())
 
 
 if __name__ == "__main__":

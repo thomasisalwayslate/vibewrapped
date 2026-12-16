@@ -33,9 +33,15 @@ def jobs(ctx: Ctx) -> list:
 def parse(job) -> list[dict]:
     ctx, db = job
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        return _parse(ctx, db, con)
+    finally:
+        con.close()
+
+
+def _parse(ctx: Ctx, db: str, con: sqlite3.Connection) -> list[dict]:
     tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     if not {"chats", "messages"} <= tables:
-        con.close()
         return []
     projects = ctx.projects()
     sessions: dict[str, Session] = {}
@@ -64,5 +70,4 @@ def parse(job) -> list[dict]:
                 s.add_tool_call(tool=name or "?", command=None, target=json_target(args), timestamp=s.messages[-1]["timestamp"]
                                 if s.messages else None, status="ok" if result is not None else "unknown",
                                 denial_kind=None, exit_code=None, duration_s=None)
-    con.close()
     return [s.finish() for s in sessions.values() if s.messages]

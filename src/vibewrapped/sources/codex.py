@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -39,18 +40,17 @@ def _threads(root: Path) -> dict[str, dict]:
         return {}
     out: dict[str, dict] = {}
     try:
-        con = sqlite3.connect(f"file:{db}?mode=ro&immutable=1", uri=True)
-        con.row_factory = sqlite3.Row
-        cols = {r[1] for r in con.execute("PRAGMA table_info(threads)")}
-        want = [c for c in ("id", "title", "name", "cwd", "model", "model_provider", "source", "thread_source",
-                            "originator", "rollout_path") if c in cols]
-        for r in con.execute(f"SELECT {', '.join(want)} FROM threads"):
-            out[r["id"]] = dict(r)
-        if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'thread_spawn_edges'").fetchone():
-            for parent, child in con.execute("SELECT parent_thread_id, child_thread_id FROM thread_spawn_edges"):
-                if child in out:
-                    out[child]["parent_id"] = parent
-        con.close()
+        with contextlib.closing(sqlite3.connect(f"file:{db}?mode=ro&immutable=1", uri=True)) as con:
+            con.row_factory = sqlite3.Row
+            cols = {r[1] for r in con.execute("PRAGMA table_info(threads)")}
+            want = [c for c in ("id", "title", "name", "cwd", "model", "model_provider", "source", "thread_source",
+                                "originator", "rollout_path") if c in cols]
+            for r in con.execute(f"SELECT {', '.join(want)} FROM threads"):
+                out[r["id"]] = dict(r)
+            if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'thread_spawn_edges'").fetchone():
+                for parent, child in con.execute("SELECT parent_thread_id, child_thread_id FROM thread_spawn_edges"):
+                    if child in out:
+                        out[child]["parent_id"] = parent
     except sqlite3.Error:
         return {}
     return out

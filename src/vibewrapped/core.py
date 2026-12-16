@@ -142,6 +142,20 @@ DEFAULT_ROOTS = ["projects", "code", "src", "dev", "repos", "git", "work", "work
 NOT_PROJECTS = {"Desktop", "Downloads", "Documents", "tmp", "private", "var", "Users", "home", "", ".", "..",
                 "null", "undefined", "None", "NULL"}
 _FILE_EXT = re.compile(r"\.(md|txt|json|ya?ml|toml|py|ts|tsx|js|sh|log|db|png|jpe?g|pdf|zip|csv|html)$", re.I)
+WINDOWS = os.name == "nt"
+
+
+def slashed(path: str) -> str:
+    """A path with `/` between its folders. On Windows `\\` separates folders too, and a `file:///C:/...` path loses
+    the slash before its drive; elsewhere a backslash can be part of a folder's name, so the path is left as it is."""
+    path = path.removeprefix("file://")
+    if WINDOWS:
+        path = re.sub(r"^/(?=[A-Za-z]:)", "", path.replace("\\", "/"))
+    return path
+
+
+def _is_root(path: str) -> bool:
+    return path == "/" or (WINDOWS and re.fullmatch(r"[A-Za-z]:/?", path) is not None)
 
 
 class Projects:
@@ -154,22 +168,29 @@ class Projects:
     """
 
     def __init__(self, home: Path, roots: list[str] | None = None, aliases: dict | None = None):
-        self.home = str(home).rstrip("/")
+        self.home = slashed(str(home)).rstrip("/")
         self.aliases = aliases or {}
-        names = [r for r in DEFAULT_ROOTS + list(roots or []) if r]
+        names = [slashed(r) for r in DEFAULT_ROOTS + list(roots or []) if r]
         self.root_names = {os.path.basename(r.rstrip("/")) for r in names}
         pats = []
         for r in names:
             r = r.replace("~/", "").removeprefix(self.home + "/").strip("/")
             pats.append(re.escape(r))
-        alt = "|".join(sorted(set(pats), key=len, reverse=True))
         self.roots = sorted(set(pats), key=len, reverse=True)
         # In the text of a command a folder name ends at a space or a quote, unless the path is quoted or the
         # space escaped (`"~/projects/My Project"`, `~/projects/My\ Project`). Only folders under the home
-        # directory count, so /usr/src/x or app/src/lib don't become projects.
-        start = rf"(?:{re.escape(self.home)}|~)/(?:{alt})/"
-        self.quoted_rx = [re.compile(rf"\"{start}([^/\"]+)"), re.compile(rf"'{start}([^/']+)")]
-        self.root_rx = re.compile(rf"{start}((?:[^/\s\"'`\\]|\\.)+)")
+        # directory count, so /usr/src/x or app/src/lib don't become projects. On Windows a backslash also
+        # separates folders, so it escapes only a space there.
+        sep = r"[\\/]" if WINDOWS else "/"
+        home_rx = sep.join(re.escape(part) for part in self.home.split("/"))
+        alt = "|".join(sep.join(r.split("/")) for r in self.roots)
+        start = rf"(?:{home_rx}|~){sep}(?:{alt}){sep}"
+        if WINDOWS:
+            self.quoted_rx = [re.compile(rf"\"{start}([^/\\\"]+)", re.I), re.compile(rf"'{start}([^/\\']+)", re.I)]
+            self.root_rx = re.compile(rf"{start}((?:[^/\\\s\"'`]|\\ )+)", re.I)
+        else:
+            self.quoted_rx = [re.compile(rf"\"{start}([^/\"]+)"), re.compile(rf"'{start}([^/']+)")]
+            self.root_rx = re.compile(rf"{start}((?:[^/\s\"'`\\]|\\.)+)")
         # Codex desktop clones: ~/Documents/Codex/<date>/<slug>/work/<repo>
         self.codex_rx = re.compile(r"/Codex/[^/]+/[^/]+/work/((?:[^/\s\"'`\\]|\\.)+)")
 
@@ -183,14 +204,14 @@ class Projects:
 
     def _from_folder(self, path: str) -> str | None:
         """Project of a path known to be a whole path: the folder under a known root, whatever its name holds."""
-        parts = path.removeprefix("file://").split("/")
+        rel = slashed(path)
+        parts = rel.split("/")
         for i in range(len(parts) - 4):
             if parts[i] == "Codex" and parts[i + 3] == "work" and parts[i + 4]:
                 return self._clean(parts[i + 4], whole=True)
-        rel = path.removeprefix("file://")
         if rel.startswith("~/"):
             rel = rel[2:]
-        elif rel.startswith(self.home + "/"):
+        elif self._is_home(rel[:len(self.home)]) and rel[len(self.home):len(self.home) + 1] == "/":
             rel = rel[len(self.home) + 1:]
         else:
             return None
@@ -214,19 +235,23 @@ class Projects:
                 return name
         return None
 
+    def _is_home(self, path: str) -> bool:
+        """Whether a slashed path is the home folder; Windows paths ignore case (C:/Users/Me is c:/users/me)."""
+        return path.casefold() == self.home.casefold() if WINDOWS else path == self.home
+
     def from_cwd(self, cwd: str | None) -> str | None:
         if not cwd:
             return None
-        cwd = cwd.removeprefix("file://").rstrip("/")
-        if cwd in (self.home, "", "/"):
+        cwd = slashed(cwd).rstrip("/")
+        if cwd == "" or self._is_home(cwd) or _is_root(cwd):
             return None
         top = _git_top(cwd)
-        if top and top != self.home:
-            return self._clean(os.path.basename(top), whole=True)
+        if top and not self._is_home(slashed(top).rstrip("/")):
+            return self._clean(os.path.basename(slashed(top).rstrip("/")), whole=True)
         if name := self.from_path(cwd + "/", whole=True):
             return name
         parent = os.path.dirname(cwd)
-        if parent in (self.home, "/") or os.path.basename(parent) in NOT_PROJECTS:
+        if self._is_home(parent) or _is_root(parent) or os.path.basename(parent) in NOT_PROJECTS:
             return self._clean(os.path.basename(cwd), whole=True)
         return None
 

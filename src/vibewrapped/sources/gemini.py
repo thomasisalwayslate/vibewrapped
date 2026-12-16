@@ -38,7 +38,7 @@ def _project_roots(ctx: Ctx) -> dict[str, str]:
     known: dict[str, str] = {}
     registry = ctx.home_path / ".gemini" / "projects.json"
     try:
-        projects = as_dict(json.loads(registry.read_text()).get("projects"))
+        projects = as_dict(json.loads(registry.read_text(encoding="utf-8")).get("projects"))
     except (OSError, ValueError, AttributeError):
         projects = {}
     for path, slug in projects.items():
@@ -61,7 +61,7 @@ def jobs(ctx: Ctx) -> list:
         for chats in sorted(tmp.glob("*/chats")):
             marker = chats.parent / ".project_root"
             try:
-                root = marker.read_text().strip() or None
+                root = marker.read_text(encoding="utf-8").strip() or None
             except OSError:
                 if known is None:
                     known = _project_roots(ctx)

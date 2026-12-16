@@ -42,7 +42,7 @@ def _version(msg: dict) -> dict:
 def parse(job) -> list[dict]:
     ctx, path = job
     try:
-        d = json.loads(Path(path).read_text())
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         return [unread(path, f"{type(e).__name__}: {e}")]
     if not isinstance(d, dict):

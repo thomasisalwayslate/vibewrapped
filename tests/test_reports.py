@@ -92,11 +92,11 @@ class Reports(unittest.TestCase):
             (root / "history.json").write_text(json.dumps({
                 "format": 1, "keep": True, "salt": h.salt, "excluded": ["private"],
                 "forgotten": {h.fingerprint("codex", "test:hidden"): "yesterday"},
-            }))
+            }), encoding="utf-8")
             (root / "imports" / "test.jsonl").write_text("\n".join(
                 json.dumps({"session": sid, "project": project, "source": "codex", "role": "user",
                             "text": "do not show this", "timestamp": "2026-02-02T09:30:00Z"})
-                for sid, project in [("hidden", "example"), ("skip", "private"), ("ok", "example")]))
+                for sid, project in [("hidden", "example"), ("skip", "private"), ("ok", "example")]), encoding="utf-8")
 
             def snapshot():
                 return {p: p.read_bytes() for p in root.rglob("*") if p.is_file() and p.name != "lock"}
@@ -196,14 +196,14 @@ class Reports(unittest.TestCase):
             svgs = sorted(Path(out).glob("slide-*.svg"))
             self.assertEqual(len(svgs), 8)  # the made-up year has every slide, its one-word moment included
             for f in svgs:
-                ET.fromstring(f.read_text())  # well-formed
-            page = (Path(out) / "index.html").read_text()
+                ET.fromstring(f.read_text(encoding="utf-8"))  # well-formed
+            page = (Path(out) / "index.html").read_text(encoding="utf-8")
             self.assertEqual(page.count("data:image/svg+xml;base64,"), 8)
             for part in ("Save video", "MediaRecorder", "id=\"play\"", "data-to=\"instagram\"", "#record",
                          'value="square"', 'value="wide"', "frameCarousel"):
                 self.assertIn(part, page)
             # each slide marks how its parts enter the video, and the header stays put
-            slide2 = svgs[1].read_text()
+            slide2 = svgs[1].read_text(encoding="utf-8")
             self.assertIn('<g data-a="base">', slide2)
             self.assertIn('<g data-a="count">', slide2)
             self.assertIn('<g data-a="grow-y" data-each="1">', slide2)
@@ -273,8 +273,8 @@ class Reports(unittest.TestCase):
     def test_a_made_up_story_says_so(self):
         x = self._story(365)
         with tempfile.TemporaryDirectory() as out:
-            real = Path(story.write(x, Path(out) / "a")["page"]).read_text()
-            made_up = Path(story.write(x, Path(out) / "b", demo=True)["page"]).read_text()
+            real = Path(story.write(x, Path(out) / "a")["page"]).read_text(encoding="utf-8")
+            made_up = Path(story.write(x, Path(out) / "b", demo=True)["page"]).read_text(encoding="utf-8")
         self.assertNotIn("vibewrapped search", real)
         self.assertIn("vibewrapped card", real)
         self.assertNotIn("Made-up data", real)
@@ -286,7 +286,7 @@ class Reports(unittest.TestCase):
     def test_wrapped_ends_without_advice(self):
         with tempfile.TemporaryDirectory() as out:
             said = self.run_cli("wrapped", "--year", "2026", "--no-open", "--out", out)
-            page = (Path(out) / "index.html").read_text()
+            page = (Path(out) / "index.html").read_text(encoding="utf-8")
         self.assertIn("signature move", said)
         for gone in ("how to work with me", "vibewrapped human", "suggestion"):
             self.assertNotIn(gone, said.lower())

@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from urllib.parse import unquote, urlparse
 
-from ..core import Session, as_dict, iso, json_target, parse_ts
+from ..core import WINDOWS, Session, as_dict, iso, json_target, parse_ts, slashed
 from . import Ctx
 
 NAME = "cursor"
@@ -48,11 +48,12 @@ def _workspaces(ctx: Ctx) -> dict[str, str]:
     out = {}
     for f in (_db(ctx).parent.parent / "workspaceStorage").glob("*/workspace.json"):
         try:
-            uri = as_dict(json.loads(f.read_text())).get("folder")
+            uri = as_dict(json.loads(f.read_text(encoding="utf-8"))).get("folder")
         except (OSError, ValueError):
             continue
         if isinstance(uri, str) and uri.startswith("file:"):
-            out[f.parent.name] = unquote(urlparse(uri).path)
+            path = unquote(urlparse(uri).path)
+            out[f.parent.name] = str(PureWindowsPath(slashed(path))) if WINDOWS else path  # /C:/x -> C:\x
     return out
 
 
