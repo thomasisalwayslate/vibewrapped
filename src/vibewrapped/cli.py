@@ -45,8 +45,9 @@ def _slides(p: argparse.ArgumentParser) -> None:
     slides.add_argument("--out", type=Path, help="folder to write to (default ~/.local/share/vibewrapped/wrapped/…)")
     slides.add_argument("--png", action="store_true", help="also save PNGs (uses Chrome, Edge or Chromium if installed)")
     slides.add_argument("--video", nargs="?", const="story", choices=["story", "square", "wide"],
-                        help="also save the animated story as MP4: story (9:16, default), square or wide "
-                             "(uses Chrome, Edge or Chromium; ffmpeg if installed)")
+                        help="also save the animated story as a 60 fps MP4: story (9:16, default), square or wide "
+                             "(uses Chrome, Edge or Chromium)")
+    slides.add_argument("--gif", action="store_true", help="also save the story as a GIF (needs ffmpeg as well)")
     slides.add_argument("--no-open", action="store_true", help="don't open the slides in your browser")
 
 
@@ -57,7 +58,7 @@ def _parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog=command(), description=typed(__doc__ or ""), parents=[top],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--version", action="version", version=f"vibewrapped {__version__}\n{CREDIT}")
-    ap.set_defaults(out=None, png=False, video=None, no_open=False)
+    ap.set_defaults(out=None, png=False, video=None, gif=False, no_open=False)
     _slides(ap)
     sub = ap.add_subparsers(dest="cmd")
     p = sub.add_parser("card", parents=[common], help="shareable summary", epilog=cards.FOR_FUN)
@@ -144,7 +145,7 @@ def _main(argv: list[str] | None = None):
         return
     if args.days is not None and args.days <= 0:
         raise SystemExit("--days must be positive.")
-    if args.cmd == "card" and (args.out or args.png or args.video or args.no_open):
+    if args.cmd == "card" and (args.out or args.png or args.video or args.gif or args.no_open):
         raise SystemExit("Slide export flags only apply to wrapped.")
     st = render.Style(False if args.no_color or args.json else None)
     with closing(sqlite3.connect(":memory:")) as con:
@@ -178,11 +179,12 @@ def _main(argv: list[str] | None = None):
         out = args.out or data_dir() / "wrapped" / f"{'demo-' if args.demo else ''}{tag}-{x['period']['end']}"
         paths = story.write(x, out, demo=args.demo)
         pngs = story.to_png(paths["slides"]) if args.png else []
-        if args.video and not args.json:
-            print(f"\n  {st.dim('Recording the story video (about 30 seconds)…')}")
-        video = story.to_video(out, args.video) if args.video else None
+        if (args.video or args.gif) and not args.json:
+            print(f"\n  {st.dim('Making the story video (about 15 seconds)…')}")
+        video = story.to_video(out, args.video or "story") if args.video or args.gif else None
+        gif = story.to_gif(Path(video), Path(video).with_suffix(".gif")) if args.gif and video else None
         if args.json:
-            _print_json({**paths, "pngs": pngs, "video": video, "story": x})
+            _print_json({**paths, "pngs": pngs, "video": video, "gif": gif, "story": x})
             return
         print(cards.render("character", st, d, lim, fr, sig), end="")
         print(f"\n  {st.accent('✦')} {st.bold(x['period']['big'])} wrapped: {len(paths['slides'])} slides")
@@ -195,9 +197,11 @@ def _main(argv: list[str] | None = None):
         if args.png:
             print(f"  {len(pngs)} PNGs saved next to it" if pngs else
                   "  No Chrome, Edge or Chromium found for PNGs; use “Save all as PNG” on the page instead.")
-        if args.video:
+        if args.video or args.gif:
             print(f"  Video: {st.dim(video)}" if video else
-                  "  Couldn't record the video here (needs Chrome, Edge or Chromium); use “Save video” on the page.")
+                  "  Couldn't make the video here (needs Chrome, Edge or Chromium); use “Save video” on the page.")
+        if args.gif and video:
+            print(f"  GIF: {st.dim(gif)}" if gif else "  Couldn't make the GIF (needs ffmpeg).")
         print()
         if not args.no_open:
             webbrowser.open(Path(paths["page"]).resolve().as_uri())

@@ -15,9 +15,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
-import time
 from collections import Counter
-from collections.abc import Callable
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -866,6 +864,7 @@ __NOTE__<header>
 <div class="row"><button class="primary" type="button" id="play">▶ Play</button>
 <select id="fmt" aria-label="Video format"><option value="story">Story 9:16</option>
 <option value="square">Square 1:1</option><option value="wide">Wide 16:9</option></select>
+<select id="fps" aria-label="Frame rate"><option value="60">MP4 · 60 fps</option><option value="30">MP4 · 30 fps</option></select>
 <button type="button" id="video">Save video</button>
 <button type="button" id="shareBtn">Share</button>
 <button type="button" id="all">Save all as PNG</button></div>
@@ -1148,28 +1147,100 @@ async function play(canvas, {onProgress, stop, timer} = {}) {
   });
 }
 
+// Draws every frame at its exact moment and encodes it as H.264 in the browser (WebCodecs), so the video keeps its
+// frame rate however busy the computer is. Returns null where the browser cannot encode H.264.
+const AVC = ['avc1.64002A', 'avc1.4D402A', 'avc1.42E02A'];  // High, Main, Baseline at level 4.2: 1080p at 60 fps
+async function avcConfig(width, height, fps) {
+  if (!window.VideoEncoder) return null;
+  for (const codec of AVC) {
+    const config = {codec, width, height, framerate: fps, bitrate: 16_000_000, avc: {format: 'avc'}};
+    if ((await VideoEncoder.isConfigSupported(config).catch(() => ({}))).supported) return config;
+  }
+  return null;
+}
+async function encodeVideo(format, fps, onProgress) {
+  const sc = await scenes(), tl = timeline(sc);
+  const c = document.createElement('canvas'); [c.width, c.height] = FORMATS[format];
+  const config = await avcConfig(c.width, c.height, fps);
+  if (!config) return null;
+  const ctx = c.getContext('2d'), draw = c.width === W && c.height === H ? frame : frameCarousel;
+  const samples = []; let avcC, failed;
+  const enc = new VideoEncoder({error: e => failed ??= e, output: (chunk, meta) => {
+    const d = meta?.decoderConfig?.description;
+    if (d) avcC = new Uint8Array(ArrayBuffer.isView(d) ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d);
+    const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
+    samples.push({data, key: chunk.type === 'key'});
+  }});
+  enc.configure(config);
+  const n = Math.ceil((tl.total + 0.2) * fps);
+  for (let i = 0; i < n && !failed; i++) {
+    draw(ctx, sc, tl, Math.min(i / fps, tl.total - 0.001));
+    const f = new VideoFrame(c, {timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps)});
+    enc.encode(f, {keyFrame: i % (2 * fps) === 0}); f.close();
+    if (enc.encodeQueueSize > 4) await new Promise(r => enc.addEventListener('dequeue', r, {once: true}));
+    if (onProgress && i % fps === 0) onProgress(i / n);
+  }
+  await enc.flush().catch(e => failed ??= e); enc.close();
+  if (failed || !avcC) throw failed || new Error('The browser gave no H.264 stream');
+  return new Blob(mp4(samples, avcC, c.width, c.height, fps), {type: 'video/mp4'});
+}
+// The smallest MP4 players and social apps take: one H.264 track, every frame the same length, the index at the end.
+function mp4(samples, avcC, width, height, fps) {
+  const u32 = n => [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255], u16 = n => [n >>> 8 & 255, n & 255];
+  const str = t => [...t].map(ch => ch.charCodeAt(0)), zeros = k => new Array(k).fill(0);
+  const box = (type, ...parts) => { const b = parts.flatMap(p => Array.from(p)); return [...u32(b.length + 8), ...str(type), ...b]; };
+  const full = (type, flags, ...parts) => box(type, [0, ...u32(flags).slice(1)], ...parts);
+  const n = samples.length, ms = Math.round(n * 1000 / fps);
+  const keys = samples.flatMap((x, i) => x.key ? [i + 1] : []);
+  const matrix = [0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000].flatMap(u32);
+  const ftyp = box('ftyp', str('isom'), u32(512), str('isomiso2avc1mp41'));
+  const bytes = samples.reduce((a, x) => a + x.data.length, 0);
+  const stbl = box('stbl',
+    full('stsd', 0, u32(1), box('avc1', zeros(6), u16(1), zeros(16), u16(width), u16(height), u32(0x480000),
+      u32(0x480000), u32(0), u16(1), zeros(32), u16(0x18), u16(0xffff), box('avcC', avcC))),
+    full('stts', 0, u32(1), u32(n), u32(1)),
+    full('stss', 0, u32(keys.length), keys.flatMap(u32)),
+    full('stsc', 0, u32(1), u32(1), u32(n), u32(1)),
+    full('stsz', 0, u32(0), u32(n), samples.flatMap(x => u32(x.data.length))),
+    full('stco', 0, u32(1), u32(ftyp.length + 8)));
+  const moov = box('moov',
+    full('mvhd', 0, zeros(8), u32(1000), u32(ms), u32(0x10000), u16(0x100), zeros(10), matrix, zeros(24), u32(2)),
+    box('trak',
+      full('tkhd', 3, zeros(8), u32(1), zeros(4), u32(ms), zeros(16), matrix, u32(width * 65536), u32(height * 65536)),
+      box('mdia',
+        full('mdhd', 0, zeros(8), u32(fps), u32(n), u16(0x55c4), u16(0)),
+        full('hdlr', 0, zeros(4), str('vide'), zeros(12), str('VideoHandler'), [0]),
+        box('minf', full('vmhd', 1, zeros(8)), box('dinf', full('dref', 0, u32(1), full('url ', 1))), stbl))));
+  return [new Uint8Array(ftyp), new Uint8Array([...u32(bytes + 8), ...str('mdat')]), ...samples.map(x => x.data),
+          new Uint8Array(moov)];
+}
+
+// Where the browser cannot encode H.264, record the story playing instead: whatever the browser records in, at
+// the rate it manages.
 function pickType() {
   const types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   return types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
 }
-async function recordVideo(opts = {}) {
+async function recordVideo(format, onProgress) {
   await scenes();
-  const c = document.createElement('canvas'); [c.width, c.height] = FORMATS[opts.format || 'story'];
+  const c = document.createElement('canvas'); [c.width, c.height] = FORMATS[format];
   const type = pickType();
-  if (!type) throw new Error('This browser cannot record video');
+  if (!type) throw new Error('This browser cannot make video');
   const rec = new MediaRecorder(c.captureStream(30), {mimeType: type, videoBitsPerSecond: 12_000_000});
   const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const stopped = new Promise(r => rec.onstop = r);
   rec.start(250);
-  await play(c, {...opts, timer: true});
+  await play(c, {onProgress, timer: true});
   await new Promise(r => setTimeout(r, 200));
   rec.stop(); await stopped;
   return new Blob(chunks, {type: type.split(';')[0]});
 }
-const fmt = document.getElementById('fmt'), videos = {};
-const video = (f = fmt.value) => videos[f] ??= recordVideo({format: f,
-  onProgress: p => status(`Making the video… ${Math.round(p * 100)}% (keep this tab open)`)})
-  .then(b => (b.format = f, b)).catch(e => { delete videos[f]; throw e; });
+const makeVideo = async (format, fps, onProgress) =>
+  await encodeVideo(format, fps, onProgress) ?? recordVideo(format, onProgress);
+const fmt = document.getElementById('fmt'), fpsPick = document.getElementById('fps'), videos = {};
+const video = (f = fmt.value, fps = Number(fpsPick.value)) => videos[`${f}@${fps}`] ??= makeVideo(f, fps,
+  p => status(`Making the video… ${Math.round(p * 100)}%`))
+  .then(b => (b.format = f, b)).catch(e => { delete videos[`${f}@${fps}`]; throw e; });
 const videoName = b => 'vibewrapped' + (b.format && b.format !== 'story' ? '-' + b.format : '') + '.' +
   (b.type.includes('mp4') ? 'mp4' : 'webm');
 
@@ -1233,31 +1304,11 @@ share.querySelectorAll('[data-to]').forEach(b => b.onclick = async () => {
   } catch (err) { if (err.name !== 'AbortError') status(err.message); }
 });
 
-// Draws every frame at its exact moment and hands each to the command, which joins them with ffmpeg: smooth at any
-// speed, where recording in real time drops frames whenever the computer is busy.
-async function sendFrames(format, fps) {
-  const sc = await scenes(), tl = timeline(sc);
-  const c = document.createElement('canvas'); [c.width, c.height] = FORMATS[format];
-  const ctx = c.getContext('2d'), draw = c.width === W && c.height === H ? frame : frameCarousel;
-  const n = Math.ceil((tl.total + 0.2) * fps);
-  for (let i = 0; i < n; i++) {
-    draw(ctx, sc, tl, Math.min(i / fps, tl.total - 0.001));
-    const jpg = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
-    await fetch('/frame', {method: 'POST', headers: {'Content-Type': 'image/jpeg', 'X-Frame': String(i)}, body: jpg});
-  }
-  await fetch('/frames', {method: 'POST', body: String(n)});
-}
-
-// `vibewrapped wrapped --video` serves this page locally and opens it in a headless browser with #frames (with
-// ffmpeg) or #record (without): make the video once, hand it back to the command, done.
-const frames = /^#frames=(story|square|wide)@([0-9]+)$/.exec(location.hash);
-if (frames && location.protocol.startsWith('http')) {
-  sendFrames(frames[1], Number(frames[2])).then(() => document.title = 'recorded',
-    e => fetch('/error', {method: 'POST', body: String(e)}));
-}
+// `vibewrapped wrapped --video` serves this page locally and opens it in a headless browser with #record: make
+// the video once, hand it back to the command, done.
 const rec = /^#record(?:=(story|square|wide))?$/.exec(location.hash);
 if (rec && location.protocol.startsWith('http')) {
-  recordVideo({format: rec[1] || 'story'}).then(b => fetch('/video', {method: 'POST', headers: {'Content-Type': b.type}, body: b}))
+  makeVideo(rec[1] || 'story', 60).then(b => fetch('/video', {method: 'POST', headers: {'Content-Type': b.type}, body: b}))
     .then(() => document.title = 'recorded', e => fetch('/error', {method: 'POST', body: String(e)}));
 }
 </script>
@@ -1348,26 +1399,35 @@ def to_png(svgs: list[str]) -> list[str]:
     return done
 
 
-FPS = 60  # smooth motion; Instagram, TikTok and X all take 60 fps H.264
-
-
 def to_video(out: Path, fmt: str = "story", timeout: float = 240) -> str | None:
-    """Make the story video in a headless browser. With ffmpeg, the page draws every frame at its exact moment
-    and ffmpeg joins them into an H.264 MP4 at FPS. Without it, or if that fails, the page records itself
-    playing. Returns the video's path, or None without a browser."""
+    """Make the story video in a headless browser: the page draws every frame at its exact moment and encodes an
+    H.264 MP4 at 60 fps. Returns the video's path, or None without a browser."""
     final = out / ("vibewrapped.mp4" if fmt == "story" else f"vibewrapped-{fmt}.mp4")
-    if (ffmpeg := shutil.which("ffmpeg")) and (made := render_frames(out, fmt, final, ffmpeg, timeout)):
-        return made
     return record_page(out, f"index.html#record={fmt}", final, timeout)
 
 
-def _in_browser(folder: Path, page: str, on_post: Callable[[str, str, bytes], None], over: Callable[[], bool]) -> bool:
-    """Open `page` from `folder` in a headless browser, hand each POST it sends to `on_post(path, type, body)`, and
-    close it once `over()` (which waits a little each time) says so. The folder is served from 127.0.0.1 only, for
-    as long as this takes: the browser needs http:// to hand files back. False without a browser."""
+def to_gif(video: Path, gif: Path) -> str | None:
+    """A GIF of the video, for places that play no video (a README, some chats): 30 fps, 480 px wide, from after
+    the blank first second, and few enough colours (the slides use a handful) that none need dithering, which
+    keeps the text sharp. Needs ffmpeg; returns the GIF's path, or None."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return None
+    cmd = [ffmpeg, "-y", "-loglevel", "error", "-ss", "1.5", "-i", str(video), "-vf",
+           "fps=30,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];"
+           "[b][p]paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", str(gif)]
+    return str(gif) if subprocess.run(cmd, capture_output=True, check=False).returncode == 0 else None
+
+
+def record_page(folder: Path, page: str, final: Path, timeout: float = 240) -> str | None:
+    """Open `page` from `folder` in a headless browser and wait for it to POST its video to /video. The folder is
+    served from 127.0.0.1 only, for as long as this takes: the browser needs http:// to hand the file back.
+    Saves it to `final` and returns its path, or None without a browser."""
     chrome = find_chrome()
     if not chrome:
-        return False
+        return None
+    got: dict[str, tuple[str, bytes]] = {}
+    done = threading.Event()
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -1377,10 +1437,11 @@ def _in_browser(folder: Path, page: str, on_post: Callable[[str, str, bytes], No
             pass
 
         def do_POST(self):
-            on_post(self.path, self.headers.get("X-Frame") or self.headers.get("Content-Type") or "",
-                    self.rfile.read(int(self.headers.get("Content-Length") or 0)))
+            got[self.path] = (self.headers.get("Content-Type") or "",
+                              self.rfile.read(int(self.headers.get("Content-Length") or 0)))
             self.send_response(204)
             self.end_headers()
+            done.set()
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -1393,8 +1454,7 @@ def _in_browser(folder: Path, page: str, on_post: Callable[[str, str, bytes], No
                  f"http://127.0.0.1:{server.server_address[1]}/{page}"],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             try:
-                while not over():
-                    pass
+                done.wait(timeout)
             finally:
                 proc.terminate()
                 try:
@@ -1404,59 +1464,18 @@ def _in_browser(folder: Path, page: str, on_post: Callable[[str, str, bytes], No
     finally:
         server.shutdown()
         server.server_close()
-    return True
-
-
-def _h264(ffmpeg: str, src: list[str], final: Path) -> bool:
-    cmd = [ffmpeg, "-y", "-loglevel", "error", *src, "-vf", "scale=out_range=tv,format=yuv420p", "-c:v", "libx264",
-           "-color_range", "tv", "-crf", "18", "-preset", "medium", "-movflags", "+faststart", "-an", str(final)]
-    return subprocess.run(cmd, capture_output=True, check=False).returncode == 0
-
-
-def render_frames(folder: Path, fmt: str, final: Path, ffmpeg: str, stall: float = 240) -> str | None:
-    """Have the page in `folder` draw the story frame by frame and POST each one here; join them with ffmpeg.
-    Gives up if no frame arrives for `stall` seconds."""
-    done, state = threading.Event(), {"last": time.monotonic(), "count": 0, "error": False}
-    with tempfile.TemporaryDirectory() as frames_dir:
-        frames = Path(frames_dir)
-
-        def take(path: str, frame: str, body: bytes) -> None:
-            state["last"] = time.monotonic()
-            if path == "/frame" and frame.isdigit():
-                (frames / f"{int(frame):06d}.jpg").write_bytes(body)
-                return
-            state["count"], state["error"] = (int(body or 0), False) if path == "/frames" else (0, True)
-            done.set()
-
-        if not _in_browser(folder, f"index.html#frames={fmt}@{FPS}", take,
-                           lambda: done.wait(2) or time.monotonic() - state["last"] >= stall):
-            return None
-        if state["error"] or not state["count"] or len(list(frames.glob("*.jpg"))) != state["count"]:
-            return None
-        ok = _h264(ffmpeg, ["-framerate", str(FPS), "-i", str(frames / "%06d.jpg")], final)
-    return str(final) if ok else None
-
-
-def record_page(folder: Path, page: str, final: Path, timeout: float = 240) -> str | None:
-    """Open `page` from `folder` and wait for it to POST a recording of itself to /video. Saves it to `final`
-    (H.264 MP4 if ffmpeg is installed) and returns its path, or None."""
-    got: dict[str, tuple[str, bytes]] = {}
-    done = threading.Event()
-
-    def take(path: str, ctype: str, body: bytes) -> None:
-        got[path] = (ctype, body)
-        done.set()
-
-    _in_browser(folder, page, take, lambda: done.wait(timeout) or True)
     if "/video" not in got:
         return None
     ctype, body = got["/video"]
-    raw = final.with_name(final.stem + ("-raw.mp4" if "mp4" in ctype else "-raw.webm"))
-    raw.write_bytes(body)
-    if (ffmpeg := shutil.which("ffmpeg")) and _h264(ffmpeg, ["-i", str(raw), "-r", "30"], final):  # 30 at best
-        raw.unlink()
+    if "mp4" in ctype:
+        final.write_bytes(body)
         return str(final)
-    if raw.suffix == ".mp4":
-        raw.replace(final)
+    raw = final.with_suffix(".webm")  # recorded in real time by a browser that cannot encode H.264
+    raw.write_bytes(body)
+    ffmpeg = shutil.which("ffmpeg")
+    cmd = [ffmpeg or "ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-vf", "format=yuv420p", "-c:v", "libx264",
+           "-crf", "18", "-movflags", "+faststart", "-an", str(final)]
+    if ffmpeg and subprocess.run(cmd, capture_output=True, check=False).returncode == 0:
+        raw.unlink()
         return str(final)
     return str(raw)

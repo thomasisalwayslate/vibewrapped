@@ -4,7 +4,7 @@
 
 Writes site/media/ (the video, a GIF for the README and previews), site/shots/, site/brand/ and
 site/wrapped/example/ (all git-ignored; deploy `site/` as it is afterwards).
-Needs Chrome, Edge or Chromium for the videos, and ffmpeg for the video and stills.
+Needs Chrome, Edge or Chromium for the video and previews, and ffmpeg for the GIF and stills.
 """
 
 import shutil
@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
 sys.path.insert(0, str(ROOT / "src"))
-from vibewrapped.story import find_chrome  # noqa: E402
+from vibewrapped import story  # noqa: E402
 
 
 def run(*args: str) -> None:
@@ -33,20 +33,18 @@ def main() -> None:
     ff = ["ffmpeg", "-v", "error", "-y"]
     video, still, gif = media / "wrapped-story.mp4", media / "wrapped-story.jpg", media / "wrapped-story.gif"
     with tempfile.TemporaryDirectory() as tmp:
-        run(sys.executable, "-m", "vibewrapped", "--demo", "wrapped", "--year", "--no-open", "--video", "--out", tmp)
-        for f in ["index.html", *(p.name for p in Path(tmp).glob("slide-*.svg"))]:  # the slides: also on the homepage
+        run(sys.executable, "-m", "vibewrapped", "--demo", "wrapped", "--year", "--no-open", "--video", "--png", "--out", tmp)
+        # The slides, also on the homepage and in the README as PNGs: Firefox can draw the system font in an SVG image
+        # with the wrong glyphs.
+        for f in ["index.html", *(p.name for p in Path(tmp).glob("slide-*.*"))]:
             shutil.copy(Path(tmp) / f, example / f)
-        # The portrait animation for the homepage, at the story's 60 fps.
+        # The portrait animation for the homepage, at the story's 60 fps, made smaller.
         run(*ff, "-i", str(Path(tmp) / "vibewrapped.mp4"), "-vf", "scale=720:-2", "-c:v", "libx264", "-crf", "26",
             "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", str(video))
-        # The README can't play a video, so it shows this GIF from after the blank first second: 30 fps, and few
-        # enough colours (the slides use a handful) that none need dithering, which keeps the text sharp.
-        run(*ff, "-ss", "1.5", "-i", str(Path(tmp) / "vibewrapped.mp4"), "-vf",
-            "fps=30,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];"
-            "[b][p]paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", str(gif))
+        story.to_gif(Path(tmp) / "vibewrapped.mp4", gif)  # the README can't play a video, so it shows this GIF
     run(*ff, "-ss", "2", "-i", str(video), "-frames:v", "1", "-q:v", "3", str(still))
     # The link preview and the GitHub social preview (uploaded by hand in the repo settings), drawn at 2x
-    chrome = find_chrome()
+    chrome = story.find_chrome()
     if not chrome:
         raise SystemExit("Needs Chrome, Edge or Chromium for the preview images")
     for name, size in (("og.png", "1200,630"), ("social.png", "1280,640")):

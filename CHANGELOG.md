@@ -6,6 +6,27 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-16
+
+### Added
+
+- `--gif` also saves the story as a GIF, for a README or a chat that plays no video (needs ffmpeg).
+- The page's video export lets you pick 60 or 30 fps next to story, square or wide.
+
+### Changed
+
+- "Save video" on the page draws every frame and encodes an H.264 MP4 in the browser, so it keeps its frame
+  rate. It used to record the story in real time: frames dropped when the computer was busy, and Firefox saved
+  a slowed-down WebM. Browsers that cannot encode H.264 still record in real time.
+- `--video` uses the same encoder and no longer needs ffmpeg. It is about twice as fast.
+
+### Fixed
+
+- The share card names tools properly ("Claude Code", not "claude-code"), and a one-line moment no longer sits
+  in a half-empty box.
+- The example slides in the README and on the website are PNGs: Firefox could draw the big words of an SVG slide
+  with the wrong letters.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added
@@ -386,7 +407,8 @@ What can break a script, an agent or a habit when you move from 0.4.0:
   `search`, `show`, `sources`, `sql` and `skill install`, reading Claude Code, Codex, OpenCode, Ollama,
   LM Studio and JSONL.
 
-[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.5.0...v0.6.0

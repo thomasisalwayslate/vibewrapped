@@ -197,7 +197,7 @@ class Reports(unittest.TestCase):
                 ET.fromstring(f.read_text(encoding="utf-8"))  # well-formed
             page = (Path(out) / "index.html").read_text(encoding="utf-8")
             self.assertEqual(page.count("data:image/svg+xml;base64,"), 10)
-            for part in ("Save video", "MediaRecorder", "id=\"play\"", "data-to=\"instagram\"", "#record", "#frames=", "X-Frame",
+            for part in ("Save video", "MediaRecorder", "id=\"play\"", "data-to=\"instagram\"", "#record", "VideoEncoder", "avcC",
                          'value="square"', 'value="wide"', "frameCarousel"):
                 self.assertIn(part, page)
             # each slide marks how its parts enter the video, and the header stays put

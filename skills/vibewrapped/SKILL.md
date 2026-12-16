@@ -12,7 +12,7 @@ Keep --demo on every step of a trial.
 - Build the requested story with `uvx vibewrapped wrapped --no-open`.
 - For a terminal card use `uvx vibewrapped card --style receipt`. Other styles are character, tiles, heatmap, compact and wrapped.
 - Use --year YYYY, --month, --week, --today, --days N or --all for the period.
-- Add --png or --video story, --video square or --video wide for requested exports.
+- Add --png, --gif, or --video story, --video square or --video wide for requested exports.
 
 Return the local output path. Keep the recap private unless the person explicitly approves
 sharing the exact material. Do not upload files, read raw logs or request extra data to fill gaps.
