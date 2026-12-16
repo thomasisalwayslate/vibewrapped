@@ -1,68 +1,97 @@
+<p><img src="https://vibewrapped.alt8.app/brand/wordmark-on-black.svg" alt="vibewrapped" width="420"></p>
+
 # vibewrapped
 
-**Your year in AI, wrapped.** Which coding tool took up most of your time? How long did your
-shortest prompt keep it busy? Make a story from the logs on your computer.
+[![PyPI](https://img.shields.io/pypi/v/vibewrapped?color=000000)](https://pypi.org/project/vibewrapped/)
+[![Tests](https://github.com/thomasisalwayslate/vibewrapped/actions/workflows/test.yml/badge.svg)](https://github.com/thomasisalwayslate/vibewrapped/actions/workflows/test.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3b5dc9)
+![No dependencies](https://img.shields.io/badge/dependencies-0-3b5dc9)
+[![MIT](https://img.shields.io/badge/license-MIT-3b5dc9)](LICENSE)
 
-[Play a fictional year](https://vibewrapped.alt8.app/wrapped/example) · [See the slides and cards](https://vibewrapped.alt8.app/)
-
-## Try it
-
-With [uv](https://docs.astral.sh/uv/) installed, try a made-up year first.
-
-```sh
-uvx vibewrapped wrapped --demo
-```
-
-For your own recap, run this in a terminal.
+**Your year in AI, wrapped.** Which tool did you spend the most time with? How far did one tiny
+prompt go? Turn your year with AI coding tools into slides, a video or a terminal card.
 
 ```sh
 uvx vibewrapped wrapped
 ```
 
-A local page opens in your browser. Play it, save a slide or export a video.
-In this checkout, `uv run vibewrapped` opens the same recap.
+Open source. Made on your computer. No telemetry. No account. Needs [uv](https://docs.astral.sh/uv/).
+Just looking? `uvx vibewrapped wrapped --demo` builds one from made-up data.
 
-## Pick a period and format
+<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-story.gif?v=0.7.0" alt="The Wrapped story playing, on made-up data: a ring of 224 days, the hours, the tools, the limits, prompts growing from 6 to 16 words, one word that started 312 tool calls, The Boomerang, and the share card" width="360"></p>
+
+<p align="center"><a href="https://vibewrapped.alt8.app/wrapped/example">Play the fictional year</a> · <a href="https://vibewrapped.alt8.app/">Website</a></p>
+
+## The slides
+
+**One word. 312 tool calls.** That's what happened in this fictional year. Yours might tell a
+different story. See your busiest days, your most-used tools and how your prompts changed. You'll
+get an archetype for fun. Slides with too little data stay out.
+
+<p align="center">
+<img src="https://vibewrapped.alt8.app/wrapped/example/slide-1.svg?v=0.7.0" alt="Slide: a ring of the days you used AI" width="180">
+<img src="https://vibewrapped.alt8.app/wrapped/example/slide-3.svg?v=0.7.0" alt="Slide: your tools" width="180">
+<img src="https://vibewrapped.alt8.app/wrapped/example/slide-6.svg?v=0.7.0" alt="Slide: the shortest prompt that started the most work" width="180">
+<img src="https://vibewrapped.alt8.app/wrapped/example/slide-8.svg?v=0.7.0" alt="Slide: the share card" width="180">
+</p>
+
+| Format | What you get | Command |
+| --- | --- | --- |
+| Story video | 9:16, for Instagram, TikTok and Stories | `uvx vibewrapped wrapped --video` |
+| Square or wide | 1:1 and 16:9, with a caption | `uvx vibewrapped wrapped --video square` or `--video wide` |
+| Images | one 1080×1920 PNG a slide | `uvx vibewrapped wrapped --png --out ./slides --no-open` |
+
+A local page opens in your browser. Play it, save a slide or export a video from there. Command-line
+video and PNG export use Chrome, Edge or Chromium.
+
+## Cards
+
+**Or a card, in your terminal.** Try `uvx vibewrapped card --style receipt` or pick from six styles
+(`--style all` shows them all). No project names or prompts on any of them. For a day, a week, a
+month or a year.
+
+<table>
+<tr>
+<td align="center"><img src="https://vibewrapped.alt8.app/shots/card-receipt.svg?v=0.7.0" alt="Receipt card" width="400"><br><code>--style receipt</code> · the year, itemised</td>
+<td align="center"><img src="https://vibewrapped.alt8.app/shots/card-character.svg?v=0.7.0" alt="Character card" width="400"><br><code>--style character</code> · the archetype and its six bars</td>
+</tr>
+<tr>
+<td align="center"><img src="https://vibewrapped.alt8.app/shots/card-heatmap.svg?v=0.7.0" alt="Heatmap card" width="400"><br><code>--style heatmap</code> · every day of the year</td>
+<td align="center"><img src="https://vibewrapped.alt8.app/shots/card-tiles.svg?v=0.7.0" alt="Tiles card" width="400"><br><code>--style tiles</code> · the numbers, in tiles</td>
+</tr>
+</table>
+
+## Any period
 
 | What you want | Command |
 | --- | --- |
+| Your year | `uvx vibewrapped wrapped` |
 | A calendar year | `uvx vibewrapped wrapped --year 2025` |
 | The last 30 days | `uvx vibewrapped wrapped --month` |
 | One tool | `uvx vibewrapped wrapped --source codex` |
-| A portrait video | `uvx vibewrapped wrapped --video` |
-| PNGs in a folder | `uvx vibewrapped wrapped --png --out ./slides --no-open` |
-| A terminal receipt | `uvx vibewrapped card --style receipt` |
-| All six terminal cards | `uvx vibewrapped card --style all` |
+| One project | `uvx vibewrapped wrapped --project NAME` |
 
-The default is this calendar year, except in January when you get last year. Use `--year`
-on its own for the current year. You can also use `--today`, `--week`, `--days 90`, `--all`
-or narrow the recap with `--project NAME`. Use `--json` for scripts.
+In January it wraps the previous year; use `--year` on its own for the current year. You can also
+use `--today`, `--week`, `--days 90` or `--all`. Use `--json` for scripts. In this checkout,
+`uv run vibewrapped` opens the same recap.
 
-For command-line video or PNG export, install Chrome, Edge or Chromium. Video comes in portrait,
-`--video square` and `--video wide`. You can also export directly from the page.
+## You pick what to share
 
-![A terminal card from a fictional year](design/screenshots/card-character.svg)
+VibeWrapped reads the logs on your computer from Claude Code, Codex, Cursor, OpenCode, Gemini CLI,
+Ollama and LM Studio. The recap covers the logs still available, so missing logs leave gaps. Hours
+are estimates based on the gaps between your prompts, capped at 15 minutes per gap.
 
-## What the numbers mean
-
-VibeWrapped reads the available logs from Claude Code, Codex, Cursor, OpenCode, Gemini CLI,
-Ollama and LM Studio. Missing logs leave gaps. Estimated hours come from the time between your
-messages across tools, capped at 15 minutes per gap. The archetype is for fun.
-
-## What stays on your computer
-
-This checkout calculates the recap in memory. It leaves source logs, existing indexes and
-saved conversations alone. It respects previously excluded projects and forgotten conversations.
-Slides go in `~/.local/share/vibewrapped/wrapped/` by default, or under your XDG data directory.
-
-Cards and slides omit prompt text and project names. Review dates, usage, tools and model names
-before sharing. The CLI has no telemetry. If a cloud agent runs the command, its provider can see
-the output the agent reads.
+Slides and cards leave out project names and prompt text. Check the dates, tools, models and activity
+before you post, or save the whole thing for yourself. The recap is calculated in memory: source
+logs, existing indexes and saved conversations are left alone, and earlier exclusions and forgotten
+conversations still apply. Slides go in `~/.local/share/vibewrapped/wrapped/` by default, or under
+your XDG data directory. If a cloud agent runs the command, its provider can see the output the agent
+reads.
 
 ## Development
 
 Python 3.12 or newer. No runtime dependencies. Run `uv sync` and `uv run python -m unittest discover tests`.
-See [contributing](CONTRIBUTING.md), [security](SECURITY.md) and the [changelog](CHANGELOG.md)
-for changes from 0.6.0.
+See [contributing](CONTRIBUTING.md), [security](SECURITY.md) and the [changelog](CHANGELOG.md).
+Everything shown here is made-up data.
 
 [MIT licence](LICENSE)

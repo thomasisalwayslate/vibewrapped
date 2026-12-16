@@ -2,8 +2,8 @@
 
     uv run scripts/site.py
 
-Writes site/media/, site/shots/, site/brand/ and site/wrapped/example/ (all git-ignored; deploy `site/` as it
-is afterwards).
+Writes site/media/ (the video, a GIF for the README and previews), site/shots/, site/brand/ and
+site/wrapped/example/ (all git-ignored; deploy `site/` as it is afterwards).
 Needs Chrome, Edge or Chromium for the videos, and ffmpeg for the video and stills.
 """
 
@@ -45,6 +45,10 @@ def main() -> None:
                 "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", str(media / f"{name}.mp4"))
         run(*ff, "-ss", "2", "-i", str(media / f"{name}.mp4"), "-frames:v", "1", "-q:v", "3",
             str(media / f"{name}.jpg"))
+        # The README can't play a video, so it shows this GIF, starting after the blank first second.
+        run(*ff, "-ss", "1.5", "-i", str(media / f"{name}.mp4"), "-vf",
+            "fps=12,scale=360:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];"
+            "[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle", "-loop", "0", str(media / f"{name}.gif"))
     # The link preview and the GitHub social preview (uploaded by hand in the repo settings), drawn at 2x
     chrome = find_chrome()
     if not chrome:
