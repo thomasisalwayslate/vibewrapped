@@ -1,32 +1,15 @@
-"""A working-style profile: how you write to AI, when you work and how you steer it, as measurements.
-
-Everything here is counted from your own messages with simple, explainable rules: no model is called and
-nothing leaves your machine. The profile describes behaviour and stops there: it draws no conclusion about
-what you want and suggests no rule. What it means is for you to say, or for an agent to work out with you
-from the messages themselves.
-"""
+"""The counts used for the Wrapped slides and cards."""
 
 from __future__ import annotations
 
 import re
 import statistics
 from collections import Counter
-from dataclasses import replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from itertools import pairwise
-from pathlib import Path
 
 from . import insights
 from .core import parse_ts, request_part
-
-OWN_WORDS_START = "<!-- vibewrapped:own-words:start (kept when the profile is rewritten) -->"
-OWN_WORDS_END = "<!-- vibewrapped:own-words:end -->"
-REWRITTEN = "Running it again rewrites everything except “In my own words”."
-OWN_WORDS_TEMPLATE = """- What helps me focus:
-- What derails me:
-- How I like information (short bullets, step by step, big picture first, examples…):
-- Never do this:
-- Anything about how my mind works that helps (optional, only what I choose to share):"""
 
 STOP = {
     "en": "the and you that this with for have not are but what can just like",
@@ -158,157 +141,7 @@ def signals(sc: insights.Scope) -> dict:
         "steering": {
             "confirm_share": sum(bool(CONFIRM_RX.match(t)) for t in texts) / n,
             "explain_share": sum(bool(EXPLAIN_RX.search(t)) for t in texts) / n,
-            "pushback_rate": fr["pushback_rate"],
             "interrupts_per_session": fr["interrupts"] / len(sess) if sess else 0,
-            "top_themes": [{"theme": t["theme"], "count": t["count"], "example": (t["examples"] or [None])[0]}
-                           for t in fr["themes"][:4]],
         },
         "asks": [{"verb": v, "count": c} for v, c in verbs.most_common(8)],
     }
-
-
-# What moved since the month before: (where in signals, how to say it, kind). Shares compare in points,
-# counts and minutes in their own unit; only clear changes are reported.
-TRENDS = [
-    (("steering", "pushback_rate"), "You push back on {} of replies", "share"),
-    (("steering", "confirm_share"), "{} of your prompts are a quick go-ahead", "share"),
-    (("steering", "explain_share"), "{} of your prompts ask for an explanation", "share"),
-    (("writing", "median_words"), "Your typical prompt is {} words", "words"),
-    (("writing", "multi_ask_share"), "{} of your prompts bundle several asks", "share"),
-    (("rhythm", "night_share"), "{} of your work is late at night", "share"),
-    (("rhythm", "median_focus_block_min"), "Your focus blocks last about {} minutes", "minutes"),
-    (("juggling", "switch_rate"), "You switch session in {} of back-to-back prompts", "share"),
-    (("steering", "interrupts_per_session"), "You stop the AI {} times a session", "rate"),
-]
-THEME_WORDS = {"scope & overbuilding": "on scope", "asking vs doing": "on when to ask and when to act",
-               "testing & verifying": "on unchecked work", "wording & tone": "on wording", "design & ui": "on design",
-               "files & cleanup": "on files", "git & releases": "on git", "deploys & infra": "on deploys",
-               "secrets": "on secrets", "facts & research": "on facts"}
-
-
-def changes(sc: insights.Scope, days: int = 30) -> dict:
-    """The last `days` against the `days` before them: which patterns moved, in plain words."""
-    now = signals(replace(sc, days=days))
-    before = signals(replace(sc, days=days, today=sc.end - timedelta(days=days), bounded=True))
-    if not (now.get("enough_data") and before.get("enough_data")):
-        return {"enough_data": False, "days": days, "items": []}
-    items = []
-    for (group, key), said, kind in TRENDS:
-        a, b = before[group][key], now[group][key]
-        if kind == "share":
-            moved, fmt = abs(b - a) >= 0.03 and abs(b - a) >= 0.2 * max(a, b), "{:.0%}"
-        elif kind == "rate":
-            moved, fmt = abs(b - a) >= 0.2 and abs(b - a) >= 0.25 * max(a, b), "{:.1f}"
-        else:
-            moved, fmt = abs(b - a) >= (2 if kind == "words" else 10) and abs(b - a) >= 0.2 * max(a, b), "{:.0f}"
-        if moved:
-            items.append({"what": key, "before": a, "now": b, "direction": "up" if b > a else "down",
-                          "size": abs(b - a) / (max(a, b) or 1),
-                          "text": f"{said.format(fmt.format(b))}, {'up' if b > a else 'down'} from {fmt.format(a)}."})
-    # Pushback themes, per 100 prompts so a busier month doesn't look worse
-    t_now = {t["theme"]: t["count"] for t in insights.friction(replace(sc, days=days))["themes"]}
-    t_before = {t["theme"]: t["count"] for t in
-                insights.friction(replace(sc, days=days, today=sc.end - timedelta(days=days), bounded=True))["themes"]}
-    for theme in set(t_now) | set(t_before):
-        a, b = t_before.get(theme, 0), t_now.get(theme, 0)
-        ra, rb = a / before["prompts"] * 100, b / now["prompts"] * 100
-        if abs(a - b) >= 3 and abs(rb - ra) >= 0.3 * max(ra, rb):
-            where = THEME_WORDS.get(theme, f"on {theme}")
-            more = "more" if rb > ra else "less"
-            if b == 0:
-                text = f"No pushback {where} this month, against {a} the month before."
-            elif (b > a) == (rb > ra):
-                text = f"You push back {more} {where}: {b} times this month, {a} the month before."
-            else:  # fewer times but in far fewer prompts (or the reverse): say both, or "more: 10, against 14" reads wrong
-                text = (f"You push back {more} {where} for how much you prompted: {b} times in {now['prompts']:,} "
-                        f"prompts, against {a} in {before['prompts']:,}.")
-            items.append({"what": f"pushback: {theme}", "before": a, "now": b, "direction": "up" if rb > ra else "down",
-                          "size": abs(rb - ra) / (max(ra, rb) or 1), "text": text})
-    items.sort(key=lambda x: -x["size"])
-    return {"enough_data": True, "days": days, "items": items[:5]}
-
-
-def _pct(x: float) -> str:
-    return f"{x:.0%}"
-
-
-def _lengths(w: dict) -> str:
-    """How long my prompts are, without saying the same thing twice when half are 5 words or fewer anyway."""
-    line = f"- Half my prompts are {w['median_words']:.0f} words or fewer"
-    if round(w["median_words"]) != 5:
-        line += f"; {_pct(w['short_share'])} are 5 words or less"
-    long = w["long_share"]
-    return line + (f", and {_pct(long)} are 100+ words." if long >= 0.005 else ", and almost none run past 100 words.")
-
-
-def markdown(sig: dict, own_words: str | None = None, voice_path: str = "voice.md") -> str:
-    """The measurements as a file. Nothing in it is an instruction: what an AI should do with them is yours to
-    write, in "In my own words" here or in your HUMAN.md."""
-    if not sig.get("enough_data"):
-        return "# How I work with AI\n\nNot enough history yet (needs ~20 prompts).\n"
-    w, r, j, st = sig["writing"], sig["rhythm"], sig["juggling"], sig["steering"]
-    langs = ", ".join(f"{x['language']} {_pct(x['share'])}" for x in w["languages"]) or "unknown"
-    asks = ", ".join(a["verb"] for a in sig["asks"][:6]) or "varied"
-    themes = "; ".join(f"{t['theme']} ({t['count']})" for t in st["top_themes"]) or "none stand out"
-    period = sig["period"]
-    lines = [
-        "# How I work with AI",
-        "",
-        f"_Generated by vibewrapped on {date.today().isoformat()} from {sig['prompts']:,} of my prompts across "
-        f"{sig['sessions']:,} sessions ({period['start'] or 'all time'} → {period['end']}). {REWRITTEN}_",
-        "",
-        "_These are counts, not instructions. How I write to people is measured in " + voice_path + "._",
-        "",
-        "## How I write",
-        "",
-        _lengths(w),
-        f"- {_pct(w['question_share'])} are questions; {_pct(w['multi_ask_share'])} bundle several asks; "
-        f"{_pct(w['lowercase_share'])} are all lowercase.",
-        f"- Languages: {langs}.",
-        f"- I most often ask to: {asks}.",
-        "",
-        "## Rhythm",
-        "",
-        f"- Busiest hours: {r['peak_hours']}. Late night (22–05h): {_pct(r['night_share'])}; weekends: "
-        f"{_pct(r['weekend_share'])}.",
-        f"- Focus blocks last ~{r['median_focus_block_min']} min (longest {r['longest_focus_block_min'] // 60}h"
-        f"{r['longest_focus_block_min'] % 60:02d}); sessions ~{r['median_session_min']} min.",
-        f"- I touch ~{j['median_projects_per_day']:.0f} projects a day (max {j['max_projects_per_day']}) and switch "
-        f"sessions in {_pct(j['switch_rate'])} of back-to-back prompts. Tools: {', '.join(j['tools'])}.",
-        "",
-        "## How I steer",
-        "",
-        f"- {_pct(st['confirm_share'])} of my prompts are a quick go-ahead; {_pct(st['explain_share'])} ask for an "
-        "explanation.",
-        f"- I push back on {_pct(st['pushback_rate'])} of replies. Most often about: {themes}.",
-        "",
-        "## In my own words",
-        "",
-        OWN_WORDS_START,
-        (own_words or OWN_WORDS_TEMPLATE).strip(),
-        OWN_WORDS_END,
-        "",
-    ]
-    return "\n".join(lines)
-
-
-def refusal(path: Path, enough_data: bool, what: str = "profile") -> str | None:
-    """Why `path` must not be (over)written, or None when writing is safe. Never lose what someone wrote."""
-    existing = path.read_text(encoding="utf-8", errors="replace").strip() if path.is_file() else ""
-    if not enough_data:
-        if existing:
-            return f"Not enough history to rebuild your {what}, so {path} was left as it is."
-        return f"Not enough history yet to write a {what} (needs about 20 prompts). Nothing was saved."
-    if existing and not (OWN_WORDS_START in existing and OWN_WORDS_END in existing):
-        return (f"{path} already exists and has no “In my own words” section vibewrapped can keep, so it was left "
-                "as it is. Move it aside, or save somewhere else with --write PATH.")
-    return None
-
-
-def read_own_words(path: Path) -> str | None:
-    if not path.exists():
-        return None
-    t = path.read_text(encoding="utf-8", errors="replace")
-    if OWN_WORDS_START in t and OWN_WORDS_END in t:
-        return t.split(OWN_WORDS_START, 1)[1].split(OWN_WORDS_END, 1)[0].strip() or None
-    return None

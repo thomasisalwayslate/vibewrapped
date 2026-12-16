@@ -1,12 +1,12 @@
 {
   "name": "vibewrapped",
-  "description": "vibewrapped: find what you said to AI, in the logs your AI coding tools already keep on your computer.",
+  "description": "Turn your local AI coding logs into a Wrapped with slides, videos and terminal cards.",
   "owner": { "name": "thomasisalwayslate", "url": "https://github.com/thomasisalwayslate" },
   "plugins": [
     {
       "name": "vibewrapped",
       "source": "./",
-      "description": "Find what you said to AI: search your own past conversations across Claude Code, Codex, Cursor and other tools, open the exact message, and pick up where you left off. Also how you work, a HUMAN.md in your own words, and your Wrapped."
+      "description": "Turn your local AI coding logs into a Wrapped with slides, videos and terminal cards."
     }
   ]
 }

@@ -147,7 +147,7 @@ def conversation(sid: str, start: int, prompts: list[tuple[int, str]], source: s
 
 class Copies(unittest.TestCase):
     """Messages a tool copied are not prompts typed again: a migration that rewrites a log in one go, and a fork
-    that starts with its parent's messages. They stay in the index (and in search) and are left out of counts."""
+    that starts with its parent's messages. They stay in the index and are left out of counts."""
 
     def test_a_burst_no_one_could_type_is_a_replay(self):
         burst = [(i * 0.02, f"old prompt {i}") for i in range(5)]  # five prompts in a tenth of a second
@@ -183,8 +183,7 @@ class Copies(unittest.TestCase):
             self.assertEqual(dict(con.execute("SELECT id, n_human FROM sessions").fetchall()), {"a": 2, "b": 1})
             self.assertEqual(con.execute("SELECT count(*) FROM corrections").fetchone()[0], 1)
             self.assertEqual(con.execute("SELECT count(*) FROM human_time").fetchone()[0], 3)
-            self.assertEqual(con.execute("SELECT count(*) FROM messages_fts WHERE messages_fts MATCH 'changelog'")
-                             .fetchone()[0], 2)  # copies are still found
+            self.assertFalse(con.execute("SELECT 1 FROM sqlite_master WHERE name = 'messages_fts'").fetchone())
 
 
 if __name__ == "__main__":

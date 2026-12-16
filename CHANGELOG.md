@@ -6,6 +6,18 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+### Changed
+
+- Running vibewrapped opens your recap. The explicit wrapped and card commands still work.
+- The recap uses an in-memory database and reads the available source logs. Earlier exclusions
+  and forgotten conversations still apply. Existing indexes and kept copies are left alone.
+
+### Removed
+
+- The interactive history browser, search, archive management, profiles, HUMAN.md editor and
+  general reports have moved out of this package. If you rely on those commands, keep using
+  the 0.6.0 release during the transition.
+
 ## [0.6.0] - 2026-12-15
 
 ### Changed

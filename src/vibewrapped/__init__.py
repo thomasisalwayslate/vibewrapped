@@ -1,4 +1,4 @@
-"""vibewrapped: see how you work with AI, from the logs your tools already keep."""
+"""vibewrapped: a recap of your year with AI, from the logs your tools already keep."""
 
 import os
 import re
@@ -11,8 +11,7 @@ NAME = "vibewrapped"
 REPO = "github.com/thomasisalwayslate/vibewrapped"
 SITE = "vibewrapped.alt8.app"  # what a shared card points to
 CREDIT = "made by thomasisalwayslate · © 2026 · MIT licence"
-COMMANDS = ("card", "doctor", "friction", "help", "human", "index", "limits", "profile", "projects", "search", "show",
-            "skill", "sources", "sql", "stats", "voice", "wrapped")
+COMMANDS = ("card", "wrapped", "help")
 
 
 @cache

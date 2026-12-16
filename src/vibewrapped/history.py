@@ -1,23 +1,4 @@
-"""What you decided about your history: whether conversations are kept, which were forgotten, and which
-projects are left out.
-
-    ~/.local/share/vibewrapped/history.json    readable only by you
-
-    {"format": 1, "keep": true, "keep_since": "…", "salt": "…", "forgotten": {"<fingerprint>": "<when>"},
-     "excluded": ["project-name"]}
-
-A forgotten conversation leaves one line behind: a fingerprint, so that it is not read again from a log that
-still has it. The fingerprint is a keyed hash of the tool's name and the conversation's id. It holds no title,
-no project and no words, and the id cannot be read back from it.
-
-This file is the one thing here that is not rebuilt from your logs. If it cannot be read, nothing is indexed
-until it can: guessing that it was empty would bring back what you asked to forget.
-
-Only one vibewrapped at a time changes this file, the kept copies or the index (`lock`). A command that asks
-you something first reads the file again after your answer, so it adds to what was decided in the meantime
-and never writes over it. As a second guard, `save` refuses to write when the file is no longer the one that
-was read.
-"""
+"""Read earlier privacy choices and coordinate with tools that update them."""
 
 from __future__ import annotations
 
@@ -25,15 +6,13 @@ import contextlib
 import hashlib
 import hmac
 import json
-import secrets
 import sys
 import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .config import data_dir, keep_private, write_private
-from .core import iso
+from .config import data_dir, keep_private
 
 FORMAT = 1
 
@@ -135,20 +114,6 @@ class History:
                 "is indexed until it can be read again: guessing it was empty would bring those conversations back.\n"
                 "Restore the file, or delete it yourself if you accept that.") from e
 
-    def save(self, file: Path | None = None) -> None:
-        file = file or path()
-        try:
-            now = file.read_text(encoding="utf-8") if file.exists() else None
-        except OSError:
-            now = ""
-        if now != self.read:  # someone decided something since this was read: writing would undo it
-            raise SystemExit(f"{file} changed while this command was running, so nothing was saved: another vibewrapped "
-                             "decided something in the meantime. Run the command again.")
-        text = json.dumps({"format": FORMAT, "keep": self.keep, "keep_since": self.keep_since, "salt": self.salt,
-                           "forgotten": self.forgotten, "excluded": sorted(self.excluded)}, indent=1) + "\n"
-        write_private(file, text)
-        self.read = text
-
     def fingerprint(self, source: str, sid: str) -> str:
         return hmac.new(bytes.fromhex(self.salt), f"{source}\0{sid}".encode(), hashlib.sha256).hexdigest()[:32]
 
@@ -157,14 +122,6 @@ class History:
         if not self.forgotten:
             return False
         return any(x and self.fingerprint(source, x) in self.forgotten for x in (sid, parent))
-
-    def forget(self, source: str, sid: str) -> None:
-        if not self.salt:
-            self.salt = secrets.token_hex(16)
-        self.forgotten.setdefault(self.fingerprint(source, sid), iso(time.time()) or "")
-
-    def unforget(self, source: str, sid: str) -> bool:
-        return bool(self.salt) and self.forgotten.pop(self.fingerprint(source, sid), None) is not None
 
     def stamp(self) -> str:
         """Changes whenever what must stay out of the index changes: an index with another stamp is rebuilt

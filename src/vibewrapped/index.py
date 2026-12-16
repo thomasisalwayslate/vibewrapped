@@ -1,9 +1,4 @@
-"""Builds the SQLite index from every source adapter.
-
-Sources are only read. The database is written to a temporary file and renamed over the old one
-at the end, so a failed build leaves the previous index intact. Rebuilding from scratch keeps
-the code simple and the index always consistent with your logs.
-"""
+"""Read local logs for a single recap. The CLI keeps its SQLite tables in memory."""
 
 from __future__ import annotations
 
@@ -18,7 +13,6 @@ from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from . import kept
 from .config import Config, data_dir, keep_private
 from .core import iso, unread
 from .history import History, lock
@@ -153,10 +147,6 @@ CREATE INDEX corrections_session ON corrections(session_id);
 CREATE INDEX usage_time ON usage(timestamp);
 CREATE INDEX limits_kind ON limits(kind, timestamp);
 CREATE INDEX sessions_project ON sessions(project, started_at);
-CREATE VIRTUAL TABLE messages_fts USING fts5(
-  text, content='messages', content_rowid='id', tokenize='porter unicode61 remove_diacritics 2'
-);
-INSERT INTO messages_fts(rowid, text) SELECT id, text FROM messages;
 CREATE VIEW human_sessions AS SELECT * FROM sessions WHERE kind = 'main';
 -- Your own time: every message you typed, on one timeline across all tools (parallel sessions don't
 -- double count). Each message is credited with the gap since your previous one, capped at 15 minutes.
@@ -245,16 +235,10 @@ def insert(con: sqlite3.Connection, result: dict, totals: Counter) -> bool:
 
 
 class _Sift:
-    """What a build does with each conversation it meets, by what you decided (history.json): a forgotten one
-    and one of a left-out project stay out; with keeping on, each one read from a tool is written to the kept
-    store while its log is still there. Then the kept ones no tool gave this time go in from their copies."""
+    """Respect earlier exclusions and forgotten sessions, without reading or changing the archive."""
 
     def __init__(self):
         self.hist = History.load()
-        self.store = kept.folder()
-        kept.sweep(self.store, _running)
-        self.heads, self.bad = kept.headers(self.store)
-        self.live: set[str] = set()  # kept conversations that were also read from their tool in this build
 
     def out(self, totals: Counter, source: str, sid: str, parent: str | None, project: str | None) -> bool:
         if self.hist.is_forgotten(source, sid, parent):
@@ -265,53 +249,10 @@ class _Sift:
             return True
         return False
 
-    def take(self, con: sqlite3.Connection, res: dict, totals: Counter, adapter: str) -> bool:
+    def take(self, con: sqlite3.Connection, res: dict, totals: Counter) -> None:
         r = res["session"]
-        if self.out(totals, r["source"], r["id"], r.get("parent_id"), r.get("project")):
-            return False
-        k = kept.key(r["source"], r["id"])
-        head = self.heads.get(k)
-        if head and head["messages"] > len(res["messages"]):
-            return False  # the kept copy holds more than the tool has now: that one goes in, and is not overwritten
-        if not insert(con, res, totals):
-            return False
-        self.live.add(k)
-        if self.hist.keep:
-            rec = kept.record(res)
-            if not head or head["digest"] != kept.digest(rec):  # new, or its log has grown since it was kept
-                self.heads[k] = kept.write(self.store, res, adapter, rec)
-                totals["kept_written"] += 1
-        return True
-
-    def rest(self, con: sqlite3.Connection, totals: Counter, states: dict[str, str], unread_paths: set[str]):
-        for k, head in sorted(self.heads.items(), key=lambda kv: (kv[1].get("started_at") or "", kv[0])):
-            if k in self.live:
-                continue
-            path = self.store / f"{k}.json.gz"
-            if self.hist.is_forgotten(head["source"], head["id"], head.get("parent_id")):
-                path.unlink(missing_ok=True)  # a forget that was cut short is finished here
-                totals["forgotten_left_out"] += 1
-                continue
-            if head.get("project") is not None and head["project"] in self.hist.excluded:
-                path.unlink(missing_ok=True)  # an exclude that was cut short, or a copy put back from a backup
-                totals["excluded_left_out"] += 1
-                continue
-            try:
-                res = kept.load(path)
-            except kept.Unreadable as e:
-                self.bad.append({"path": str(path), "problem": str(e)})
-                continue
-            # Gone from its tool only when the tool was read and did not give it. A tool that is turned off, not
-            # found or unreadable, or a log that could not be read, says nothing about the conversation.
-            gone = states.get(head.get("adapter") or "") == "read" and head.get("source_path") not in unread_paths
-            res["session"]["kept"] = "only-copy" if gone else "not-found"
-            if insert(con, res, totals):
-                totals[f"kept_{'only_copy' if gone else 'not_found'}"] += 1
-        for b in self.bad:
-            con.execute("INSERT INTO unread (source, path, problem) VALUES ('kept', ?, ?)", (b["path"], b["problem"]))
-        totals["kept_unreadable"] += len(self.bad)
-        if self.heads or self.bad:
-            totals["kept_files"] += len(self.heads) + len(self.bad)
+        if not self.out(totals, r["source"], r["id"], r.get("parent_id"), r.get("project")):
+            insert(con, res, totals)
 
 
 def build(db: Path, cfg: Config | None = None, home: Path | None = None, workers: int | None = None,
@@ -378,8 +319,13 @@ def _running(pid: str) -> bool:
 
 
 def _fill(tmp: Path, cfg: Config, home: Path | None, workers: int, quiet: bool, results: Iterable[dict] | None) -> dict:
-    con = sqlite3.connect(tmp)
-    keep_private(tmp)
+    with contextlib.closing(sqlite3.connect(tmp)) as con:
+        keep_private(tmp)
+        return populate(con, cfg, home, workers, quiet, results)
+
+
+def populate(con: sqlite3.Connection, cfg: Config, home: Path | None = None, workers: int = 1,
+             quiet: bool = True, results: Iterable[dict] | None = None) -> dict:
     con.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;" + SCHEMA)
     totals: Counter = Counter()
     t0 = time.time()
@@ -393,16 +339,13 @@ def _fill(tmp: Path, cfg: Config, home: Path | None, workers: int, quiet: bool, 
         sift = _Sift()
         stamp = sift.hist.stamp()
         ctx = make_ctx(cfg, home)
-        states: dict[str, str] = {}
         for mod in all_sources():
             found = {"source": mod.NAME, "label": mod.LABEL, "state": "off", "locations": None, "files": 0,
                      "sessions": 0, "unread": 0, "problem": None}
             if mod.NAME not in cfg.disabled:
                 _read_source(con, mod, ctx, found, totals, workers, show, sift)
-            states[mod.NAME] = found["state"]
             con.execute("INSERT INTO sources VALUES (:source, :label, :state, :locations, :files, :sessions, :unread,"
                         " :problem)", found)
-        sift.rest(con, totals, states, {r[0] for r in con.execute("SELECT path FROM unread")})
 
     con.executescript(INDEXES)
     _forks(con, totals)
@@ -410,8 +353,6 @@ def _fill(tmp: Path, cfg: Config, home: Path | None, workers: int, quiet: bool, 
             "history": stamp, **{k: str(v) for k, v in sorted(totals.items())}}
     con.executemany("INSERT INTO build_info VALUES (?, ?)", list(info.items()))
     con.commit()
-    con.execute("VACUUM")
-    con.close()
     return info
 
 
@@ -437,7 +378,7 @@ def _read_source(con: sqlite3.Connection, mod, ctx: Ctx, found: dict, totals: Co
             con.execute("INSERT INTO unread (source, path, problem) VALUES (?,?,?)", (mod.NAME, res["unread"], res["problem"]))
             found["unread"] += 1
             return
-        sift.take(con, res, totals, mod.NAME)
+        sift.take(con, res, totals)
         seen.add(res["session"]["id"])
 
     for i, res_list in enumerate(_pmap(_run, items, workers), 1):
@@ -458,32 +399,3 @@ def _read_source(con: sqlite3.Connection, mod, ctx: Ctx, found: dict, totals: Co
     totals["unread_files"] += found["unread"]
     if items and found["unread"] == len(items) and not found["sessions"]:
         found["state"] = "unreadable"
-
-
-def must_rebuild(db: Path) -> bool:
-    """True when the index was built before something was forgotten or left out, and so may still hold it. Such
-    an index is rebuilt before anything reads it, whatever the refresh settings say."""
-    if not db.exists():
-        return False
-    want = History.load().stamp()
-    try:
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-        row = con.execute("SELECT value FROM build_info WHERE key = 'history'").fetchone()
-        con.close()
-    except sqlite3.Error:
-        return True
-    return (row[0] if row else "") != want
-
-
-def is_stale(db: Path, max_age_minutes: int) -> bool:
-    if not db.exists():
-        return True
-    try:
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-        row = con.execute("SELECT value FROM build_info WHERE key = 'schema'").fetchone()
-        con.close()
-    except sqlite3.Error:
-        return True
-    if not row or row[0] != SCHEMA_VERSION:
-        return True
-    return max_age_minutes >= 0 and (time.time() - db.stat().st_mtime) > max_age_minutes * 60

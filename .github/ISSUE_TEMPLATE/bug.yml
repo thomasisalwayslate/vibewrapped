@@ -17,6 +17,6 @@ body:
     id: version
     attributes:
       label: Versions
-      description: Output of `vibewrapped --version` and `vibewrapped sources`, plus your OS
+      description: Output of `vibewrapped --version` and the type of recap, plus your OS
     validations:
       required: true

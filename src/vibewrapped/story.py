@@ -160,8 +160,7 @@ def collect(d: dict, lim: dict, fr: dict, sig: dict) -> dict:
             "question_share": sig["writing"]["question_share"] if ok else None,
             "multi_ask_share": sig["writing"]["multi_ask_share"] if ok else None,
             "asks": sig.get("asks", [])[:5] if ok else [],
-            # Stopped turns are logged events. Pushback is matched on keywords and not validated yet, so it stays
-            # in `vibewrapped friction` and off anything made to be shared.
+            # Only logged stops belong on a card.
             "interrupts": fr["interrupts"],
         },
         "archetype": {"note": FOR_FUN, "title": who["title"], "facts": who["facts"], "mark": who["mark"],
@@ -729,7 +728,7 @@ def share_slide(x: dict, n: int, total: int) -> Slide:
 def slides(x: dict) -> list[Slide]:
     """Only the slides there is something to say on: no limits slide without a limit, no moment without one."""
     plan = [intro, time_slide]
-    if x["tools"]:
+    if x["tools"] and x["tools"][0]["share"] > 0:
         plan.append(tools_slide)
     if x["limits"]["hits"]:
         plan.append(limits_slide)
@@ -1192,11 +1191,10 @@ def share_text(x: dict) -> str:
 
 NOTE = (f'<p class="note"><b>Made-up data.</b> This is the page vibewrapped builds from your own history, on your '
         f'computer. <a href="https://{SITE}/">What is vibewrapped?</a></p>\n')
-NEXT = ("<strong>Next:</strong> everything here was counted from history that stays on your computer. "
-        "Find anything you or your AI said in it: <code>vibewrapped search</code>")
-NEXT_DEMO = ("<strong>Make your own:</strong> <code>uvx vibewrapped</code> reads the history your AI coding tools "
-             "already keep on your computer. Nothing is uploaded. It also finds anything you or your AI said: "
-             "<code>uvx vibewrapped search</code>")
+NEXT = ("Review the slides before you share. To see the same period in a terminal, "
+        "run <code>vibewrapped card</code> with the same date options.")
+NEXT_DEMO = ("<strong>Make your own</strong> with <code>uvx vibewrapped wrapped</code>. "
+             "Your AI coding logs are processed on your computer.")
 
 
 def write(x: dict, out: Path, demo: bool = False) -> dict:

@@ -22,8 +22,7 @@ OUT = ROOT / "design" / "screenshots"
 sys.path.insert(0, str(ROOT / "scripts"))
 from calm import window  # noqa: E402
 
-VIEWS = {"limits": ["limits", "--year"], "friction": ["friction"], "profile": ["profile"], "voice": ["voice"]}
-VIEWS |= {f"card-{s}": ["card", "--style", s] for s in ("character", "receipt", "tiles", "heatmap")}
+VIEWS = {f"card-{s}": ["card", "--style", s] for s in ("character", "receipt", "tiles", "heatmap")}
 
 OUT.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:

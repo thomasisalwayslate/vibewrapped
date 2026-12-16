@@ -1,7 +1,7 @@
 [project]
 name = "vibewrapped"
 dynamic = ["version"]
-description = "Find what you said to AI: searches your Claude Code, Codex, Cursor, OpenCode and Gemini CLI conversations on your computer, opens the exact message, and shows how to pick up where you left off. Also counts how you work, keeps your HUMAN.md and makes your Wrapped."
+description = "Turn your local AI coding logs into a Wrapped with slides, videos and terminal cards."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

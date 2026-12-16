@@ -125,8 +125,7 @@ def persona(d: dict, sig: dict | None) -> dict:
 
 
 def archetype(d: dict, sig: dict | None) -> tuple[str, list[str]]:
-    """A playful name for how someone works, plus the facts behind it. It belongs to the Wrapped and its share
-    cards and nowhere else: nothing that advises, measures or writes HUMAN.md reads it."""
+    """A playful name for the recap, plus the facts behind it."""
     p = persona(d, sig)
     return p["title"], p["facts"]
 
