@@ -765,16 +765,17 @@ def share_slide(x: dict, n: int, total: int) -> Slide:
     run = x["moments"]["short_prompt_run"]
     seen = (f"{NUMBER_WORDS.get(run['words'], str(run['words']) + ' words')} once started "
             f"{num(run['tool_calls'])} tool calls.") if run else a["line"]
+    one = len(wrap(seen, 20, W - 2 * PAD - 40, 700)) == 1  # one line gets a shorter box, centred in the same space
     with s.anim("pop"):
-        s.rect(PAD, 440, W - 2 * PAD, 86, ORANGE, r=16)
-        s.para(PAD + 20, 452, seen, 20, W - 2 * PAD - 40, 700, fg=INK, lh=1.3, max_lines=2)
+        s.rect(PAD, 454 if one else 440, W - 2 * PAD, 58 if one else 86, ORANGE, r=16)
+        s.para(PAD + 20, 467 if one else 452, seen, 20, W - 2 * PAD - 40, 700, fg=INK, lh=1.3, max_lines=2)
     c = x["chart"]
     _bars(s, PAD, 560, W - 2 * PAD, 84, [v for _, v in c["bars"]], NAVY, hi=BLUE, r=3)
     labels = [lab for lab, _ in c["bars"]]
     if labels:
         s.text(PAD, 666, labels[0].upper(), 11, fg=MUTED, mono=True)
         s.text(W - PAD, 666, labels[-1].upper(), 11, fg=MUTED, mono=True, anchor="end")
-    lists = [("TOOLS", [(t["source"], _pct(t["share"])) for t in x["tools"][:3]]),
+    lists = [("TOOLS", [(t["name"], _pct(t["share"])) for t in x["tools"][:3]]),
              ("TOP ASKS", [(q["verb"], num(q["count"])) for q in st["asks"][:3]])]
     half = (W - 2 * PAD - 28) / 2
     for j, (head, rows) in enumerate(lists):
