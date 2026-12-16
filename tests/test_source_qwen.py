@@ -5,6 +5,7 @@ Run: uv run python -m unittest tests.test_source_qwen
 
 import json
 import os
+import re
 import sqlite3
 import tempfile
 import unittest
@@ -32,7 +33,7 @@ def write_jsonl(path: Path, rows: list[dict], torn: str = ""):
 
 def fixture(home: Path):
     cwd = str(home / "projects" / "atlas")
-    chats = home / ".qwen" / "projects" / cwd.replace("/", "-") / "chats"
+    chats = home / ".qwen" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", cwd) / "chats"
     usage = {"promptTokenCount": 900, "candidatesTokenCount": 60, "cachedContentTokenCount": 400,
              "thoughtsTokenCount": 20, "totalTokenCount": 980}
     write_jsonl(chats / f"{SID}.jsonl", [
@@ -66,7 +67,7 @@ def fixture(home: Path):
     ], torn='{"uuid": "half", "type": "assistant", "mess')
     write_jsonl(chats / f"{SID}.ledger.jsonl", [{"op": "append", "uuid": "x"}])  # not a conversation
     pixel = str(home / "projects" / "pixel")
-    archive = home / ".qwen" / "projects" / pixel.replace("/", "-") / "chats" / "archive"
+    archive = home / ".qwen" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", pixel) / "chats" / "archive"
     write_jsonl(archive / f"{OLD}.jsonl", [
         rec(0, "user", OLD, pixel, message={"role": "user", "parts": [{"text": "add a dark mode toggle"}]}),
         rec(1, "assistant", OLD, pixel, model="qwen3.5-plus",
