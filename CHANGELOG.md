@@ -6,6 +6,8 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-16
+
 ### Changed
 
 - Running vibewrapped opens your recap. The explicit wrapped and card commands still work.
@@ -368,7 +370,8 @@ What can break a script, an agent or a habit when you move from 0.4.0:
   `search`, `show`, `sources`, `sql` and `skill install`, reading Claude Code, Codex, OpenCode, Ollama,
   LM Studio and JSONL.
 
-[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.4.0...v0.4.1
