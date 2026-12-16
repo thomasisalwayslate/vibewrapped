@@ -1,6 +1,6 @@
 name: publish
 
-# Publishes to PyPI when a version tag (v0.1.0, …) is pushed. No token: PyPI trusts this workflow
+# Publishes to PyPI, then makes the GitHub release from CHANGELOG.md, when a version tag (v0.1.0, …) is pushed. No token: PyPI trusts this workflow
 # through Trusted Publishing (pypi.org → your account → Publishing).
 on:
   push:
@@ -21,3 +21,19 @@ jobs:
       - run: uv run python -m unittest discover tests
       - run: uv build
       - run: uv publish --trusted-publishing always
+  release:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make the GitHub release from the version's CHANGELOG notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          printf '```bash\nuvx vibewrapped@latest\n```\n' > notes.md
+          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {p=1; next} /^## \[/ {p=0} /^\[/ {p=0} p' CHANGELOG.md >> notes.md
+          test "$(wc -l < notes.md)" -gt 4
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "vibewrapped $version" --notes-file notes.md
