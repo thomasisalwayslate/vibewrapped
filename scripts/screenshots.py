@@ -31,8 +31,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for name, args in VIEWS.items():
         cmd = [sys.executable, "-m", "vibewrapped", *args, "--demo"]
         out = subprocess.run(cmd, env={**env, "PYTHONPATH": str(ROOT / "src")}, capture_output=True, text=True, check=True).stdout
-        out = out.strip("\n")  # the report's own header names it: no prompt line, no title bar command
-        w = 100 if not name.startswith("card") else max(len(Text.from_ansi(ln).plain) for ln in out.splitlines()) + 2
+        out = out.strip("\n")
+        w = max(len(Text.from_ansi(ln).plain) for ln in out.splitlines()) + 2
         console = Console(record=True, width=w, force_terminal=True, color_system="256", file=io.StringIO())
         console.print(Text.from_ansi(out))
         svg = window(console, "vibewrapped")

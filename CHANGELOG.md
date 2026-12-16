@@ -6,6 +6,20 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+### Added
+
+- Two new slides: the languages you built in, counted from the files your agents created or edited, and the
+  AI's side: its replies and words, its tool calls and how many failed, its most-run commands, your top
+  models, and how often it told you you were right.
+- Reads eight more tools: Hermes Agent, Goose, Qwen Code, Kimi Code (and the older kimi-cli), GitHub Copilot
+  CLI, GitHub Copilot Chat in VS Code, Cline and Roo Code.
+
+### Changed
+
+- The story video is drawn frame by frame at 60 fps when ffmpeg is installed, and the page plays at the
+  screen's own rate.
+- The README's GIF plays at 30 fps, larger and sharper.
+
 ## [0.7.0] - 2026-12-16
 
 ### Changed

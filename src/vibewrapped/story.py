@@ -17,6 +17,7 @@ import tempfile
 import threading
 import time
 from collections import Counter
+from collections.abc import Callable
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -35,8 +36,10 @@ ORANGE_DIM = "#7A2E1C"  # orange's quieter bars
 TOOL_COLORS = [BLUE, SKY, STEEL, DEEP, NAVY]  # by share of hours, most first
 SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
-TOOL_NAMES = {"claude-code": "Claude Code", "codex": "Codex", "opencode": "OpenCode", "ollama": "Ollama",
-              "lmstudio": "LM Studio", "history-only": "Claude Code"}
+TOOL_NAMES = {"claude-code": "Claude Code", "codex": "Codex", "opencode": "OpenCode", "cursor": "Cursor",
+              "gemini": "Gemini CLI", "hermes": "Hermes", "goose": "Goose", "qwen-code": "Qwen Code", "kimi": "Kimi Code",
+              "copilot-cli": "Copilot CLI", "copilot-chat": "Copilot Chat", "cline": "Cline", "roo-code": "Roo Code",
+              "ollama": "Ollama", "lmstudio": "LM Studio"}
 
 
 # --- the period, in words ----------------------------------------------------------------------------------------
@@ -124,7 +127,7 @@ def _th(n: int) -> str:
 
 # --- the data ----------------------------------------------------------------------------------------------------
 
-def collect(d: dict, lim: dict, fr: dict, sig: dict) -> dict:
+def collect(d: dict, lim: dict, fr: dict, sig: dict, ai: dict) -> dict:
     """Everything the slides show, already reduced to shareable facts (no project names, no prompt text)."""
     p = d["period"]
     end = date.fromisoformat(p["end"])
@@ -146,8 +149,9 @@ def collect(d: dict, lim: dict, fr: dict, sig: dict) -> dict:
         "moments": {"round_trip_days": m.get("round_trip_days", 0), "short_prompt_run": m.get("short_prompt_run"),
                     "words_trend": _trend(m.get("words_by_month") or [])},
         "top_model": d["models"][0]["model"] if d["models"] else None,
-        "models": [{"model": m["model"], "share": m["calls"] / total_calls} for m in d["models"][:3]]
+        "models": [{"model": m["model"], "share": m["calls"] / total_calls} for m in d["models"][:5]]
         if (total_calls := sum(m["calls"] for m in d["models"])) else [],
+        "ai": ai,
         "tokens": d["tokens"]["total"], "local_share": (d["tokens"]["local"] / d["tokens"]["total"])
         if d["tokens"]["total"] else 0, "fun_fact": d.get("fun_fact"),
         "limits": {"hits": lim["hits_total"], "by_window": lim["hits"], "switched_tools": lim["switched_tools"],
@@ -481,14 +485,6 @@ def tools_slide(x: dict, n: int, total: int) -> Slide:
         s.rect(PAD, by + i * 58 + 10, W - 2 * PAD, 20, FOG, r=10, opacity=0.08)
         with s.anim("grow-x"):
             s.rect(PAD, by + i * 58 + 10, (W - 2 * PAD) * t["share"] / tools[0]["share"], 20, t["color"], r=10)
-    my = by + len(tools) * 58 + 30
-    if x["models"] and my < 690:
-        s.text(PAD, my, "TOP MODELS · SHARE OF CALLS", 12, fg=MUTED, mono=True, ls=0.5)
-        for i, m in enumerate(x["models"]):
-            if my + 28 + i * 30 > 750:
-                break
-            s.text(PAD, my + 30 + i * 30, m["model"], 19, 800)
-            s.text(W - PAD, my + 30 + i * 30, _pct(m["share"]), 15, fg=MUTED, mono=True, anchor="end")
     cy = 770
     label = f"{num(x['tokens'])} TOKENS" + (f" · TOP MODEL {x['top_model']}" if x["top_model"] else "")
     fact = x["fun_fact"] or f"{num(x['prompts'])} prompts and {num(x['words_typed'])} words typed."
@@ -496,6 +492,72 @@ def tools_slide(x: dict, n: int, total: int) -> Slide:
         s.rect(PAD, cy, W - 2 * PAD, 150, s.tile, r=20)
         s.para(PAD + 24, cy + 14, label, 12, W - 2 * PAD - 48, fg=SKY, mono=True, max_lines=2)
         s.para(PAD + 24, cy + 58, fact, 22, W - 2 * PAD - 48, 800, fg=FOG, lh=1.25, max_lines=3)
+    return s
+
+
+def _share_bars(s: Slide, y: float, rows: list[tuple[str, float]], color: str, mono_names: bool = False):
+    """One labelled bar a row, scaled to the first (largest) share."""
+    for i, (name, share) in enumerate(rows):
+        ry = y + i * 58
+        s.text(PAD, ry, name, 16 if mono_names else 19, 400 if mono_names else 800, mono=mono_names)
+        s.text(W - PAD, ry, _pct(share), 16, 700, mono=True, anchor="end")
+        s.rect(PAD, ry + 10, W - 2 * PAD, 20, FOG, r=10, opacity=0.08)
+        with s.anim("grow-x"):
+            s.rect(PAD, ry + 10, (W - 2 * PAD) * share / rows[0][1], 20, color, r=10)
+
+
+def languages_slide(x: dict, n: int, total: int) -> Slide:
+    langs = x["ai"]["languages"]
+    s = Slide(STEEL, n, total, "Your languages")
+    top = langs[0]
+    s.text(PAD, 170, "You built mostly in", 28, 500, fg=MUTED)
+    size = fit_size(top["language"], 110, W - 2 * PAD)
+    with s.anim("reveal"):
+        s.text(PAD - 4, 180 + size * 0.85, top["language"], size, 800, fg=STEEL, ls=-size * 0.035)
+    sentence = f"{_pct(top['share'])} of the files your AI changed were {top['language']}."
+    if len(langs) > 1:
+        sentence += f" {langs[1]['language']} came second."
+    y = s.para(PAD, 200 + size * 0.85, sentence, 21, W - 2 * PAD, lh=1.4, max_lines=3)
+    _share_bars(s, max(y + 40, 440), [(lang["language"], lang["share"]) for lang in langs], STEEL)
+    s.para(PAD, 860, "Counted from the files your agents created or edited, by their extension.", 13,
+           W - 2 * PAD, fg=MUTED, mono=True, lh=1.4, max_lines=2)
+    return s
+
+
+def ai_slide(x: dict, n: int, total: int) -> Slide:
+    """The other side of the conversation: what the AI wrote and ran, and the models behind it."""
+    ai = x["ai"]
+    s = Slide(SKY, n, total, "The AI's side")
+    s.text(PAD, 170, "Your AI wrote back", 28, 500, fg=MUTED)
+    big = num(ai["words"])
+    size = fit_size(big, 150, W - 2 * PAD)
+    with s.anim("count"):
+        s.text(PAD - 6, 170 + size * 0.86, big, size, 800, fg=SKY, ls=-size * 0.04)
+    y = 190 + size * 0.86
+    with s.anim("reveal"):
+        s.text(PAD, y + 40, f"words in {num(ai['replies'])} replies.", 34, 800, ls=-1)
+    tiles = [("TOOL CALLS", num(ai["tool_calls"])),
+             ("FAILED", f"{num(ai['failed'])} · {_pct(ai['failed'] / ai['tool_calls'])}" if ai["tool_calls"] else "—")]
+    tw = (W - 2 * PAD - 12) / 2
+    for i, (k, v) in enumerate(tiles):
+        tx = PAD + i * (tw + 12)
+        with s.anim("pop"):
+            s.rect(tx, y + 76, tw, 72, s.tile, r=16)
+            s.text(tx + 20, y + 102, k, 12, fg=SKY, mono=True, ls=0.5)
+            s.text(tx + 20, y + 134, v, 24, 800, fg=FOG)
+    y += 180
+    if ai["commands"]:
+        s.text(PAD, y, "MOST-RUN COMMANDS", 12, fg=MUTED, mono=True, ls=0.5)
+        s.text(PAD, y + 30, "  ·  ".join(c["command"] for c in ai["commands"]), 20, 700, mono=True)
+        y += 70
+    if x["models"]:
+        s.text(PAD, y, "MODELS · SHARE OF CALLS", 12, fg=MUTED, mono=True, ls=0.5)
+        rows = [(m["model"], m["share"]) for m in x["models"]][:max(1, int((840 - y - 30) // 58))]
+        _share_bars(s, y + 34, rows, SKY, mono_names=True)
+    if ai["you_were_right"]:
+        with s.anim("pop"):
+            s.para(PAD, 862, f"It told you “you’re right” {num(ai['you_were_right'])} times.", 20, W - 2 * PAD, 800,
+                   fg=FOG, max_lines=2)
     return s
 
 
@@ -731,6 +793,10 @@ def slides(x: dict) -> list[Slide]:
     plan = [intro, time_slide]
     if x["tools"] and x["tools"][0]["share"] > 0:
         plan.append(tools_slide)
+    if x["ai"]["languages"]:
+        plan.append(languages_slide)
+    if x["ai"]["replies"]:
+        plan.append(ai_slide)
     if x["limits"]["hits"]:
         plan.append(limits_slide)
     if x["style"]["enough_data"]:
@@ -1183,7 +1249,7 @@ async function sendFrames(format, fps) {
 
 // `vibewrapped wrapped --video` serves this page locally and opens it in a headless browser with #frames (with
 // ffmpeg) or #record (without): make the video once, hand it back to the command, done.
-const frames = /^#frames=(story|square|wide)@(\d+)$/.exec(location.hash);
+const frames = /^#frames=(story|square|wide)@([0-9]+)$/.exec(location.hash);
 if (frames && location.protocol.startsWith('http')) {
   sendFrames(frames[1], Number(frames[2])).then(() => document.title = 'recorded',
     e => fetch('/error', {method: 'POST', body: String(e)}));
@@ -1294,85 +1360,13 @@ def to_video(out: Path, fmt: str = "story", timeout: float = 240) -> str | None:
     return record_page(out, f"index.html#record={fmt}", final, timeout)
 
 
-def _open_headless(chrome: str, url: str, profile: str) -> subprocess.Popen:
-    cmd = [chrome, "--headless=new", "--no-first-run", "--hide-scrollbars", f"--user-data-dir={profile}",
-           "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
-           "--disable-backgrounding-occluded-windows", "--window-size=540,960", url]
-    return subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-
-def _close(proc: subprocess.Popen) -> None:
-    proc.terminate()
-    try:
-        proc.wait(10)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-
-
-def render_frames(folder: Path, fmt: str, final: Path, ffmpeg: str, stall: float = 240) -> str | None:
-    """Have the page in `folder` draw the story frame by frame and POST each one here; join them with ffmpeg.
-
-    Served from 127.0.0.1 only, for as long as this takes. Gives up if no frame arrives for `stall` seconds."""
+def _in_browser(folder: Path, page: str, on_post: Callable[[str, str, bytes], None], over: Callable[[], bool]) -> bool:
+    """Open `page` from `folder` in a headless browser, hand each POST it sends to `on_post(path, type, body)`, and
+    close it once `over()` (which waits a little each time) says so. The folder is served from 127.0.0.1 only, for
+    as long as this takes: the browser needs http:// to hand files back. False without a browser."""
     chrome = find_chrome()
     if not chrome:
-        return None
-    done, state = threading.Event(), {"last": time.monotonic(), "count": 0, "error": False}
-    with tempfile.TemporaryDirectory() as frames_dir, tempfile.TemporaryDirectory() as profile:
-        frames = Path(frames_dir)
-
-        class Handler(http.server.SimpleHTTPRequestHandler):
-            def __init__(self, *a, **k):
-                super().__init__(*a, directory=str(folder), **k)
-
-            def log_message(self, format, *args):  # noqa: A002 - the base class's name
-                pass
-
-            def do_POST(self):
-                body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
-                state["last"] = time.monotonic()
-                if self.path == "/frame" and (i := self.headers.get("X-Frame", "")).isdigit():
-                    (frames / f"{int(i):06d}.jpg").write_bytes(body)
-                elif self.path == "/frames":
-                    state["count"] = int(body or 0)
-                    done.set()
-                else:
-                    state["error"] = True
-                    done.set()
-                self.send_response(204)
-                self.end_headers()
-
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        url = f"http://127.0.0.1:{server.server_address[1]}/index.html#frames={fmt}@{FPS}"
-        try:
-            proc = _open_headless(chrome, url, profile)
-            try:
-                while not done.wait(2) and time.monotonic() - state["last"] < stall:
-                    pass
-            finally:
-                _close(proc)
-        finally:
-            server.shutdown()
-            server.server_close()
-        if state["error"] or not state["count"] or len(list(frames.glob("*.jpg"))) != state["count"]:
-            return None
-        cmd = [ffmpeg, "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(frames / "%06d.jpg"),
-               "-vf", "scale=out_range=tv,format=yuv420p", "-c:v", "libx264", "-color_range", "tv",
-               "-crf", "18", "-preset", "medium", "-movflags", "+faststart", "-an", str(final)]
-        ok = subprocess.run(cmd, capture_output=True, check=False).returncode == 0
-    return str(final) if ok else None
-
-
-def record_page(folder: Path, page: str, final: Path, timeout: float = 240) -> str | None:
-    """Open `page` from `folder` in a headless browser and wait for it to POST a recorded video to /video.
-
-    The folder is served from 127.0.0.1 only, for the seconds this takes: the browser needs http:// to hand
-    the file back. Saves to `final` (H.264 MP4 if ffmpeg is installed) and returns its path, or None."""
-    chrome = find_chrome()
-    if not chrome:
-        return None
-    got: dict[str, tuple[str, bytes]] = {}
-    done = threading.Event()
+        return False
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -1382,37 +1376,85 @@ def record_page(folder: Path, page: str, final: Path, timeout: float = 240) -> s
             pass
 
         def do_POST(self):
-            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
-            got[self.path] = (self.headers.get("Content-Type") or "", body)
+            on_post(self.path, self.headers.get("X-Frame") or self.headers.get("Content-Type") or "",
+                    self.rfile.read(int(self.headers.get("Content-Length") or 0)))
             self.send_response(204)
             self.end_headers()
-            done.set()
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_address[1]}/{page}"
     try:
         with tempfile.TemporaryDirectory() as profile:
-            proc = _open_headless(chrome, url, profile)
+            proc = subprocess.Popen(
+                [chrome, "--headless=new", "--no-first-run", "--hide-scrollbars", f"--user-data-dir={profile}",
+                 "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+                 "--disable-backgrounding-occluded-windows", "--window-size=540,960",
+                 f"http://127.0.0.1:{server.server_address[1]}/{page}"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             try:
-                done.wait(timeout)
+                while not over():
+                    pass
             finally:
-                _close(proc)
+                proc.terminate()
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
     finally:
         server.shutdown()
         server.server_close()
+    return True
+
+
+def _h264(ffmpeg: str, src: list[str], final: Path) -> bool:
+    cmd = [ffmpeg, "-y", "-loglevel", "error", *src, "-vf", "scale=out_range=tv,format=yuv420p", "-c:v", "libx264",
+           "-color_range", "tv", "-crf", "18", "-preset", "medium", "-movflags", "+faststart", "-an", str(final)]
+    return subprocess.run(cmd, capture_output=True, check=False).returncode == 0
+
+
+def render_frames(folder: Path, fmt: str, final: Path, ffmpeg: str, stall: float = 240) -> str | None:
+    """Have the page in `folder` draw the story frame by frame and POST each one here; join them with ffmpeg.
+    Gives up if no frame arrives for `stall` seconds."""
+    done, state = threading.Event(), {"last": time.monotonic(), "count": 0, "error": False}
+    with tempfile.TemporaryDirectory() as frames_dir:
+        frames = Path(frames_dir)
+
+        def take(path: str, frame: str, body: bytes) -> None:
+            state["last"] = time.monotonic()
+            if path == "/frame" and frame.isdigit():
+                (frames / f"{int(frame):06d}.jpg").write_bytes(body)
+                return
+            state["count"], state["error"] = (int(body or 0), False) if path == "/frames" else (0, True)
+            done.set()
+
+        if not _in_browser(folder, f"index.html#frames={fmt}@{FPS}", take,
+                           lambda: done.wait(2) or time.monotonic() - state["last"] >= stall):
+            return None
+        if state["error"] or not state["count"] or len(list(frames.glob("*.jpg"))) != state["count"]:
+            return None
+        ok = _h264(ffmpeg, ["-framerate", str(FPS), "-i", str(frames / "%06d.jpg")], final)
+    return str(final) if ok else None
+
+
+def record_page(folder: Path, page: str, final: Path, timeout: float = 240) -> str | None:
+    """Open `page` from `folder` and wait for it to POST a recording of itself to /video. Saves it to `final`
+    (H.264 MP4 if ffmpeg is installed) and returns its path, or None."""
+    got: dict[str, tuple[str, bytes]] = {}
+    done = threading.Event()
+
+    def take(path: str, ctype: str, body: bytes) -> None:
+        got[path] = (ctype, body)
+        done.set()
+
+    _in_browser(folder, page, take, lambda: done.wait(timeout) or True)
     if "/video" not in got:
         return None
     ctype, body = got["/video"]
     raw = final.with_name(final.stem + ("-raw.mp4" if "mp4" in ctype else "-raw.webm"))
     raw.write_bytes(body)
-    if ffmpeg := shutil.which("ffmpeg"):
-        cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", str(raw), "-r", "30",  # a recording runs at 30 at best
-               "-vf", "scale=out_range=tv,format=yuv420p", "-c:v", "libx264", "-color_range", "tv",
-               "-crf", "18", "-preset", "medium", "-movflags", "+faststart", "-an", str(final)]
-        if subprocess.run(cmd, capture_output=True, check=False).returncode == 0:
-            raw.unlink()
-            return str(final)
+    if (ffmpeg := shutil.which("ffmpeg")) and _h264(ffmpeg, ["-i", str(raw), "-r", "30"], final):  # 30 at best
+        raw.unlink()
+        return str(final)
     if raw.suffix == ".mp4":
         raw.replace(final)
         return str(final)

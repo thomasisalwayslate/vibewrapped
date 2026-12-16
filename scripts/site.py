@@ -26,29 +26,25 @@ def run(*args: str) -> None:
 def main() -> None:
     media, shots, brand = SITE / "media", SITE / "shots", SITE / "brand"
     example = SITE / "wrapped" / "example"  # the page `vibewrapped wrapped` builds, to look at before installing anything
-    for d in (SITE / "demo", SITE / "example", example, media, shots, brand):
+    for d in (example, media, shots, brand):
         shutil.rmtree(d, ignore_errors=True)
     media.mkdir(parents=True)
+    example.mkdir(parents=True)
     ff = ["ffmpeg", "-v", "error", "-y"]
+    video, still, gif = media / "wrapped-story.mp4", media / "wrapped-story.jpg", media / "wrapped-story.gif"
     with tempfile.TemporaryDirectory() as tmp:
-        run(sys.executable, "-m", "vibewrapped", "--demo", "wrapped", "--year", "--no-open", "--out", tmp)
-        example.mkdir(parents=True)
+        run(sys.executable, "-m", "vibewrapped", "--demo", "wrapped", "--year", "--no-open", "--video", "--out", tmp)
         for f in ["index.html", *(p.name for p in Path(tmp).glob("slide-*.svg"))]:  # the slides: also on the homepage
             shutil.copy(Path(tmp) / f, example / f)
-    # The portrait animation for the homepage.
-    for fmt, name, width in (("story", "wrapped-story", 720),):
-        with tempfile.TemporaryDirectory() as tmp:
-            run(sys.executable, "-m", "vibewrapped", "--demo", "wrapped", "--year", "--no-open", "--video", fmt,
-                "--out", tmp)
-            recorded = next(Path(tmp).glob("*.mp4"))
-            run(*ff, "-i", str(recorded), "-vf", f"scale={width}:-2", "-c:v", "libx264", "-crf", "26", "-preset",
-                "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", str(media / f"{name}.mp4"))
-        run(*ff, "-ss", "2", "-i", str(media / f"{name}.mp4"), "-frames:v", "1", "-q:v", "3",
-            str(media / f"{name}.jpg"))
-        # The README can't play a video, so it shows this GIF, starting after the blank first second.
-        run(*ff, "-ss", "1.5", "-i", str(media / f"{name}.mp4"), "-vf",
-            "fps=12,scale=360:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];"
-            "[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle", "-loop", "0", str(media / f"{name}.gif"))
+        # The portrait animation for the homepage, at the story's 60 fps.
+        run(*ff, "-i", str(Path(tmp) / "vibewrapped.mp4"), "-vf", "scale=720:-2", "-c:v", "libx264", "-crf", "26",
+            "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", str(video))
+        # The README can't play a video, so it shows this GIF from after the blank first second: 30 fps, and few
+        # enough colours (the slides use a handful) that none need dithering, which keeps the text sharp.
+        run(*ff, "-ss", "1.5", "-i", str(Path(tmp) / "vibewrapped.mp4"), "-vf",
+            "fps=30,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];"
+            "[b][p]paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", str(gif))
+    run(*ff, "-ss", "2", "-i", str(video), "-frames:v", "1", "-q:v", "3", str(still))
     # The link preview and the GitHub social preview (uploaded by hand in the repo settings), drawn at 2x
     chrome = find_chrome()
     if not chrome:

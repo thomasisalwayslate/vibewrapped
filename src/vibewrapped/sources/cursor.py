@@ -22,7 +22,6 @@ from . import Ctx
 
 NAME = "cursor"
 LABEL = "Cursor"
-WHERE = "Cursor/User/globalStorage/state.vscdb in your app data folder"  # where it looks, for `vibewrapped doctor`
 STATUS = {"completed": "ok", "error": "failed", "cancelled": "denied", "rejected": "denied"}
 
 

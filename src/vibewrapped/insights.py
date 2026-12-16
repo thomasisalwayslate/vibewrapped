@@ -10,11 +10,8 @@ import statistics
 from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
 
 from .core import LOCAL_PROVIDERS, parse_ts, request_part
-
-WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
 @dataclass
@@ -65,17 +62,6 @@ def _utc_iso(dt: datetime) -> str:
 def _local(ts: str | None) -> datetime | None:
     e = parse_ts(ts)
     return datetime.fromtimestamp(e) if e is not None else None
-
-
-def open_db(path: Path) -> sqlite3.Connection:
-    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    con.row_factory = sqlite3.Row
-    return con
-
-
-def built_at(con: sqlite3.Connection) -> str | None:
-    row = con.execute("SELECT value FROM build_info WHERE key = 'built_at'").fetchone()
-    return row[0] if row else None
 
 
 # ---------------------------------------------------------------- shared pieces
@@ -220,6 +206,50 @@ def overview(sc: Scope) -> dict:
         "by_hour": [round(x, 2) for x in by_hour],
         "by_weekday": [round(x, 2) for x in by_weekday],
         "fun_fact": _fun_fact(tok["o"] + tok["r"], words, yes),
+    }
+
+
+# ---------------------------------------------------------------- the AI's side
+
+LANGUAGES = {
+    "swift": "Swift", "py": "Python", "ts": "TypeScript", "tsx": "TypeScript", "js": "JavaScript", "jsx": "JavaScript",
+    "mjs": "JavaScript", "cjs": "JavaScript", "html": "HTML", "css": "CSS", "scss": "CSS", "go": "Go", "rs": "Rust",
+    "java": "Java", "kt": "Kotlin", "kts": "Kotlin", "cs": "C#", "c": "C", "h": "C", "cc": "C++", "cpp": "C++",
+    "hpp": "C++", "m": "Objective-C", "mm": "Objective-C", "rb": "Ruby", "php": "PHP", "dart": "Dart", "lua": "Lua",
+    "sh": "Shell", "bash": "Shell", "zsh": "Shell", "sql": "SQL", "r": "R", "jl": "Julia", "ex": "Elixir",
+    "exs": "Elixir", "erl": "Erlang", "hs": "Haskell", "scala": "Scala", "clj": "Clojure", "zig": "Zig", "nim": "Nim",
+    "ml": "OCaml", "fs": "F#", "vue": "Vue", "svelte": "Svelte", "astro": "Astro", "gd": "GDScript", "sol": "Solidity",
+    "tf": "Terraform", "ps1": "PowerShell", "pl": "Perl", "ipynb": "Python",
+}
+EDITS = re.compile(r"edit|write|patch|create|replace|insert", re.I)  # tools that change a file, in any agent
+YOU_WERE_RIGHT = re.compile(r"\byou(?:'|’)?re (?:absolutely |completely |totally )?right\b|\byou are (?:absolutely )?right\b", re.I)
+
+
+def ai_side(sc: Scope) -> dict:
+    """What the AI did: its replies, its words, the tools it ran and the languages of the files it changed. A
+    fork repeats its parent's lines, so each reply and call counts once (same time, same content)."""
+    w, a = sc.where("m.timestamp")
+    replies = sc.q(f"""SELECT DISTINCT m.timestamp, m.text FROM messages m JOIN sessions s ON s.id = m.session_id
+                       WHERE m.author = 'model' AND {w}""", *a)
+    w, a = sc.where("t.timestamp")
+    calls = sc.q(f"""SELECT DISTINCT t.timestamp, t.tool, t.target, t.command_head, t.status
+                     FROM tool_calls t JOIN sessions s ON s.id = t.session_id WHERE {w}""", *a)
+    languages: Counter = Counter()
+    for c in calls:
+        if c["target"] and EDITS.search(c["tool"]):
+            ext = c["target"].rsplit(".", 1)[-1].lower() if "." in c["target"] else ""
+            if ext in LANGUAGES:
+                languages[LANGUAGES[ext]] += 1
+    edits = sum(languages.values())
+    commands = Counter(c["command_head"] for c in calls if c["command_head"])
+    return {
+        "replies": len(replies),
+        "words": sum(len(r["text"].split()) for r in replies),
+        "you_were_right": sum(1 for r in replies if YOU_WERE_RIGHT.search(r["text"])),
+        "tool_calls": len(calls),
+        "failed": sum(1 for c in calls if c["status"] == "failed"),
+        "commands": [{"command": k, "count": n} for k, n in commands.most_common(3)],
+        "languages": [{"language": k, "share": n / edits} for k, n in languages.most_common(5)],
     }
 
 

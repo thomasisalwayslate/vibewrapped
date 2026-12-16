@@ -1,5 +1,6 @@
 import contextlib
 import os
+import sqlite3
 import tempfile
 import unittest
 from collections import Counter
@@ -188,8 +189,7 @@ class Copies(unittest.TestCase):
         self.assertEqual(res["session"]["n_human"], 3)
 
     def test_a_fork_counts_once(self):
-        from vibewrapped import insights
-        from vibewrapped.index import build
+        from vibewrapped.index import populate
 
         start = 1_790_000_000
         first = [(0, "plan the release"), (120, "now write the changelog")]
@@ -198,18 +198,15 @@ class Copies(unittest.TestCase):
         for res in (parent, fork):  # both logged the same stop: one event
             res["corrections"].append({"message_seq": None, "prev_seq": 1, "timestamp": parent["messages"][1]["timestamp"],
                                        "kind": "interrupt", "trigger": "interrupted", "theme": None, "text": None})
-        with tempfile.TemporaryDirectory() as tmp:
-            db = Path(tmp) / "x.db"
-            build(db, Config(), results=[fork, parent], quiet=True)
-            with contextlib.closing(insights.open_db(db)) as con:
-                rows = con.execute("SELECT session_id, text, copied FROM messages WHERE author = 'human' ORDER BY session_id, seq")
-                self.assertEqual([tuple(r) for r in rows], [
-                    ("a", "plan the release", None), ("a", "now write the changelog", None),
-                    ("b", "plan the release", "fork"), ("b", "now write the changelog", "fork"), ("b", "and tag it", None)])
-                self.assertEqual(dict(con.execute("SELECT id, n_human FROM sessions").fetchall()), {"a": 2, "b": 1})
-                self.assertEqual(con.execute("SELECT count(*) FROM corrections").fetchone()[0], 1)
-                self.assertEqual(con.execute("SELECT count(*) FROM human_time").fetchone()[0], 3)
-                self.assertFalse(con.execute("SELECT 1 FROM sqlite_master WHERE name = 'messages_fts'").fetchone())
+        with contextlib.closing(sqlite3.connect(":memory:")) as con:
+            populate(con, Config(), results=[fork, parent])
+            rows = con.execute("SELECT session_id, text, copied FROM messages WHERE author = 'human' ORDER BY session_id, seq")
+            self.assertEqual([tuple(r) for r in rows], [
+                ("a", "plan the release", None), ("a", "now write the changelog", None),
+                ("b", "plan the release", "fork"), ("b", "now write the changelog", "fork"), ("b", "and tag it", None)])
+            self.assertEqual(dict(con.execute("SELECT id, n_human FROM sessions").fetchall()), {"a": 2, "b": 1})
+            self.assertEqual(con.execute("SELECT count(*) FROM corrections").fetchone()[0], 1)
+            self.assertEqual(con.execute("SELECT count(*) FROM human_time").fetchone()[0], 3)
 
 
 if __name__ == "__main__":

@@ -7,5 +7,5 @@
   "homepage": "https://vibewrapped.alt8.app",
   "repository": "https://github.com/thomasisalwayslate/vibewrapped",
   "license": "MIT",
-  "keywords": ["claude-code", "codex", "opencode", "ollama", "recap", "analytics", "wrapped"]
+  "keywords": ["claude-code", "codex", "opencode", "cursor", "gemini-cli", "hermes", "copilot", "cline", "recap", "wrapped"]
 }

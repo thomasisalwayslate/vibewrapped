@@ -11,6 +11,8 @@ from .core import Projects, Session, iso
 DEMO_END = date(2026, 12, 11)
 HOME = Path("/home/demo")
 PROJECTS = ["atlas-api", "garden-app", "pixel-quest", "thesis", "recipe-bot", "dotfiles"]
+FILES = {"atlas-api": "src/routes.ts", "garden-app": "Garden/GardenView.swift", "pixel-quest": "Scripts/Player.cs",
+         "thesis": "analysis/fit.py", "recipe-bot": "bot/handlers.py", "dotfiles": "install.sh"}  # the file each edits
 SOURCES = [("claude-code", "anthropic", ["claude-opus-5-5", "claude-sonnet-5-5"], 0.47),
            ("codex", "openai", ["gpt-6.1", "gpt-6.1-mini"], 0.33),
            ("opencode", "ollama", ["qwen3-coder:32b", "gpt-oss:20b"], 0.14),
@@ -36,7 +38,7 @@ WORDS = {"f": ["auth.ts", "router.py", "main.swift", "Inventory.cs", "db.go", "s
          "thing2": ["preferences", "cart", "welcome", "finder", "bag"],
          "term": ["a webhook", "CORS", "a migration", "an ORM", "SSR", "a mutex", "git lfs"],
          "term2": ["polling", "a proxy", "a seed", "raw SQL", "CSR", "a channel", "a submodule"]}
-# Asking an AI to write something in your name, then correcting how it sounds (for `vibewrapped voice`).
+# Asking an AI to write something in your name, then correcting how it sounds.
 DRAFTS = ["draft an email to the {who} about the {thing} delay", "write the release notes for the {thing} update",
           "write a short post about the {thing} launch", "write a commit message for the {thing} fix",
           "reply to the {who}, say yes but next week", "write the intro for the {thing} readme"]
@@ -114,8 +116,14 @@ def demo_results(seed: int = 7, days: int = 330) -> list[dict]:
                     s.add_tool_call(tool="Bash" if src == "claude-code" else "exec_command", command=f"cd {HOME}/code/{project} && {cmd}",
                                     target=None, timestamp=s.messages[-1]["timestamp"], status="ok" if ok else "failed",
                                     denial_kind=None, exit_code=0 if ok else 1, duration_s=rng.uniform(0.2, 40))
+                if src != "ollama":
+                    s.add_tool_call(tool="Edit", command=None, target=f"{HOME}/code/{project}/{FILES[project]}",
+                                    timestamp=s.messages[-1]["timestamp"], status="ok", denial_kind=None, exit_code=None,
+                                    duration_s=None)
                 s.add_model(model, provider)
-                s.add_message("assistant", "model", t.timestamp(), f"Done: {text[:40]}…", model=model)
+                pushback = text.lower().startswith(tuple(p.split("{")[0] for p in PUSHBACKS))
+                s.add_message("assistant", "model", t.timestamp(),
+                              f"{'You’re right. ' if pushback else ''}Done: {text[:40]}…", model=model)
                 local = provider in ("ollama", "lmstudio")
                 s.add_usage(t.timestamp(), model=model, provider=provider, input=rng.randint(800, 6000),
                             output=rng.randint(300, 4000), cache_read=0 if local else rng.randint(20_000, 160_000),
@@ -218,69 +226,3 @@ def _writing_sessions(rng: random.Random, projects: Projects, days: int, n: int 
             t += timedelta(seconds=rng.randint(30, 300))
         out.append(s.finish())
     return out
-
-
-# Things the demo person wrote themselves, for `vibewrapped voice --demo` (in place of --samples).
-SAMPLES = {
-    "email-landlord.txt": """Hi Sam,
-
-Just a quick note about the boiler. It's making that clicking noise again, mostly in the mornings.
-Could someone have a look this week? I'm in most days after four (or I can leave a key with the neighbour).
-
-Thanks for sorting it so fast last time.
-
-Cheers,
-Alex
-""",
-    "email-client.md": """Hi Priya,
-
-Quick update on the checkout work. The new flow is live on staging and it's pretty fast now. I've organised
-the remaining bits into three small tasks, so you can pick what matters most.
-
-One thing I'd like your view on: should guests be able to save a basket? It's a small change, but it
-affects the privacy page.
-
-Happy to jump on a call if that's easier.
-
-Cheers,
-Alex
-""",
-    "post-garden-app.md": """# The garden app is out
-
-I've been building this on and off for a year, mostly on train rides. It tells you when to water, based on
-the weather where you are. That's it. No account, no ads.
-
-It's free and the code is open. If something breaks, just tell me and I'll fix it. I realised early on that
-the old behaviour (a reminder every morning) was just noise, so now it only speaks up when it matters.
-
-Thanks to everyone who tested the early versions (you know who you are).
-""",
-    "note-supervisor.txt": """Hi Jo,
-
-I've finished the second chapter draft. It's a bit long, so I'd prioritise the method section if you're
-short on time. The analysis is pretty rough still, but the structure should make sense.
-
-Can we meet on Thursday or Friday? Either works for me.
-
-Cheers,
-Alex
-""",
-    "readme-recipe-bot.md": """# recipe-bot
-
-A small bot that turns a photo of your fridge into three dinner ideas. It runs on your own computer, so
-nothing leaves your kitchen.
-
-I made it because I kept buying the same five things. It's not clever, but it's honest about what it
-doesn't know. My favourite part is that it just says so when it can't tell a leek from an onion.
-""",
-    "email-team.txt": """Hey all,
-
-Short one from me. The release moved to Monday, because the payment provider changed their test cards and
-two checks failed. Nothing's broken for users, and I've apologised to the two people who asked.
-
-I'll post again once it's out. Shout if you spot anything odd before then!
-
-Cheers,
-Alex
-""",
-}

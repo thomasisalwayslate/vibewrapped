@@ -13,14 +13,6 @@ def data_dir() -> Path:
     return Path(base) / "vibewrapped"
 
 
-def keep_private(path: Path) -> None:
-    """Request owner-only access where the platform supports Unix permissions."""
-    try:
-        os.chmod(path, 0o600)
-    except OSError:
-        pass
-
-
 def config_path() -> Path:
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return Path(base) / "vibewrapped" / "config.toml"

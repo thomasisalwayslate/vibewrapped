@@ -6,7 +6,6 @@ that `index.py` writes to SQLite. Nothing here knows about a specific tool.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -556,20 +555,15 @@ class Session:
             first = next((m["text"] for m in self.messages if m["author"] == "human" and m.get("kind") != "answer"), None)
             if first:
                 r["title"] = re.sub(r"\s+", " ", request_part(first))[:80] or None
-        set_refs(self.messages)
         return derive({"session": r, "messages": self.messages, "tool_calls": self.tool_calls,
                        "corrections": self.corrections, "usage": self.usage, "limits": self.limits, "stats": self.stats})
 
 
 # Messages of yours that are not prompts: a choice on a question card, a slash command run for the tool.
 NOT_PROMPTS = ("answer", "command")
-DERIVED_MESSAGE = ("pasted", "copied")  # concluded by `derive`, so a kept copy never stores them
 # A run of your messages this close together was written out by a tool in one go (a migration, an import):
 # nobody types three prompts in a second, so their times say when they were copied, not when you typed them.
 REPLAY_GAP_S, REPLAY_RUN = 1.0, 3
-
-DERIVED_ROW = ("n_human", "n_assistant", "n_messages", "n_tool_calls", "tokens_input", "tokens_output",
-               "tokens_cache_read", "tokens_cache_write", "tokens_reasoning", "cost_usd")
 
 
 def _replayed(msgs: list[dict]) -> set[int]:
@@ -590,9 +584,7 @@ def _replayed(msgs: list[dict]) -> set[int]:
 
 def derive(res: dict) -> dict:
     """Fill in everything about a conversation that is concluded rather than recorded: how much of a message
-    is pasted, where you pushed back and about what, and the counts. It is worked out from the record with
-    today's rules, the same way for a conversation read from a tool's log and for one read from a kept file,
-    so a measurement never depends on when a conversation was first read."""
+    is pasted, where you pushed back and about what, and the counts."""
     r, msgs = res["session"], res["messages"]
     recorded = [c for c in res["corrections"] if c["kind"] != "pushback"]  # interrupts and rejected tool calls
     for c in recorded:
@@ -635,28 +627,6 @@ def unread(path, problem) -> dict:
     build goes on, and the index says which file it was instead of leaving it out in silence."""
     why = str(problem).replace(f"'{path}'", "").replace(str(path), "")  # the path is said once, beside it
     return {"unread": str(path), "problem": " ".join(why.split()).rstrip(" :")[:200]}
-
-
-REF_RX = re.compile(r"^m[0-9a-f]{10}$")
-
-
-def set_refs(messages: list[dict]) -> None:
-    """Give each message a `ref` that says which message it is, not where it sits. Positions shift when a
-    parser learns to read more; a ref does not. It is made from the tool's own id for the message when the log
-    has one (`ref_from` "source"), else from its time and role ("time"), else from its words ("text"). Two
-    messages that share that identity are told apart by which comes first."""
-    seen: Counter = Counter()
-    for m in messages:
-        if m.get("source_id"):
-            key, how = ("id", m["source_id"]), "source"
-        elif m.get("timestamp"):
-            key, how = ("at", m["timestamp"], m["role"]), "time"
-        else:
-            key, how = ("text", m["role"], hashlib.sha1(m["text"].encode()).hexdigest()), "text"
-        n = seen[key]
-        seen[key] += 1
-        m["ref"] = "m" + hashlib.sha1(repr((*key, n)).encode()).hexdigest()[:10]
-        m["ref_from"] = how
 
 
 def as_dict(value) -> dict:

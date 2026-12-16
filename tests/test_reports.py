@@ -5,6 +5,7 @@ import html
 import io
 import json
 import os
+import sqlite3
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -13,8 +14,9 @@ from pathlib import Path
 from unittest import mock
 
 from vibewrapped import SITE, cards, cli, insights, profile, story
+from vibewrapped.config import Config
 from vibewrapped.demo import DEMO_END, demo_results
-from vibewrapped.index import build
+from vibewrapped.index import populate
 
 
 class Reports(unittest.TestCase):
@@ -24,10 +26,10 @@ class Reports(unittest.TestCase):
         cls.env = mock.patch.dict(os.environ, {"XDG_DATA_HOME": str(Path(cls.tmp.name) / "data"),
                                                "XDG_CONFIG_HOME": str(Path(cls.tmp.name) / "config"), "NO_COLOR": "1"})
         cls.env.start()
-        cls.db = Path(cls.tmp.name) / "demo.db"
         cls.fixtures = demo_results()
-        build(cls.db, results=cls.fixtures, quiet=True)
-        cls.con = insights.open_db(cls.db)
+        cls.con = sqlite3.connect(":memory:")
+        cls.con.row_factory = sqlite3.Row
+        populate(cls.con, Config(), results=cls.fixtures)
         cls.sc = insights.Scope(cls.con, days=365, today=DEMO_END)
 
     @classmethod
@@ -47,14 +49,14 @@ class Reports(unittest.TestCase):
         return buf.getvalue()
 
     def test_default_is_wrapped_and_demo_is_isolated(self):
-        with tempfile.TemporaryDirectory() as out, mock.patch.object(cli, "lock", side_effect=AssertionError), \
+        with tempfile.TemporaryDirectory() as out, \
                 mock.patch.object(cli.Config, "load", side_effect=AssertionError), mock.patch.object(cli.webbrowser, "open") as op:
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 cli.main(["--demo", "--no-open", "--out", out, "--json"])
             result = json.loads(buf.getvalue())
             self.assertTrue(Path(result["page"]).is_file())
-            self.assertEqual(len(result["slides"]), 8)
+            self.assertEqual(len(result["slides"]), 10)
             op.assert_not_called()
 
     def test_command_surface(self):
@@ -65,19 +67,14 @@ class Reports(unittest.TestCase):
             self.assertEqual(stop.exception.code, 2)
 
     def test_privacy_choices_still_apply(self):
-        from collections import Counter
-
         from vibewrapped.history import History
-        from vibewrapped.index import _Sift
 
-        h = History(keep=True, excluded=["private"], salt="00" * 16)
+        h = History(excluded=["private"], salt="00" * 16)
         h.forgotten[h.fingerprint("codex", "hidden")] = "earlier"
-        with mock.patch.object(History, "load", return_value=h):
-            sift = _Sift()
-        self.assertTrue(sift.out(Counter(), "codex", "hidden", None, "public"))
-        self.assertTrue(sift.out(Counter(), "codex", "child", "hidden", "public"))
-        self.assertTrue(sift.out(Counter(), "other", "x", None, "private"))
-        self.assertFalse(sift.out(Counter(), "other", "x", None, "public"))
+        self.assertTrue(h.leaves_out("codex", "hidden", None, "public"))
+        self.assertTrue(h.leaves_out("codex", "child", "hidden", "public"))
+        self.assertTrue(h.leaves_out("other", "x", None, "private"))
+        self.assertFalse(h.leaves_out("other", "x", None, "public"))
 
     def test_one_prompt_with_legacy_privacy_settings(self):
         from vibewrapped.history import History
@@ -99,7 +96,7 @@ class Reports(unittest.TestCase):
                 for sid, project in [("hidden", "example"), ("skip", "private"), ("ok", "example")]), encoding="utf-8")
 
             def snapshot():
-                return {p: p.read_bytes() for p in root.rglob("*") if p.is_file() and p.name != "lock"}
+                return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
             before = snapshot()
             buf = io.StringIO()
@@ -114,7 +111,7 @@ class Reports(unittest.TestCase):
     def _story(self, days):
         sc = insights.Scope(self.con, days=days, today=DEMO_END)
         sig = {**profile.signals(sc), "moments": insights.moments(sc)}
-        return story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig)
+        return story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig, insights.ai_side(sc))
 
     def test_moments_are_counted_not_read(self):
         m = insights.moments(insights.Scope(self.con, days=365, today=DEMO_END))
@@ -130,8 +127,9 @@ class Reports(unittest.TestCase):
     def test_the_story_tells_only_what_happened(self):
         x = self._story(365)
         titles = [s.title for s in story.slides(x)]
-        self.assertEqual(titles, ["Your last 365 days in AI", "Hours with AI", "Your tools", "Usage limits",
-                                  "How you prompt", "One small prompt", "Your archetype", "Share card"])
+        self.assertEqual(titles, ["Your last 365 days in AI", "Hours with AI", "Your tools", "Your languages",
+                                  "The AI's side", "Usage limits", "How you prompt", "One small prompt",
+                                  "Your archetype", "Share card"])
         self.assertEqual(len(x["ring"]), 365)
         self.assertTrue(x["moments"]["words_trend"])
         quiet = {**x, "limits": {**x["limits"], "hits": 0}, "moments": {**x["moments"], "short_prompt_run": None}}
@@ -167,7 +165,7 @@ class Reports(unittest.TestCase):
         past = insights.for_year(self.con, 2025, today=DEMO_END)
         self.assertEqual((past.start, past.end, past.bounded), (date(2025, 1, 1), date(2025, 12, 31), True))
         sig = profile.signals(sc)
-        x = story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig)
+        x = story.collect(insights.overview(sc), insights.limits(sc), insights.friction(sc), sig, insights.ai_side(sc))
         self.assertEqual((x["period"]["big"], x["period"]["tag"], x["chart"]["unit"]), ("2026", "year", "month"))
         self.assertEqual(x["chart"]["bars"][0][0], "Jan")
         self.assertIn("vibewrapped wrapped --year 2026", story.slides(x)[0].svg())
@@ -194,11 +192,11 @@ class Reports(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out:
             self.run_cli("wrapped", "--all", "--no-open", "--out", out)
             svgs = sorted(Path(out).glob("slide-*.svg"))
-            self.assertEqual(len(svgs), 8)  # the made-up year has every slide, its one-word moment included
+            self.assertEqual(len(svgs), 10)  # the made-up year has every slide, its one-word moment included
             for f in svgs:
                 ET.fromstring(f.read_text(encoding="utf-8"))  # well-formed
             page = (Path(out) / "index.html").read_text(encoding="utf-8")
-            self.assertEqual(page.count("data:image/svg+xml;base64,"), 8)
+            self.assertEqual(page.count("data:image/svg+xml;base64,"), 10)
             for part in ("Save video", "MediaRecorder", "id=\"play\"", "data-to=\"instagram\"", "#record", "#frames=", "X-Frame",
                          'value="square"', 'value="wide"', "frameCarousel"):
                 self.assertIn(part, page)
@@ -222,8 +220,19 @@ class Reports(unittest.TestCase):
             self.assertNotIn(claim, shown.replace("not time spent waiting", ""))
         self.assertIn("typically back after", shown)
 
+    def test_the_ai_side_counts_each_reply_and_call_once(self):
+        ai = insights.ai_side(insights.Scope(self.con, days=365, today=DEMO_END))
+        self.assertEqual([lang["language"] for lang in ai["languages"]][:1], ["Python"])
+        self.assertAlmostEqual(sum(lang["share"] for lang in ai["languages"]), 1)
+        self.assertGreater(ai["you_were_right"], 0)  # the made-up AI agrees when pushed back
+        self.assertLess(ai["failed"], ai["tool_calls"])
+        self.assertTrue(ai["commands"])
+        slide = next(sl for sl in story.slides(self._story(365)) if sl.title == "The AI's side").svg()
+        for project in ("atlas-api", "garden-app", "pixel-quest"):  # counts and models only, never a project
+            self.assertNotIn(project, slide)
+
     def test_the_prompting_slide_counts_and_does_not_interpret(self):
-        slide = story.slides(self._story(365))[4].svg().lower()
+        slide = next(sl for sl in story.slides(self._story(365)) if sl.title == "How you prompt").svg().lower()
         self.assertIn("of your prompts are five words", slide)  # the line wraps after "or"
         for reading in ("think out loud", "fill the gaps", "let the ai run", "redirect it", "real briefs"):
             self.assertNotIn(reading, slide)

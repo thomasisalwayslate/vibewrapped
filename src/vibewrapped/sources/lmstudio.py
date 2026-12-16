@@ -14,7 +14,6 @@ from . import Ctx
 
 NAME = "lmstudio"
 LABEL = "LM Studio (experimental)"
-WHERE = "~/.lmstudio/conversations"  # where it looks, for `vibewrapped doctor`
 
 
 def _dir(ctx: Ctx) -> Path:

@@ -10,14 +10,13 @@ import re
 import sqlite3
 import sys
 import webbrowser
-from contextlib import closing, nullcontext
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 
 from . import CREDIT, __version__, cards, command, demo_mode, insights, profile, render, story, typed
 from .config import Config, data_dir
 from .demo import demo_results
-from .history import lock
 from .index import populate
 
 PERIODS = {"today": 1, "week": 7, "month": 30}
@@ -32,7 +31,7 @@ def _common(default=None) -> argparse.ArgumentParser:
                        help=f"{'just today' if n == 1 else f'the last {n} days'}")
     g.add_argument("--year", metavar="YYYY", help="a calendar year: this one so far, or the one you name (--year 2025)")
     g.add_argument("--all", action="store_true", help="all time")
-    g.add_argument("--source", help="only one tool, e.g. claude-code, codex, opencode")
+    g.add_argument("--source", help="only one tool, e.g. claude-code, codex, cursor, hermes, copilot-cli")
     g.add_argument("--project", help="only one project")
     o = common.add_argument_group("output")
     o.add_argument("--json", action="store_true", help="machine-readable output (for agents and scripts)")
@@ -151,9 +150,8 @@ def _main(argv: list[str] | None = None):
     with closing(sqlite3.connect(":memory:")) as con:
         con.row_factory = sqlite3.Row
         con.execute("PRAGMA temp_store=MEMORY")
-        with nullcontext() if args.demo else lock():
-            populate(con, Config() if args.demo else Config.load(), workers=max(1, (os.cpu_count() or 4) - 1),
-                     quiet=args.json, results=demo_results() if args.demo else None)
+        populate(con, Config() if args.demo else Config.load(), workers=max(1, (os.cpu_count() or 4) - 1),
+                 quiet=args.json, results=demo_results() if args.demo else None)
         if con.execute("SELECT 1 FROM sources WHERE unread OR state='unreadable'").fetchone():
             print("Some logs could not be read. Your recap may be incomplete.", file=sys.stderr)
         sc = _scope(args, con)
@@ -162,6 +160,7 @@ def _main(argv: list[str] | None = None):
             raise SystemExit("Nothing to wrap: no AI sessions in this period. Try --all or --demo.")
         lim, fr = insights.limits(sc), insights.friction(sc)
         sig = {**profile.signals(sc), "moments": insights.moments(sc)}
+        ai = insights.ai_side(sc)
 
     if args.cmd == "card":
         if args.json:
@@ -174,7 +173,7 @@ def _main(argv: list[str] | None = None):
             for style in cards.STYLES if args.style == "all" else [args.style]:
                 print(cards.render(style, st, d, lim, fr, sig))
     else:
-        x = story.collect(d, lim, fr, sig)
+        x = story.collect(d, lim, fr, sig, ai)
         tag = re.sub(r"[^a-z0-9]+", "-", x["period"]["tag"].lower()).strip("-")
         out = args.out or data_dir() / "wrapped" / f"{'demo-' if args.demo else ''}{tag}-{x['period']['end']}"
         paths = story.write(x, out, demo=args.demo)

@@ -7,7 +7,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = []
-keywords = ["claude-code", "codex", "opencode", "ollama", "llm", "analytics", "agent-skills", "cli"]
+keywords = ["claude-code", "codex", "opencode", "cursor", "gemini-cli", "hermes", "copilot", "cline", "llm", "analytics", "wrapped", "cli"]
 classifiers = [
   "Environment :: Console",
   "Intended Audience :: Developers",

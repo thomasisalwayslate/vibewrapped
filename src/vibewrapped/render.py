@@ -6,19 +6,15 @@ import os
 import re
 import shutil
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from . import brand
-from .core import parse_ts
 
-# The terminal is orange and blue on the terminal's own background. Orange (#FF5C38) is where you are and what
-# needs you: the row you are on, a limit nearly reached, a match, a line about to be saved. Blue is everything
-# you read: charts, headings, what is new. Greys carry labels and frames.
-ACCENT, BAR, SKY, BLUE, DEEP, NAVY, STEEL, PAPER = -1, -2, -3, -4, -5, -6, -7, -8  # for Style.fg; BAR is bars and sparklines
-NAMED = {ACCENT: brand.ACCENT, SKY: brand.SKY, BLUE: brand.BLUE, DEEP: brand.DEEP, NAVY: brand.NAVY,
-         STEEL: brand.STEEL, PAPER: brand.PAPER}
-MUTED, FAINT, LINE = 245, 240, 238  # labels, what is not there yet, frames
-LABEL_W = 18  # the label column of every report
+# The terminal is orange and blue on the terminal's own background. Orange (#FF5C38) is what needed you, such as
+# a limit. Blue is everything you read: charts and headings. Greys carry labels.
+ACCENT, BAR, SKY, BLUE, DEEP, NAVY = -1, -2, -3, -4, -5, -6  # for Style.fg; BAR is bars and sparklines
+NAMED = {ACCENT: brand.ACCENT, SKY: brand.SKY, BLUE: brand.BLUE, DEEP: brand.DEEP, NAVY: brand.NAVY}
+MUTED = 245  # labels
 
 
 def blues(colorfgbg: str = "") -> tuple[list[int], int]:
@@ -28,17 +24,9 @@ def blues(colorfgbg: str = "") -> tuple[list[int], int]:
     light = colorfgbg.rpartition(";")[2] in ("7", "15")
     return ([SKY, BLUE, DEEP, NAVY], 252) if light else ([NAVY, DEEP, BLUE, SKY], 238)
 
-# Set by the console while it shows a report inside a pane: the pane draws the title and the key hints,
-# so the report leaves out its own header and the "next" hint. header() records its title here.
-FRAME: dict | None = None
-WIDTH: int | None = None  # and the pane's width, which the report then wraps to
-
 
 class Style:
-    light = os.environ.get("COLORFGBG", "").rpartition(";")[2] in ("7", "15")
     ramp, empty = blues(os.environ.get("COLORFGBG", ""))
-    # a background is never painted without its own text colour, so it reads on any terminal theme
-    band, sel, ink = (254, 252, 16) if light else (234, 236, 255)  # the status bar, the row you left, text on both
     bar: int | None = BLUE  # what BAR stands for
 
     def __init__(self, color: bool | None = None):
@@ -50,15 +38,15 @@ class Style:
         self.color: bool = bool(color)
         self.truecolor: bool = os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit")
 
-    def _sgr(self, code: int, ground: int = 38) -> str:
+    def _sgr(self, code: int) -> str:
         """One colour as an escape parameter: a named one as it is where the terminal has every colour, and
         the nearest of 256 where it has not."""
         if code not in NAMED:
-            return f"{ground};5;{code}"
+            return f"38;5;{code}"
         hx = NAMED[code]
         if self.truecolor:
-            return f"{ground};2;" + ";".join(str(int(hx[i:i + 2], 16)) for i in (1, 3, 5))
-        return f"{ground};5;{brand.NEAREST[hx]}"
+            return "38;2;" + ";".join(str(int(hx[i:i + 2], 16)) for i in (1, 3, 5))
+        return f"38;5;{brand.NEAREST[hx]}"
 
     def fg(self, code: int | None, s: str) -> str:
         """Text in one of the 256 colours, in a named colour (ACCENT, BLUE, …), or (None) in the terminal's own."""
@@ -66,12 +54,6 @@ class Style:
         if not self.color or code is None:
             return s
         return f"\x1b[{self._sgr(code)}m{s}\x1b[0m"
-
-    def on(self, ground: int, code: int, s: str, bold: bool = False) -> str:
-        """Text on a painted background, always with its own text colour."""
-        if not self.color:
-            return s
-        return f"\x1b[{'1;' if bold else ''}{self._sgr(ground, 48)};{self._sgr(code)}m{s}\x1b[0m"
 
     def bold(self, s: str) -> str:
         return f"\x1b[1m{s}\x1b[0m" if self.color else s
@@ -82,17 +64,9 @@ class Style:
     def accent(self, s: str) -> str:
         return self.fg(ACCENT, s)
 
-    def chip(self, s: str) -> str:
-        """Black text on orange: the row you are on."""
-        return self.on(ACCENT, 16, s)
-
-    def mark(self, s: str) -> str:
-        """The start of a highlight inside a line of plain text (a search match); `\x1b[0m` ends it."""
-        return f"\x1b[1;{self._sgr(ACCENT)}m" if self.color else s
-
 
 def width() -> int:
-    return WIDTH or min(shutil.get_terminal_size((100, 24)).columns, 110)
+    return min(shutil.get_terminal_size((100, 24)).columns, 110)
 
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
@@ -179,16 +153,6 @@ def dur(minutes: float | None) -> str:
     return f"{mm}m"
 
 
-def nice_date(iso_day: str) -> str:
-    d = date.fromisoformat(iso_day)
-    return f"{d.strftime('%a')} {d.day} {d.strftime('%b %Y')}"
-
-
-def local_time(ts: str | None, fmt: str = "%a %H:%M") -> str:
-    e = parse_ts(ts)
-    return datetime.fromtimestamp(e).strftime(fmt) if e else "–"
-
-
 def bar(st: Style, frac: float, n: int = 18, code: int = BAR) -> str:
     frac = max(0.0, min(1.0, frac or 0))
     full = int(round(frac * n))
@@ -257,15 +221,6 @@ def heatmap(st: Style, daily: dict[str, float], end: date, weeks: int, indent: i
     if key:
         lines.append(" " * (indent + 4) + legend(st))
     return lines
-
-
-
-
-# ---------------------------------------------------------------- layout
-#
-# Every report has the same shape: a header, the few numbers that matter (each over its label), then
-# sections with a bold title and rows with a dim label column. Prose comes as bullets. Outside the
-# console, one hint at the very end says what to run next.
 
 
 def period_label(p: dict) -> str:

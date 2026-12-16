@@ -16,7 +16,6 @@ from . import Ctx
 
 NAME = "codex"
 LABEL = "Codex"
-WHERE = "~/.codex/sessions"  # where it looks, for `vibewrapped doctor`
 UUID_RX = re.compile(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")
 
 

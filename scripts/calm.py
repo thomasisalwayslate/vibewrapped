@@ -1,4 +1,4 @@
-"""The terminal look for screenshots and the terminal demo: a plain black window with the soft colours inside.
+"""The terminal look for the card screenshots: a plain black window with the soft colours inside.
 
 The CLI draws with 256-colour codes, which Rich exports as fixed xterm colours; `recolour` swaps those
 for the palette the site and slides use. Real terminals keep their own theme.
@@ -100,20 +100,16 @@ WINDOW = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 @W@ @H@" width=
 """
 
 
-def window(console: Console, title: str, *, rounded: bool = True, soft: bool = True) -> str:
-    """Export a recorded Rich console as an SVG of a simple Mac terminal window, in the terminal colours.
-
-    Square corners (`rounded=False`) for video and GIF frames, where the corners can't be transparent.
-    `soft=False` keeps the colours as they were drawn: the app, recorded with every colour, is already in its own."""
-    text = console.export_text(clear=False)  # count blank lines too: the terminal demo pads every command to one height
+def window(console: Console, title: str) -> str:
+    """Export a recorded Rich console as an SVG of a simple Mac terminal window, in the terminal colours."""
+    text = console.export_text(clear=False)  # blank lines count too
     lines = text.count("\n") + (not text.endswith("\n"))
     cw, ch = round(console.width * CHAR_W, 1), round(lines * LINE_H, 1)
     w, h = round(cw + 2 * PAD_X), round(Y0 + ch + PAD_BOTTOM)
     svg = console.export_svg(title=title, theme=CALM, code_format=WINDOW)
     edge = f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="10" fill="none" stroke="#2E2E2E"/>'
-    for key, value in {"EDGE": edge if rounded else "", "W": w, "H": h, "CW": cw, "CH": ch, "R": 10 if rounded else 0,
+    for key, value in {"EDGE": edge, "W": w, "H": h, "CW": cw, "CH": ch, "R": 10,
                        "BG": BG, "TB": TITLE_BAR,
                        "MID": w / 2, "TITLE": escape(title), "X0": X0, "Y0": Y0}.items():
         svg = svg.replace(f"@{key}@", str(value))
-    svg = blocks(svg)
-    return recolour(svg) if soft else svg
+    return recolour(blocks(svg))

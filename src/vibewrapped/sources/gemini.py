@@ -19,7 +19,6 @@ from . import Ctx
 
 NAME = "gemini"
 LABEL = "Gemini CLI"
-WHERE = "~/.gemini/tmp/*/chats"  # where it looks, for `vibewrapped doctor`
 EXIT_RX = re.compile(r"Exit Code: (-?\d+)")
 STATUS = {"success": "ok", "error": "failed", "cancelled": "denied"}
 

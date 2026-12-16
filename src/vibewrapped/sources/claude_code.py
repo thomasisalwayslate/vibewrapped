@@ -23,7 +23,6 @@ from . import Ctx
 
 NAME = "claude-code"
 LABEL = "Claude Code"
-WHERE = "~/.claude/projects"  # where it looks, for `vibewrapped doctor`
 
 SLASH_RX = re.compile(r"<command-name>(.*?)</command-name>(?:.*?<command-args>(.*?)</command-args>)?", re.S)
 AGENT_PREFIXES = (
@@ -293,19 +292,3 @@ def parse_history(ctx: Ctx, seen: set[str]) -> list[dict]:
             if not text.startswith(SKIP_PREFIXES):
                 s.add_message("user", "human", d.get("timestamp"), text)
     return [s.finish() for s in by_session.values()]
-
-
-def retention_note(ctx: Ctx) -> str | None:
-    """Claude Code deletes transcripts after cleanupPeriodDays (30 by default); say so when that limits history."""
-    root = ctx.home_path / ".claude"
-    if not (root / "projects").exists():
-        return None
-    try:
-        days = json.loads((root / "settings.json").read_text(encoding="utf-8")).get("cleanupPeriodDays")
-    except (OSError, ValueError, AttributeError):
-        days = None
-    days = days if isinstance(days, int) else 30
-    if days >= 365:
-        return None
-    return (f"Claude Code deletes transcripts after {days} days, so only that much history is visible. "
-            'Add "cleanupPeriodDays": 3650 to ~/.claude/settings.json to keep more.')

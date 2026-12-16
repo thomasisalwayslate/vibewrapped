@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 from vibewrapped.config import Config
-from vibewrapped.index import build
+from vibewrapped.index import populate
 
 
 def write_jsonl(path: Path, rows: list[dict]):
@@ -274,10 +274,9 @@ class Sources(unittest.TestCase):
 
         cls._old_xdg = os.environ.get("XDG_DATA_HOME")
         os.environ["XDG_DATA_HOME"] = str(Path(cls.tmp.name) / "data")
-        cls.db = Path(cls.tmp.name) / "index.db"
-        cls.info = build(cls.db, Config(), home=cls.home, workers=1, quiet=True)
-        cls.con = sqlite3.connect(cls.db)
+        cls.con = sqlite3.connect(":memory:")
         cls.con.row_factory = sqlite3.Row
+        cls.info = populate(cls.con, Config(), home=cls.home)
 
     @classmethod
     def tearDownClass(cls):
@@ -293,18 +292,8 @@ class Sources(unittest.TestCase):
     def one(self, sql, *args):
         return self.con.execute(sql, args).fetchone()
 
-    def test_claude_retention_note(self):
-        from vibewrapped.index import make_ctx
-        from vibewrapped.sources import claude_code
-
-        ctx = make_ctx(Config(), home=self.home)
-        settings = self.home / ".claude" / "settings.json"
-        self.assertIn("30 days", claude_code.retention_note(ctx) or "")
-        settings.write_text('{"cleanupPeriodDays": 3650}', encoding="utf-8")
-        try:
-            self.assertIsNone(claude_code.retention_note(ctx))
-        finally:
-            settings.unlink()
+    # the tools this fixture has logs for; the others have their own test modules
+    SOURCES = {"claude-code", "codex", "opencode", "cursor", "gemini", "ollama", "lmstudio", "import"}
 
     def test_every_source_indexed(self):
         got = {r[0] for r in self.con.execute("SELECT DISTINCT source FROM sessions")}
@@ -358,7 +347,8 @@ class Sources(unittest.TestCase):
 
     def test_what_was_found_is_recorded(self):
         got = {r["source"]: r for r in self.con.execute("SELECT * FROM sources")}
-        self.assertEqual({r["state"] for r in got.values()}, {"read"})
+        self.assertEqual({s for s, r in got.items() if r["state"] == "read"}, self.SOURCES)
+        self.assertEqual({r["state"] for s, r in got.items() if s not in self.SOURCES}, {"missing"})
         self.assertEqual(got["claude-code"]["sessions"], 3)  # two transcripts, and one known only from history
         self.assertEqual((got["claude-code"]["files"], got["claude-code"]["unread"]), (2, 0))
         self.assertEqual(got["import"]["sessions"], 1)  # an import names its own source: it is counted where it was read
@@ -439,11 +429,10 @@ class Unreadable(unittest.TestCase):
         lmstudio_fixture(home)
         chat = next((home / ".lmstudio").rglob("*.conversation.json"))
         chat.write_text("{ not json", encoding="utf-8")
-        db = Path(tmp.name) / "index.db"
-        info = build(db, Config(disabled=["ollama"]), home=home, workers=1, quiet=True)
-        con = sqlite3.connect(db)
+        con = sqlite3.connect(":memory:")
         self.addCleanup(con.close)
         con.row_factory = sqlite3.Row
+        info = populate(con, Config(disabled=["ollama"]), home=home)
         got = {r["source"]: r for r in con.execute("SELECT * FROM sources")}
         self.assertEqual((got["claude-code"]["state"], got["claude-code"]["sessions"], got["claude-code"]["unread"]),
                          ("read", 1, 1))

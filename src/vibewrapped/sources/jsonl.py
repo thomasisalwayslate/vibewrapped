@@ -22,7 +22,6 @@ from . import Ctx
 
 NAME = "import"
 LABEL = "JSONL imports"
-WHERE = "~/.local/share/vibewrapped/imports/*.jsonl"  # where it looks, for `vibewrapped doctor`
 
 
 def _dir(ctx: Ctx) -> Path:
