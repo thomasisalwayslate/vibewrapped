@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 from collections import Counter
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
@@ -1062,8 +1063,9 @@ function frameCarousel(ctx, scenes, tl, t) {
 let scenesP;
 const scenes = () => scenesP ??= Promise.all(figures.map(f => scene(f.querySelector('img').src)));
 
-// Plays the story on a canvas in real time; resolves when it ends or `stop()` returns true.
-async function play(canvas, {onProgress, stop} = {}) {
+// Plays the story on a canvas in real time; resolves when it ends or `stop()` returns true. On screen it draws at
+// the display's own rate; a recording (`timer`) ticks on a timer, which keeps running when the tab is hidden.
+async function play(canvas, {onProgress, stop, timer} = {}) {
   const sc = await scenes(), tl = timeline(sc), ctx = canvas.getContext('2d');
   const draw = canvas.width === W && canvas.height === H ? frame : frameCarousel;
   const t0 = performance.now();
@@ -1073,7 +1075,7 @@ async function play(canvas, {onProgress, stop} = {}) {
       draw(ctx, sc, tl, Math.min(t, tl.total - 0.001));
       if (onProgress) onProgress(Math.min(1, t / tl.total));
       if (t >= tl.total || (stop && stop())) return done();
-      setTimeout(tick, 1000 / 30);  // timers keep running when the tab is in the background; rAF would not
+      if (timer) setTimeout(tick, 1000 / 30); else requestAnimationFrame(tick);
     };
     tick();
   });
@@ -1092,7 +1094,7 @@ async function recordVideo(opts = {}) {
   const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const stopped = new Promise(r => rec.onstop = r);
   rec.start(250);
-  await play(c, opts);
+  await play(c, {...opts, timer: true});
   await new Promise(r => setTimeout(r, 200));
   rec.stop(); await stopped;
   return new Blob(chunks, {type: type.split(';')[0]});
@@ -1164,8 +1166,28 @@ share.querySelectorAll('[data-to]').forEach(b => b.onclick = async () => {
   } catch (err) { if (err.name !== 'AbortError') status(err.message); }
 });
 
-// `vibewrapped wrapped --video` serves this page locally and opens it in a headless browser with #record:
-// record once, hand the file back to the command, done.
+// Draws every frame at its exact moment and hands each to the command, which joins them with ffmpeg: smooth at any
+// speed, where recording in real time drops frames whenever the computer is busy.
+async function sendFrames(format, fps) {
+  const sc = await scenes(), tl = timeline(sc);
+  const c = document.createElement('canvas'); [c.width, c.height] = FORMATS[format];
+  const ctx = c.getContext('2d'), draw = c.width === W && c.height === H ? frame : frameCarousel;
+  const n = Math.ceil((tl.total + 0.2) * fps);
+  for (let i = 0; i < n; i++) {
+    draw(ctx, sc, tl, Math.min(i / fps, tl.total - 0.001));
+    const jpg = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
+    await fetch('/frame', {method: 'POST', headers: {'Content-Type': 'image/jpeg', 'X-Frame': String(i)}, body: jpg});
+  }
+  await fetch('/frames', {method: 'POST', body: String(n)});
+}
+
+// `vibewrapped wrapped --video` serves this page locally and opens it in a headless browser with #frames (with
+// ffmpeg) or #record (without): make the video once, hand it back to the command, done.
+const frames = /^#frames=(story|square|wide)@(\d+)$/.exec(location.hash);
+if (frames && location.protocol.startsWith('http')) {
+  sendFrames(frames[1], Number(frames[2])).then(() => document.title = 'recorded',
+    e => fetch('/error', {method: 'POST', body: String(e)}));
+}
 const rec = /^#record(?:=(story|square|wide))?$/.exec(location.hash);
 if (rec && location.protocol.startsWith('http')) {
   recordVideo({format: rec[1] || 'story'}).then(b => fetch('/video', {method: 'POST', headers: {'Content-Type': b.type}, body: b}))
@@ -1259,12 +1281,86 @@ def to_png(svgs: list[str]) -> list[str]:
     return done
 
 
+FPS = 60  # smooth motion; Instagram, TikTok and X all take 60 fps H.264
+
+
 def to_video(out: Path, fmt: str = "story", timeout: float = 240) -> str | None:
-    """Record the animated story with the page's own recorder in a headless browser, then, if ffmpeg is
-    installed, re-encode it as H.264 MP4 at a steady 30 fps (what Instagram, TikTok and X accept).
-    Returns the video's path, or None without a browser."""
+    """Make the story video in a headless browser. With ffmpeg, the page draws every frame at its exact moment
+    and ffmpeg joins them into an H.264 MP4 at FPS. Without it, or if that fails, the page records itself
+    playing. Returns the video's path, or None without a browser."""
     final = out / ("vibewrapped.mp4" if fmt == "story" else f"vibewrapped-{fmt}.mp4")
+    if (ffmpeg := shutil.which("ffmpeg")) and (made := render_frames(out, fmt, final, ffmpeg, timeout)):
+        return made
     return record_page(out, f"index.html#record={fmt}", final, timeout)
+
+
+def _open_headless(chrome: str, url: str, profile: str) -> subprocess.Popen:
+    cmd = [chrome, "--headless=new", "--no-first-run", "--hide-scrollbars", f"--user-data-dir={profile}",
+           "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+           "--disable-backgrounding-occluded-windows", "--window-size=540,960", url]
+    return subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def _close(proc: subprocess.Popen) -> None:
+    proc.terminate()
+    try:
+        proc.wait(10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
+
+def render_frames(folder: Path, fmt: str, final: Path, ffmpeg: str, stall: float = 240) -> str | None:
+    """Have the page in `folder` draw the story frame by frame and POST each one here; join them with ffmpeg.
+
+    Served from 127.0.0.1 only, for as long as this takes. Gives up if no frame arrives for `stall` seconds."""
+    chrome = find_chrome()
+    if not chrome:
+        return None
+    done, state = threading.Event(), {"last": time.monotonic(), "count": 0, "error": False}
+    with tempfile.TemporaryDirectory() as frames_dir, tempfile.TemporaryDirectory() as profile:
+        frames = Path(frames_dir)
+
+        class Handler(http.server.SimpleHTTPRequestHandler):
+            def __init__(self, *a, **k):
+                super().__init__(*a, directory=str(folder), **k)
+
+            def log_message(self, format, *args):  # noqa: A002 - the base class's name
+                pass
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                state["last"] = time.monotonic()
+                if self.path == "/frame" and (i := self.headers.get("X-Frame", "")).isdigit():
+                    (frames / f"{int(i):06d}.jpg").write_bytes(body)
+                elif self.path == "/frames":
+                    state["count"] = int(body or 0)
+                    done.set()
+                else:
+                    state["error"] = True
+                    done.set()
+                self.send_response(204)
+                self.end_headers()
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_address[1]}/index.html#frames={fmt}@{FPS}"
+        try:
+            proc = _open_headless(chrome, url, profile)
+            try:
+                while not done.wait(2) and time.monotonic() - state["last"] < stall:
+                    pass
+            finally:
+                _close(proc)
+        finally:
+            server.shutdown()
+            server.server_close()
+        if state["error"] or not state["count"] or len(list(frames.glob("*.jpg"))) != state["count"]:
+            return None
+        cmd = [ffmpeg, "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(frames / "%06d.jpg"),
+               "-vf", "scale=out_range=tv,format=yuv420p", "-c:v", "libx264", "-color_range", "tv",
+               "-crf", "18", "-preset", "medium", "-movflags", "+faststart", "-an", str(final)]
+        ok = subprocess.run(cmd, capture_output=True, check=False).returncode == 0
+    return str(final) if ok else None
 
 
 def record_page(folder: Path, page: str, final: Path, timeout: float = 240) -> str | None:
@@ -1297,18 +1393,11 @@ def record_page(folder: Path, page: str, final: Path, timeout: float = 240) -> s
     url = f"http://127.0.0.1:{server.server_address[1]}/{page}"
     try:
         with tempfile.TemporaryDirectory() as profile:
-            cmd = [chrome, "--headless=new", "--no-first-run", "--hide-scrollbars", f"--user-data-dir={profile}",
-                   "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
-                   "--disable-backgrounding-occluded-windows", "--window-size=540,960", url]
-            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            proc = _open_headless(chrome, url, profile)
             try:
                 done.wait(timeout)
             finally:
-                proc.terminate()
-                try:
-                    proc.wait(10)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
+                _close(proc)
     finally:
         server.shutdown()
         server.server_close()
@@ -1318,7 +1407,7 @@ def record_page(folder: Path, page: str, final: Path, timeout: float = 240) -> s
     raw = final.with_name(final.stem + ("-raw.mp4" if "mp4" in ctype else "-raw.webm"))
     raw.write_bytes(body)
     if ffmpeg := shutil.which("ffmpeg"):
-        cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", str(raw), "-r", "30",
+        cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", str(raw), "-r", "30",  # a recording runs at 30 at best
                "-vf", "scale=out_range=tv,format=yuv420p", "-c:v", "libx264", "-color_range", "tv",
                "-crf", "18", "-preset", "medium", "-movflags", "+faststart", "-an", str(final)]
         if subprocess.run(cmd, capture_output=True, check=False).returncode == 0:
