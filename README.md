@@ -18,7 +18,7 @@ uvx vibewrapped wrapped
 Open source. Made on your computer. No telemetry. No account. Needs [uv](https://docs.astral.sh/uv/).
 Just looking? `uvx vibewrapped wrapped --demo` builds one from made-up data.
 
-<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-story.gif?v=0.8.1" alt="The Wrapped story playing, on made-up data: a ring of 224 days, the hours, the tools, the languages, the AI’s side, the limits, prompts growing from 6 to 16 words, one word that started 312 tool calls, The Boomerang, and the share card" width="360"></p>
+<p align="center"><img src="https://vibewrapped.alt8.app/media/wrapped-story.gif?v=0.8.2" alt="The Wrapped story playing, on made-up data: a ring of 224 days, the hours, the tools, the languages, the AI’s side, the limits, prompts growing from 6 to 16 words, one word that started 312 tool calls, The Boomerang, and the share card" width="360"></p>
 
 <p align="center"><a href="https://vibewrapped.alt8.app/wrapped/example">Play the fictional year</a> · <a href="https://vibewrapped.alt8.app/">Website</a></p>
 
@@ -29,10 +29,10 @@ different story. See your busiest days, your most-used tools, the languages you 
 get an archetype for fun. Slides with too little data stay out.
 
 <p align="center">
-<img src="https://vibewrapped.alt8.app/wrapped/example/slide-1.png?v=0.8.1" alt="Slide: a ring of the days you used AI" width="180">
-<img src="https://vibewrapped.alt8.app/wrapped/example/slide-4.png?v=0.8.1" alt="Slide: the languages you built in" width="180">
-<img src="https://vibewrapped.alt8.app/wrapped/example/slide-5.png?v=0.8.1" alt="Slide: the AI's side, its words, tool calls and models" width="180">
-<img src="https://vibewrapped.alt8.app/wrapped/example/slide-10.png?v=0.8.1" alt="Slide: the share card" width="180">
+<img src="https://vibewrapped.alt8.app/wrapped/example/slide-1.png?v=0.8.2" alt="Slide: a ring of the days you used AI" width="180">
+<img src="https://vibewrapped.alt8.app/wrapped/example/slide-4.png?v=0.8.2" alt="Slide: the languages you built in" width="180">
+<img src="https://vibewrapped.alt8.app/wrapped/example/slide-5.png?v=0.8.2" alt="Slide: the AI's side, its words, tool calls and models" width="180">
+<img src="https://vibewrapped.alt8.app/wrapped/example/slide-10.png?v=0.8.2" alt="Slide: the share card" width="180">
 </p>
 
 | Format | What you get | Command |
@@ -53,12 +53,12 @@ month or a year.
 
 <table>
 <tr>
-<td align="center"><img src="https://vibewrapped.alt8.app/shots/card-receipt.svg?v=0.8.1" alt="Receipt card" width="400"><br><code>--style receipt</code> · the year, itemised</td>
-<td align="center"><img src="https://vibewrapped.alt8.app/shots/card-character.svg?v=0.8.1" alt="Character card" width="400"><br><code>--style character</code> · the archetype and its six bars</td>
+<td align="center"><img src="https://vibewrapped.alt8.app/shots/card-receipt.svg?v=0.8.2" alt="Receipt card" width="400"><br><code>--style receipt</code> · the year, itemised</td>
+<td align="center"><img src="https://vibewrapped.alt8.app/shots/card-character.svg?v=0.8.2" alt="Character card" width="400"><br><code>--style character</code> · the archetype and its six bars</td>
 </tr>
 <tr>
-<td align="center"><img src="https://vibewrapped.alt8.app/shots/card-heatmap.svg?v=0.8.1" alt="Heatmap card" width="400"><br><code>--style heatmap</code> · every day of the year</td>
-<td align="center"><img src="https://vibewrapped.alt8.app/shots/card-tiles.svg?v=0.8.1" alt="Tiles card" width="400"><br><code>--style tiles</code> · the numbers, in tiles</td>
+<td align="center"><img src="https://vibewrapped.alt8.app/shots/card-heatmap.svg?v=0.8.2" alt="Heatmap card" width="400"><br><code>--style heatmap</code> · every day of the year</td>
+<td align="center"><img src="https://vibewrapped.alt8.app/shots/card-tiles.svg?v=0.8.2" alt="Tiles card" width="400"><br><code>--style tiles</code> · the numbers, in tiles</td>
 </tr>
 </table>
 

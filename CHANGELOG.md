@@ -6,6 +6,8 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-17
+
 ### Added
 
 - The story video ends on a closing frame: the vibewrapped mark, the command to make your own, the website and
@@ -416,7 +418,8 @@ What can break a script, an agent or a habit when you move from 0.4.0:
   `search`, `show`, `sources`, `sql` and `skill install`, reading Claude Code, Codex, OpenCode, Ollama,
   LM Studio and JSONL.
 
-[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/thomasisalwayslate/vibewrapped/compare/v0.6.0...v0.7.0
