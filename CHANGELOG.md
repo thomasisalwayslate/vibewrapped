@@ -6,6 +6,15 @@ last number, a new feature the middle one, and a change that breaks how you use 
 
 ## [Unreleased]
 
+### Added
+
+- The story video ends on a closing frame: the vibewrapped mark, the command to make your own, the website and
+  who made it.
+
+### Fixed
+
+- `--video` no longer fails now and then while removing the browser's temporary profile.
+
 ## [0.8.1] - 2026-12-16
 
 ### Added

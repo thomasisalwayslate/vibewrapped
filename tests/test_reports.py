@@ -196,7 +196,11 @@ class Reports(unittest.TestCase):
             for f in svgs:
                 ET.fromstring(f.read_text(encoding="utf-8"))  # well-formed
             page = (Path(out) / "index.html").read_text(encoding="utf-8")
-            self.assertEqual(page.count("data:image/svg+xml;base64,"), 10)
+            self.assertEqual(page.count("data:image/svg+xml;base64,"), 11)  # the slides and the video's end frame
+            end = story.end_slide().svg()
+            ET.fromstring(end)
+            for part in (story.SITE, "@thomasisalwayslate", "uvx vibewrapped wrapped"):
+                self.assertIn(part, end)
             for part in ("Save video", "MediaRecorder", "id=\"play\"", "data-to=\"instagram\"", "#record", "VideoEncoder", "avcC",
                          'value="square"', 'value="wide"', "frameCarousel"):
                 self.assertIn(part, page)

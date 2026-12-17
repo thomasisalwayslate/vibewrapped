@@ -807,6 +807,20 @@ def slides(x: dict) -> list[Slide]:
     return [make(x, i + 1, len(plan)) for i, make in enumerate(plan)]
 
 
+def end_slide() -> Slide:
+    """The video's last frame, not a slide of its own: where the story came from and how to make one."""
+    s = Slide(BLUE, 0, 0, "vibewrapped", bg=INK, wordmark=False)
+    with s.anim("pop"):
+        s.parts.append(f'<text x="{W / 2}" y="440" font-family="{SANS}" font-size="64" font-weight="700" '
+                       f'letter-spacing="-2.6" fill="{FOG}" text-anchor="middle">vibewrapped<tspan dx="12" '
+                       f'font-weight="500" fill="{BLUE}">›</tspan></text>')
+    with s.anim("type"):
+        s.text(W / 2, 500, "$ uvx vibewrapped wrapped", 20, 600, fg=BLUE, mono=True, anchor="middle")
+    s.text(W / 2, 560, SITE, 18, fg=FOG, mono=True, anchor="middle")
+    s.text(W / 2, H - 80, "made by @thomasisalwayslate", 14, fg=MUTED, mono=True, anchor="middle")
+    return s
+
+
 # --- output ------------------------------------------------------------------------------------------------------
 
 PAGE = """<!doctype html>
@@ -894,6 +908,7 @@ TikTok take the video: on a phone it opens the share sheet, on a computer it sav
 <script>
 const W = 1080, H = 1920, DW = 540, DH = 960, S = W / DW;
 const SHARE = __SHARE__;
+const END = __END__;  // the video's closing frame, after the slides
 const status = t => document.getElementById('status').textContent = t;
 const load = src => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
 const figures = [...document.querySelectorAll('figure')];
@@ -1071,8 +1086,8 @@ function frame(ctx, scenes, tl, t) {
     ctx.restore();
   } else drawScene(ctx, scenes[i], u, next === undefined ? 0 : exitOf(i));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const gap = 8, bw = (W - 64 - gap * (n - 1)) / n;  // story progress bars
-  for (let j = 0; j < n; j++) {
+  const m = n - 1, gap = 8, bw = (W - 64 - gap * (m - 1)) / m;  // story progress bars, for the slides
+  for (let j = 0; j < m && i < m; j++) {
     const done = j < i ? 1 : j > i ? 0 : clamp(u / scenes[i].dur);
     const ink = light(scenes[i].bg) ? '0,0,0' : '242,242,242';
     ctx.fillStyle = `rgba(${ink},0.25)`; ctx.fillRect(32 + j * (bw + gap), 28, bw, 6);
@@ -1112,8 +1127,8 @@ function frameCarousel(ctx, scenes, tl, t) {
     ctx.restore();
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const bx = cw / 2 - cardW / 2, gp = 6, bw = (cardW - gp * (n - 1)) / n, by = top - ch * 0.035;
-  for (let j = 0; j < n; j++) {
+  const m = n - 1, bx = cw / 2 - cardW / 2, gp = 6, bw = (cardW - gp * (m - 1)) / m, by = top - ch * 0.035;
+  for (let j = 0; j < m && i < m; j++) {
     const done = j < i ? 1 : j > i ? 0 : clamp(u / scenes[i].dur);
     ctx.fillStyle = 'rgba(242,242,242,0.25)'; ctx.fillRect(bx + j * (bw + gp), by, bw, 5);
     ctx.fillStyle = 'rgba(242,242,242,0.92)'; ctx.fillRect(bx + j * (bw + gp), by, bw * done, 5);
@@ -1127,7 +1142,7 @@ function frameCarousel(ctx, scenes, tl, t) {
 }
 
 let scenesP;
-const scenes = () => scenesP ??= Promise.all(figures.map(f => scene(f.querySelector('img').src)));
+const scenes = () => scenesP ??= Promise.all([...figures.map(f => f.querySelector('img').src), END].map(scene));
 
 // Plays the story on a canvas in real time; resolves when it ends or `stop()` returns true. On screen it draws at
 // the display's own rate; a recording (`timer`) ticks on a timer, which keeps running when the tab is hidden.
@@ -1354,10 +1369,11 @@ def write(x: dict, out: Path, demo: bool = False) -> dict:
             f'<button type="button" class="copy">Copy</button></div></figure>')
     title = f"{'A made-up' if demo else 'Your'} {x['period']['tag']} in AI"
     share = json.dumps({"text": share_text(x), "repo": SITE}).replace("</", "<\\/")
+    end = json.dumps("data:image/svg+xml;base64," + base64.b64encode(end_slide().svg().encode()).decode())
     page = (PAGE.replace("__TITLE__", html.escape(title)).replace("__RANGE__", html.escape(x["period"]["range"]))
             .replace("__BODY__", ' class="demo"' if demo else "").replace("__NOTE__", NOTE if demo else "")
             .replace("__NEXT__", NEXT_DEMO if demo else typed(NEXT)).replace("__FUN__", FOR_FUN)
-            .replace("__SHARE__", share).replace("__FIGURES__", "\n".join(figures)))
+            .replace("__SHARE__", share).replace("__END__", end).replace("__FIGURES__", "\n".join(figures)))
     (out / "index.html").write_text(page, encoding="utf-8")
     (out / "story.json").write_text(json.dumps(x, indent=2, default=str), encoding="utf-8")
     return {"page": str(out / "index.html"), "slides": files}
@@ -1384,7 +1400,7 @@ def to_png(svgs: list[str]) -> list[str]:
     if not chrome:
         return []
     done = []
-    with tempfile.TemporaryDirectory() as profile:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:  # helpers may still write
         for svg in svgs:
             target = svg[:-4] + ".png"
             cmd = [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
@@ -1446,7 +1462,7 @@ def record_page(folder: Path, page: str, final: Path, timeout: float = 240) -> s
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        with tempfile.TemporaryDirectory() as profile:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:  # helpers may still write
             proc = subprocess.Popen(
                 [chrome, "--headless=new", "--no-first-run", "--hide-scrollbars", f"--user-data-dir={profile}",
                  "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
